@@ -1,0 +1,136 @@
+/* The online lobby: host or join a game, pick seats and heroes, then hand over to the game.
+   Names and chat come from other players: they are only ever set as text, never as markup. */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const V = window.VALE, N = window.ValeNet;
+let sess = null, peer = null, code = '', drops = 0;
+const store = {
+  get(k, ss) { try { return (ss ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
+  set(k, v, ss) { try { (ss ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* private mode */ } },
+  del(k, ss) { try { (ss ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* private mode */ } },
+};
+const msg = t => { $('oMsg').textContent = t || ''; };
+const myName = () => ($('oName').value.trim() || 'Player').slice(0, 20);
+
+function ui() {
+  return {
+    welcome(token) { store.set('vale-rejoin', JSON.stringify({code, token, name: myName()}), true); },
+    lobby(players, me) { drawLobby(players, me); },
+    chat(m) {
+      if (V.G && sess && sess.phase === 'game') V.chat(m);
+      else if (m.sys) msg(m.text);
+    },
+    waiting(names) {
+      const show = names.length > 0 && sess && sess.phase === 'game';
+      $('waitOv').hidden = !show;
+      if (!show) return;
+      $('waitWho').textContent = `Waiting for ${names.join(', ')} to catch up. Their connection or computer is slow.`;
+      $('waitDrop').hidden = true;
+      if (sess.host) { clearTimeout(drops); drops = setTimeout(() => { if (!$('waitOv').hidden) $('waitDrop').hidden = false; }, 10000); }
+    },
+    ended(why) {
+      $('waitOv').hidden = true;
+      if (V.G && !V.G.over && sess && why === 'host') { $('hostGone').hidden = false; }
+      else { resetLobby(); msg('The host closed the game.'); }
+      store.del('vale-rejoin', true);
+    },
+    error(t) { msg(t); },
+    status(t) { if (t) msg(t); },
+  };
+}
+
+function drawLobby(players, me) {
+  $('oStart').hidden = true; $('oLobby').hidden = false; $('oHelp').textContent = 'Pick your hero below, or leave it to chance. Click an open seat to move. Empty seats are played by the AI.';
+  $('oCodeShow').textContent = code;
+  const imgs = V.imgs(), mine = players.find(p => p.pid === me);
+  for (const t of [0, 1]) {
+    const ol = $('oT' + t); ol.textContent = '';
+    for (let s = 0; s < 5; s++) {
+      const p = players.find(q => q.team === t && q.slot === s), li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'oseat' + (p && p.pid === me ? ' you' : '') + (p && !p.on ? ' off' : '');
+      b.disabled = !!p; b.dataset.team = t; b.dataset.slot = s;
+      const hd = p && p.hid && V.HEROES.find(h => h.id === p.hid);
+      if (hd && imgs.hero[hd.id]) { const im = document.createElement('img'); im.alt = ''; im.src = imgs.hero[hd.id]; b.append(im); }
+      else { const ph = document.createElement('span'); ph.className = 'ph'; ph.textContent = p ? '?' : 'AI'; b.append(ph); }
+      const tx = document.createElement('span'), nm = document.createElement('b'), sm = document.createElement('small');
+      nm.textContent = p ? p.name + (p.pid === me ? ' (you)' : '') + (p.pid === 0 ? ' · host' : '') : 'Computer';
+      sm.textContent = p ? (hd ? hd.name : 'Random hero') : 'Open seat: click to sit here';
+      tx.append(nm, sm); b.append(tx); li.append(b); ol.append(li);
+    }
+  }
+  for (const b of document.querySelectorAll('#roles [data-hero]')) {
+    const id = b.dataset.hero;
+    b.classList.toggle('mine', !!mine && mine.hid === id);
+    b.classList.toggle('taken', players.some(p => p.hid === id && p.pid !== me));
+  }
+  $('oGo').hidden = !(sess && sess.host);
+}
+function resetLobby() {
+  if (sess) { try { sess.leave(); } catch (e) { /* gone */ } }
+  if (peer) { try { peer.destroy(); } catch (e) { /* gone */ } }
+  sess = null; peer = null; code = '';
+  $('oStart').hidden = false; $('oLobby').hidden = true; $('oHelp').textContent = 'Or pick a hero below to play alone against the AI.';
+  for (const b of document.querySelectorAll('#roles [data-hero]')) b.classList.remove('mine', 'taken');
+  $('oRejoin').hidden = !store.get('vale-rejoin', true);
+}
+const ERR = {
+  'peer-unavailable': 'No game with that code. Check the code with the host.',
+  network: 'Could not reach the matchmaking server. Check your internet connection.',
+  'server-error': 'The matchmaking server is not answering. Try again in a minute.',
+  'browser-incompatible': 'This browser cannot play online. Try a current Chrome, Firefox, Edge or Safari.',
+  timeout: 'Found the game but could not connect to the host. A strict network (work, school, some mobile carriers) may block it.',
+};
+const errText = t => ERR[t] || 'Something went wrong with the connection (' + t + '). Try again.';
+
+function host(tries) {
+  if (!window.Peer) { msg('Online play could not load. Reload the page.'); return; }
+  resetLobby(); store.set('vale-name', myName()); msg('Opening a game…');
+  sess = new N.Session(V.api, ui(), true, myName());
+  peer = N.hostPeer((c) => { code = c; msg(''); sess.pushLobby(); },
+    conn => sess && sess.accept(conn),
+    t => { if (t === 'retry' && (tries || 0) < 3) host((tries || 0) + 1); else { msg(errText(t)); if (!code) resetLobby(); } });
+}
+function join(c, token) {
+  if (!window.Peer) { msg('Online play could not load. Reload the page.'); return; }
+  c = String(c || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{5}$/.test(c)) { msg('A game code has 5 letters and digits.'); $('oCode').focus(); return; }
+  resetLobby(); store.set('vale-name', myName()); msg('Joining ' + c + '…'); code = c;
+  sess = new N.Session(V.api, ui(), false, myName());
+  const s = sess;
+  peer = N.joinPeer(c, conn => { if (sess !== s) return; msg(''); s.join(conn, token); }, t => { if (sess !== s) return; resetLobby(); msg(errText(t)); });
+}
+
+// runs once at load (game.js has already drawn the hero list by now)
+function onLoad() {
+  $('oName').value = store.get('vale-name') || '';
+  const q = new URLSearchParams(location.search).get('join');
+  if (q) { $('oCode').value = q.toUpperCase().slice(0, 5); msg('You were invited to an online game. Enter your name and press Join.'); $('oName').focus(); }
+  const rj = store.get('vale-rejoin', true);
+  if (rj) { $('oRejoin').hidden = false; try { $('oRejoin').textContent = 'Rejoin game ' + JSON.parse(rj).code; } catch (e) { /* old data */ } }
+}
+V.onHeroClick = hid => {
+  if (!sess) return false;
+  if (sess.phase === 'lobby') { const m = sess.mine(); sess.want({hid: m && m.hid === hid ? null : hid}); }
+  return true;
+};
+V.onLeave = () => { store.del('vale-rejoin', true); $('waitOv').hidden = true; resetLobby(); };
+
+$('oHost').addEventListener('click', () => host(0));
+$('oJoin').addEventListener('click', () => join($('oCode').value));
+$('oCode').addEventListener('keydown', e => { if (e.key === 'Enter') join($('oCode').value); });
+$('oRejoin').addEventListener('click', () => { try { const r = JSON.parse(store.get('vale-rejoin', true)); if (r.name) $('oName').value = r.name; join(r.code, r.token); } catch (e) { store.del('vale-rejoin', true); $('oRejoin').hidden = true; } });
+$('oLeave').addEventListener('click', () => { store.del('vale-rejoin', true); resetLobby(); msg(''); });
+$('oGo').addEventListener('click', () => { if (sess && sess.host) sess.startGame(); });
+$('oCopy').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?join=' + code;
+  try { await navigator.clipboard.writeText(url); msg('Invite link copied. Send it to your friends.'); }
+  catch (e) { msg('Invite link: ' + url); }
+});
+for (const t of [0, 1]) $('oT' + t).addEventListener('click', e => { const b = e.target.closest('.oseat'); if (b && !b.disabled && sess) sess.want({team: +b.dataset.team, slot: +b.dataset.slot}); });
+$('waitDrop').addEventListener('click', () => { if (sess && sess.host) sess.dropWaiting(); $('waitDrop').hidden = true; });
+$('goSolo').addEventListener('click', () => { $('hostGone').hidden = true; V.goSolo(); if (peer) try { peer.destroy(); } catch (e) { /* gone */ } sess = null; peer = null; });
+$('goMenu').addEventListener('click', () => { $('hostGone').hidden = true; $('quitBtn').click(); });
+addEventListener('pagehide', () => { if (sess) sess.bye(); });
+onLoad();
+})();

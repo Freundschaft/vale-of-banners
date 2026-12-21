@@ -42,7 +42,7 @@ function rand() {
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // cosmetic randomness (floating numbers and the like) must never touch the game's generator
-const crnd = (a, b) => a + rand() * (b - a);
+let CRS = 1; const crnd = (a, b) => a + ((CRS = (Math.imul(CRS, 1103515245) + 12345) >>> 0) / 4294967296) * (b - a);
 
 /* ---------- world ---------- */
 const MW = 3600, MH = 2000;
@@ -477,9 +477,9 @@ function bkPos(team, lane, i) {
   const dx = b[0] - a[0], dy = b[1] - a[1], d = dhypot(dx, dy);
   return {x: p.x - dy / d * side * 105, y: p.y + dx / d * side * 105};
 }
-function newGame(heroId, seed) {
+function newGame(heroId, seed, setup) {
   if (seed === undefined) seed = (Math.random() * 4294967296) >>> 0;
-  G = {gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
+  G = {gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
     counts: [0, 1].map(t => Object.fromEntries(UOF[t].map((k, i) => [k, i === 0 ? 2 : i === 1 ? 1 : 0]))),
     bought: [0, 1].map(t => Object.fromEntries(UOF[t].map(k => [k, 0]))),
     arm: [0, 1].map(() => ({wpn: 0, plt: 0, vit: 0})),
@@ -495,14 +495,19 @@ function newGame(heroId, seed) {
       BK_KINDS[team].forEach((bk, i) => { const q = bkPos(team, lane, i); add({kind: 'barracks', bk, team, lane, x: q.x, y: q.y, r: 34, mhp: 3500, ar: 8}); });
     }
   }
-  const others = shuffle(HEROES.filter(h => h.id !== heroId));
-  // 5 against 5: every hero is in every game
-  const roster = [[HEROES.find(h => h.id === heroId), ...others.slice(0, 4)], others.slice(4, 9)];
-  const laneOf = [[1, 0, 2, 0, 2], [1, 0, 2, 0, 2]];
-  roster.forEach((list, team) => list.forEach((def, i) => {
-    const h = mkHero(def, team, laneOf[team][i], !(team === 0 && i === 0));
-    if (team === 0 && i === 0) G.me = h.id;
-  }));
+  // 5 against 5: every hero is in every game. Without a setup the player is Sunward's first hero and the AI plays the rest.
+  const picks = setup ? setup.picks : [[heroId, null, null, null, null], [null, null, null, null, null]];
+  const names = setup ? setup.names : [['You', null, null, null, null], [null, null, null, null, null]];
+  const others = shuffle(HEROES.filter(h => !picks[0].includes(h.id) && !picks[1].includes(h.id)));
+  const laneOf = [1, 0, 2, 0, 2];
+  G.slots = [[], []];
+  for (const team of [0, 1]) for (let i = 0; i < 5; i++) {
+    const def = picks[team][i] ? HEROES.find(h => h.id === picks[team][i]) : others.shift();
+    const h = mkHero(def, team, laneOf[i], !names[team][i]);
+    if (names[team][i]) h.pn = String(names[team][i]).slice(0, 20);
+    G.slots[team][i] = h.id;
+  }
+  G.me = G.slots[0][0];
   restockMerchant(); rebuildBlk();
   say('The valley wakes. First wave in 20 seconds: click one of your barracks to buy soldiers.', 'hot');
   return G;
@@ -512,7 +517,7 @@ function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
   const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
     lvl: 1, xp: 0, gold: 300, ap: 1, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, lastAtk: -10, hits: 0, swT: 0,
-    ord: null, respawn: 0, dead: 0, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: def.hp, mmp: 260});
+    ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: def.hp, mmp: 260});
   h.ai = ai ? 1 : 0;
   refreshHero(h); h.hp = h.mhp; h.mp = h.mmp;
   if (ai) aiLearn(h);
@@ -546,7 +551,7 @@ function refreshHero(h) {
 }
 
 /* ---------- messages / fx ---------- */
-function say(text, cls) { G.log.push({t: G.t, text, cls: cls || ''}); if (G.log.length > 80) G.log.shift(); if (typeof document !== 'undefined') onLog(); }
+function say(text, cls, aud) { G.log.push(Object.assign({t: G.t, text, cls: cls || ''}, aud)); if (G.log.length > 80) G.log.shift(); if (typeof document !== 'undefined') onLog(); }
 function fx(o) { o.t0 = G.t; G.fx.push(o); }
 const near = (e, r) => { const m = me(); return m && dhypot(m.x - e.x, m.y - e.y) < r; };
 
@@ -576,7 +581,7 @@ function hurt(t, amt, src, atk) {
     const sw = t.kind === 'hero' ? lvlOf(t, 'second') : 0;
     if (sw && G.t >= t.swT) {
       t.hp = t.mhp * (0.3 + 0.15 * sw); t.swT = G.t + 180 - 30 * sw; fx({k: 'ring', x: t.x, y: t.y, r: 90, col: '#fff1c9', life: 0.8});
-      if (t.id === G.me) say('Second Wind saved you.', 'ok');
+      say('Second Wind saved you.', 'ok', {to: t.id});
     } else die(t, src);
   }
   return d;
@@ -652,7 +657,7 @@ function addXp(h, x) {
   while (h.lvl < 20 && h.xp >= xpNeed(h.lvl)) {
     h.xp -= xpNeed(h.lvl); h.lvl++; h.ap += 1; refreshHero(h); heal(h, h.mhp * 0.15);
     fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#f2c14e', life: 0.9});
-    if (h.id === G.me) say(`Level ${h.lvl}! +1 skill point. Press O to open your skill tree.`, 'ok');
+    say(`Level ${h.lvl}! +1 skill point. Press O to open your skill tree.`, 'ok', {to: h.id});
     if (h.ai) aiLearn(h);
   }
 }
@@ -676,18 +681,18 @@ function die(t, src) {
     const loss = Math.min(t.gold, 15 * t.lvl); t.gold -= loss;
     if (k && k.kind === 'hero') {
       gainGold(k, 40 + 15 * t.lvl, true); k.kills++;
-      say(`${t.name} (level ${t.lvl}) was slain by ${k.name}.`, t.team === 0 ? 'kill' : 'ok');
-    } else { G.ak[kt]++; say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, t.team === 0 ? 'kill' : 'ok'); }
+      say(`${t.name} (level ${t.lvl}) was slain by ${k.name}.`, '', {bad: t.team, bc: 'kill'});
+    } else { G.ak[kt]++; say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, '', {bad: t.team, bc: 'kill'}); }
   } else if (t.kind === 'tower' || t.kind === 'barracks') {
     const g = t.kind === 'tower' ? 150 : 100;
     rebuildBlk();
     for (const h of heroes) h.gold += g;
     const lane = ['top', 'middle', 'bottom'][t.lane];
     say(t.kind === 'tower' ? `A ${FACTIONS[t.team].short} tower fell in the ${lane} lane. +${g} gold to the ${FACTIONS[kt].short}.`
-      : `The ${FACTIONS[t.team].short} ${BK_DEF[t.bk].n} in the ${lane} lane is destroyed. Its ${UOF[t.team].filter(k => UT[k].b === t.bk).map(k => UT[k].n).join(', ')} no longer march down that lane.`, t.team === 0 ? 'hot' : 'ok');
+      : `The ${FACTIONS[t.team].short} ${BK_DEF[t.bk].n} in the ${lane} lane is destroyed. Its ${UOF[t.team].filter(k => UT[k].b === t.bk).map(k => UT[k].n).join(', ')} no longer march down that lane.`, '', {bad: t.team, bc: 'hot'});
     fx({k: 'ring', x: t.x, y: t.y, r: 120, col: '#ffb070', life: 1});
   } else if (t.kind === 'castle') {
-    G.over = kt === 0 ? 'win' : 'lose';
+    G.over = kt === 0 ? 'win' : 'lose'; G.winT = kt;
     fx({k: 'ring', x: t.x, y: t.y, r: 260, col: '#ffb070', life: 2});
   }
 }
@@ -803,7 +808,7 @@ function buyUnit(h, role) {
   h.gold -= c; G.counts[h.team][role]++; G.bought[h.team][role]++;
   h.spent = (h.spent || 0) + c;
   const name = U.n;
-  if (h.team === 0) say(`${h.name} bought ${name}: now ${G.counts[0][role]} per lane.`, h.id === G.me ? 'ok' : '');
+  say(`${h.name} bought ${name}: now ${G.counts[h.team][role]} per lane.`, '', {tm: h.team, who: h.id});
   return '';
 }
 function buyArm(h, k) {
@@ -812,7 +817,7 @@ function buyArm(h, k) {
   if (h.gold < c) return 'Not enough gold.';
   h.gold -= c; G.arm[h.team][k]++;
   h.spent = (h.spent || 0) + c;
-  if (h.team === 0) say(`${h.name} upgraded ${ARMORY[k].n} to rank ${G.arm[0][k]}.`, h.id === G.me ? 'ok' : '');
+  say(`${h.name} upgraded ${ARMORY[k].n} to rank ${G.arm[h.team][k]}.`, '', {tm: h.team, who: h.id});
   return '';
 }
 
@@ -830,7 +835,7 @@ function learn(h, id) {
   h.ap--;
   const have = h.skills.find(x => x.id === id);
   if (have) have.l++; else h.skills.push({id, l: 1});
-  if (h.team === 0) say(`${h.name} has learned ${SK[id].n} level ${tierOf(h, id)}.`, 'learn');
+  say(`${h.name} has learned ${SK[id].n} level ${tierOf(h, id)}.`, 'learn', {tm: h.team});
   refreshHero(h);
   return '';
 }
@@ -1183,6 +1188,15 @@ function command(c) {
     case 'sell': return sellItem(h, c.i | 0) || '';
     case 'cast': return cast(h, c.s, {x: +c.x || 0, y: +c.y || 0}) || '';
     case 'learn': return learn(h, c.s) || '';
+    case 'pause':
+      if (G.paused) return '';
+      if (h.pauses <= 0) return 'You have no pauses left.';
+      h.pauses--; G.paused = 1; G.pauseBy = h.id; say(`${h.pn || h.name} paused the game. ${h.pauses} pause${h.pauses === 1 ? '' : 's'} left.`, 'hot'); return '';
+    case 'unpause': if (G.paused) { G.paused = 0; say(`${h.pn || h.name} resumed the game.`, 'hot'); } return '';
+    case 'ai':
+      if (c.on) { if (!h.ai) { h.ai = 1; h.think = 0; aiLearn(h); say(`${h.pn || h.name} left. The AI now plays ${h.name}.`, 'hot'); } }
+      else if (h.ai) { h.ai = 0; h.ord = null; say(`${h.pn || h.name} is back and plays ${h.name} again.`, 'ok'); }
+      return '';
   }
   return 'unknown';
 }
@@ -1204,9 +1218,11 @@ function stateHash() {
 }
 
 function update(dt) {
-  if (!G || G.over || G.paused) return;
+  if (!G || G.over) return;
+  // while paused, time stands still but commands still run, so an unpause can arrive in multiplayer
   G.tick = (G.tick || 0) + 1;
   runCommands();
+  if (G.paused) return;
   const wasNight = isNight(G.t);
   G.t += dt;
   if (isNight(G.t) !== wasNight) say(wasNight ? 'Dawn breaks. Sight returns to normal.' : 'Night falls. Everyone sees less far until dawn.', 'hot');
@@ -1352,7 +1368,7 @@ function heroUpdate(h, dt) {
   if (h.dead) {
     if (G.t >= h.respawn && !G.over) {
       h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0;
-      if (h.id === G.me) say('You are back at your fountain.', 'ok');
+      say('You are back at your fountain.', 'ok', {to: h.id});
     }
     return;
   }
@@ -1401,7 +1417,13 @@ function heroUpdate(h, dt) {
 }
 
 /* ---------- headless export ---------- */
-if (typeof module !== 'undefined') module.exports = {queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, get G() { return G; }, me, SK, HEROES};
+// the whole game as plain data, for a player who joins late or fell out of step: G plus what each side can see
+function snapshot() { return {g: JSON.stringify(G), vis: [Array.from(VIS[0]), Array.from(VIS[1])]}; }
+function restore(s) {
+  G = JSON.parse(s.g); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
+  VIS[0].set(s.vis[0]); VIS[1].set(s.vis[1]); rebuildBlk(); return G;
+}
+if (typeof module !== 'undefined') module.exports = {snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, get G() { return G; }, me, SK, HEROES};
 if (typeof document === 'undefined') return;
 
 
@@ -1413,6 +1435,8 @@ let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, unit: {}, bld: {}}, t
 const INNATE_ICON = {cleave: 'whirl', pierce: 'split', wall: 'stone', stand: 'vit', hymn: 'mend', bark: 'thorn', evade: 'fleet', ambush: 'keen', kin: 'wisp', tinker: 'turret'};
 const ROLE_ONE = {Reapers: 'Reaper', Bulwarks: 'Bulwark', Menders: 'Mender', Tricksters: 'Trickster', Callers: 'Caller'};
 const GRID = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
+// the local player's side: everything the interface shows is from this side's point of view
+const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -1430,8 +1454,8 @@ const bldMem = new Map();
 function computeFog() {
   if (!G) { R3.setFog(null); return; }
   if (G.visT === undefined) computeVision();
-  fogGrid.set(VIS[0]);
-  for (const e of G.ents) if (e.team === 1 && isBld(e) && (e.dead || bldSeen(0, e))) bldMem.set(e.id, e.hp);
+  const T = myT(); fogGrid.set(VIS[T]);
+  for (const e of G.ents) if (e.team !== T && isBld(e) && (e.dead || bldSeen(T, e))) bldMem.set(e.id, e.hp);
   for (let i = 0; i < fogGrid.length; i++) { const k = i * 4; fogImg.data[k] = 8; fogImg.data[k + 1] = 10; fogImg.data[k + 2] = 20; fogImg.data[k + 3] = fogGrid[i] ? 0 : 195; }
   fogX.putImageData(fogImg, 0, 0);
   R3.setFog(fogGrid, FW, FH, FC);
@@ -1441,14 +1465,15 @@ function viewG() {
   if (!G) return G;
   const a = G.paused || G.over ? 1 : Math.min(1, tickAcc / TICK);
   const lerp = (o, pv) => pv && (pv[0] !== o.x || pv[1] !== o.y) ? Object.assign({}, o, {x: pv[0] + (o.x - pv[0]) * a, y: pv[1] + (o.y - pv[1]) * a}) : o;
+  const T = myT();
   return Object.assign({}, G, {
     ents: G.ents.map(e => {
-      if (e.team === 1 && isBld(e) && !e.dead && !bldSeen(0, e)) return Object.assign({}, e, {hp: bldMem.has(e.id) ? bldMem.get(e.id) : e.mhp});
+      if (e.team !== T && isBld(e) && !e.dead && !bldSeen(T, e)) return Object.assign({}, e, {hp: bldMem.has(e.id) ? bldMem.get(e.id) : e.mhp});
       return e.dead || isBld(e) ? e : lerp(e, prevPos.get(e.id));
     }),
     proj: G.proj.map(p => lerp(p, prevProj.get(p)))});
 }
-const seen = e => !G || e.team === 0 || isBld(e) || !!fogGrid[clamp(Math.floor(e.y / FC), 0, FH - 1) * FW + clamp(Math.floor(e.x / FC), 0, FW - 1)];
+const seen = e => !G || e.team === myT() || isBld(e) || !!fogGrid[clamp(Math.floor(e.y / FC), 0, FH - 1) * FW + clamp(Math.floor(e.x / FC), 0, FW - 1)];
 
 /* ----- minimap ----- */
 function drawMini() {
@@ -1490,17 +1515,26 @@ function renderPick() {
 $('roles').addEventListener('click', e => {
   const b = e.target.closest('[data-hero]'); if (!b) return;
   R3.unlock();
-  bldMem.clear(); newGame(b.dataset.hero); $('pick').hidden = true; $('end').hidden = true; $('heroBtn').hidden = false;
-  $('log').innerHTML = ''; closePanels(); setSel('hero'); setTarg(null);
-  $('heroBtnImg').src = imgs.hero[b.dataset.hero] || '';
-  say('Press O to spend your skill point. Left-click one of your barracks to recruit soldiers, or the Armory, Curio Shop and Lodge by your fountain.', 'ok');
-  hud();
+  if (VALE.onHeroClick && VALE.onHeroClick(b.dataset.hero)) return;
+  bldMem.clear(); newGame(b.dataset.hero); beginUI();
 });
+// everything the interface does when a game begins, alone or online
+function beginUI() {
+  $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
+  $('log').innerHTML = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
+  menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
+  $('heroBtnImg').src = imgs.hero[me().hid] || '';
+  say('Press O to spend your skill point. Left-click one of your barracks to recruit soldiers, or the Armory, Curio Shop and Lodge by your fountain.', 'ok', {to: G.me});
+  if (NET) say('Online game. Enter: chat with your team. Shift+Enter: chat with everyone. P: pause (3 per player).', 'ok', {to: G.me});
+  hud();
+}
 
-const LOGC = {hot: '#ffb39e', ok: '#d8f0b0', kill: '#ff6a6a', learn: '#ffd447'};
+const LOGC = {hot: '#ffb39e', ok: '#d8f0b0', kill: '#ff6a6a', learn: '#ffd447', c0: '#ffe9a8', c1: '#ffb0bc'};
 function onLog() {
   if (!G) return;
-  $('log').innerHTML = G.log.slice(-7).map(l => `<div style="opacity:${G.t - l.t > 10 ? 0 : 1};color:${LOGC[l.cls] || '#fff'}">${esc(l.text)}</div>`).join('');
+  const T = myT(), mine = G.log.filter(l => (l.tm === undefined || l.tm === T) && (l.to === undefined || l.to === G.me));
+  const cls = l => l.chat !== undefined ? 'c' + l.chat : l.bad !== undefined ? (l.bad === T ? l.bc : 'ok') : l.who !== undefined && l.who === G.me ? 'ok' : l.cls;
+  $('log').innerHTML = mine.slice(-7).map(l => `<div style="opacity:${G.t - l.t > 10 ? 0 : 1};color:${LOGC[cls(l)] || '#fff'}">${esc(l.text)}</div>`).join('');
 }
 function note(t) { if (G) say(t, 'hot'); }
 
@@ -1537,7 +1571,7 @@ function card() {
   let list;
   if (sel === 'hero') list = HERO_CARD;
   else {
-    const goods = isBkSel() ? UOF[0].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
+    const goods = isBkSel() ? UOF[myT()].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
     list = goods.map((g, i) => ({buy: g, key: GRID[i]}));
   }
   cardCache = {sel, list};
@@ -1546,11 +1580,11 @@ function card() {
 function buildCmd() { $('cmd').innerHTML = GRID.map(() => `<button class="cbtn" type="button"><img alt=""><span class="cd"></span><span class="cdt"></span><span class="hk"></span><span class="lv" hidden></span><span class="badge" hidden></span><span class="cost" hidden></span></button>`).join(''); }
 buildCmd();
 const slotSkill = (m, i) => { const d = hdef(m); return i < 4 ? d.tree[i] : d.ult; };
-const shopOpen = m => sel === 'merch' ? atMerchant(m) : isBkSel() ? nearBarracks(m, bkKind()) && bksOf(0, bkKind()).length > 0 : atFountain(m);
+const shopOpen = m => sel === 'merch' ? atMerchant(m) : isBkSel() ? nearBarracks(m, bkKind()) && bksOf(myT(), bkKind()).length > 0 : atFountain(m);
 function buyInfo(m, g) {
   const [t, id] = g.split(':');
-  if (t === 'u') return {img: imgs.unit[id] || IC('camp'), cost: unitCost(m, id), cnt: G.counts[0][id], full: G.counts[0][id] >= 10};
-  if (t === 'a') return {img: IC(id), cost: armCost(m, id), cnt: G.arm[0][id], full: G.arm[0][id] >= 10};
+  if (t === 'u') return {img: imgs.unit[id] || IC('camp'), cost: unitCost(m, id), cnt: G.counts[myT()][id], full: G.counts[myT()][id] >= 10};
+  if (t === 'a') return {img: IC(id), cost: armCost(m, id), cnt: G.arm[myT()][id], full: G.arm[myT()][id] >= 10};
   if (t === 'i') { const have = m.items.find(x => x && x.id === id); return {img: IC(id), cost: ITEMS[id].cost, cnt: have && ITEMS[id].stack ? have.c : undefined, full: false}; }
   return {img: IC(id), cost: SK[id].cost, own: m.relic === id};
 }
@@ -1610,7 +1644,7 @@ function bought(g, r) {
   const [k, v] = g.split(':');
   if (r) { note(r); return; }
   R3.sfx('coin');
-  say(k === 'u' ? `+1 ${UT[v].n} in every lane that has a ${BK_DEF[UT[v].b].n}.` : k === 'a' ? `${ARMORY[v].n} upgraded to rank ${G.arm[0][v]}.` : k === 'i' ? `Bought ${ITEMS[v].n}.` : SK[v].k === 'tome' ? 'You read the tome. +600 experience.' : `You now carry the ${SK[v].n}.`, 'ok');
+  say(k === 'u' ? `+1 ${UT[v].n} in every lane that has a ${BK_DEF[UT[v].b].n}.` : k === 'a' ? `${ARMORY[v].n} upgraded to rank ${G.arm[myT()][v]}.` : k === 'i' ? `Bought ${ITEMS[v].n}.` : SK[v].k === 'tome' ? 'You read the tome. +600 experience.' : `You now carry the ${SK[v].n}.`, 'ok');
   refreshTip(); hud();
 }
 
@@ -1674,8 +1708,8 @@ function buyTip(g, key) {
   const m = me(); if (!m) return '';
   const [t, id] = g.split(':'), gold = `<span><img src="${IC('gold')}" alt="">`, hk = key ? ` (<span class="gold">${key}</span>)` : '';
   const away = shopOpen(m) ? '' : `<p class="req">${sel === 'merch' ? 'Walk up to the merchant\'s cart to buy.' : isBkSel() ? `Your hero must stand near a ${BK_DEF[bkKind()].n} or at the fountain to recruit.` : 'Your hero must be at your base to buy.'}</p>`;
-  if (t === 'u') { const R = UT[id], lanes = [0, 1, 2].filter(l => G.ents.some(e => e.kind === 'barracks' && e.team === 0 && e.lane === l && e.bk === R.b && !e.dead)).length; return `<div class="tt">Recruit ${R.n}${hk}</div><div class="meta">${gold}${unitCost(m, id)}</span><span>${G.counts[0][id]} of 10 per lane</span><span>${lanes} of 3 lanes</span></div><p>${R.d}</p><p class="gold">${SP_TXT[R.sp] || ''}</p><p style="color:var(--dim)">${TIER_TXT[R.tier]}. Health ${R.hp}, damage ${R.dmg}, armour ${R.ar}, range ${R.rng}. Soldiers are level ${creepLvl(G.wave + 1)} now and gain a level every 8 waves.</p>${away}`; }
-  if (t === 'a') return `<div class="tt">${ARMORY[id].n}${hk} <span class="gold">[Rank ${G.arm[0][id]} of 10]</span></div><div class="meta">${gold}${armCost(m, id)}</span></div><p>${ARMORY[id].d}</p>${away}`;
+  if (t === 'u') { const R = UT[id], lanes = [0, 1, 2].filter(l => G.ents.some(e => e.kind === 'barracks' && e.team === myT() && e.lane === l && e.bk === R.b && !e.dead)).length; return `<div class="tt">Recruit ${R.n}${hk}</div><div class="meta">${gold}${unitCost(m, id)}</span><span>${G.counts[myT()][id]} of 10 per lane</span><span>${lanes} of 3 lanes</span></div><p>${R.d}</p><p class="gold">${SP_TXT[R.sp] || ''}</p><p style="color:var(--dim)">${TIER_TXT[R.tier]}. Health ${R.hp}, damage ${R.dmg}, armour ${R.ar}, range ${R.rng}. Soldiers are level ${creepLvl(G.wave + 1)} now and gain a level every 8 waves.</p>${away}`; }
+  if (t === 'a') return `<div class="tt">${ARMORY[id].n}${hk} <span class="gold">[Rank ${G.arm[myT()][id]} of 10]</span></div><div class="meta">${gold}${armCost(m, id)}</span></div><p>${ARMORY[id].d}</p>${away}`;
   if (t === 'i') return `<div class="tt">${ITEMS[id].n}${hk}</div><div class="meta">${gold}${ITEMS[id].cost}</span><span>${ITEMS[id].use ? 'Consumable' : 'Item'}</span></div><p>${ITEMS[id].d}</p>${away}`;
   const s = SK[id]; return `<div class="tt">${esc(s.n)}${hk}</div><div class="meta">${gold}${s.cost}</span><span>${s.k === 'tome' ? 'Tome' : 'Relic'}</span></div><p>${esc(s.d())}</p>${m.relic && s.k === 'relic' && m.relic !== id ? `<p class="req">Replaces your ${esc(SK[m.relic].n)}.</p>` : ''}${away}`;
 }
@@ -1746,16 +1780,16 @@ let panelSig = '';
 function renderPanels(force) {
   if (!G) return;
   if (!$('quests').hidden) {
-    const foe = k => G.ents.filter(e => e.kind === k && e.team === 1), down = k => foe(k).filter(e => e.dead).length;
+    const T = myT(), FN = FACTIONS[1 - T].short, foe = k => G.ents.filter(e => e.kind === k && e.team !== T), down = k => foe(k).filter(e => e.dead).length;
     const it = (ok, t) => `<li class="${ok ? 'done' : ''}">${t}</li>`;
-    const html = `<h3>Main quest</h3><ul>${it(G.over === 'win', 'Destroy the Thornmarch castle in the east.')}${it(false, 'Keep your own castle standing.')}</ul>
-      <h3>Optional</h3><ul>${it(down('tower') === 6, `Bring down the Thornmarch towers (${down('tower')} of 6).`)}${it(down('barracks') === 12, `Destroy the Thornmarch barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
-      ${it(me().lvl >= 10, `Reach hero level 10 (now ${me().lvl}).`)}${it(G.counts[0].drake > 0, 'Recruit a Dawn Drake at a Kestrel Roost. It marches every 4th wave.')}</ul>
+    const html = `<h3>Main quest</h3><ul>${it(G.over && G.winT === T, `Destroy the ${FN} castle in the ${T ? 'west' : 'east'}.`)}${it(false, 'Keep your own castle standing.')}</ul>
+      <h3>Optional</h3><ul>${it(down('tower') === 6, `Bring down the ${FN} towers (${down('tower')} of 6).`)}${it(down('barracks') === 12, `Destroy the ${FN} barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
+      ${it(me().lvl >= 10, `Reach hero level 10 (now ${me().lvl}).`)}${T ? '' : it(G.counts[0].drake > 0, 'Recruit a Dawn Drake at a Kestrel Roost. It marches every 4th wave.')}</ul>
       <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li></ul>`;
     if (force || html !== panelSig) { $('questBody').innerHTML = html; panelSig = html; }
   }
   if (!$('allies').hidden) {
-    $('allyBody').innerHTML = G.ents.filter(e => e.kind === 'hero' && e.team === 0).map(h => {
+    $('allyBody').innerHTML = G.ents.filter(e => e.kind === 'hero' && e.team === myT()).map(h => {
       const d = hdef(h);
       return `<div class="arow"><img class="p" alt="" src="${imgs.hero[h.hid] || ''}"><div><b>${esc(h.name)}</b> <span class="s">${d.title}</span><div class="s">Level ${h.lvl} ${ATTR[d.pri]} hero · ${['top', 'middle', 'bottom'][h.lane]} lane${h.id === G.me ? ' · you' : ''}</div><div class="s">${h.dead ? `<span style="color:#ff9a9a">Fallen, returns in ${Math.ceil(h.respawn - G.t)}s</span>` : `${h.kills} hero kills · ${Math.floor(h.gold)} gold`}</div></div>
         <div class="bars"><i><em style="width:${(100 * h.hp / h.mhp).toFixed(0)}%"></em></i><i class="m"><em style="width:${(100 * h.mp / h.mmp).toFixed(0)}%"></em></i></div>
@@ -1819,10 +1853,14 @@ function hud() {
   if (G.over && $('end').hidden) showEnd();
 }
 
-function setPause(p) { if (!G || G.over) return; G.paused = p; $('paused').hidden = !p; }
-$('pauseBtn').addEventListener('click', () => setPause(!G?.paused));
-$('resume').addEventListener('click', () => setPause(0));
-$('again').addEventListener('click', () => { $('end').hidden = true; $('pick').hidden = false; G = null; R3.setFog(null); $('heroBtn').hidden = true; });
+function setPause(p) {
+  if (!G || G.over) return;
+  if (NET) { if (!!p !== !!G.paused) send({t: p ? 'pause' : 'unpause'}); return; }
+  G.paused = p; $('paused').hidden = !p;
+}
+$('pauseBtn').addEventListener('click', () => { if (NET) menuOpen = !menuOpen; else setPause(!G?.paused); });
+$('resume').addEventListener('click', () => { menuOpen = false; setPause(0); });
+$('again').addEventListener('click', () => { if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } $('end').hidden = true; $('pick').hidden = false; G = null; R3.setFog(null); $('heroBtn').hidden = true; });
 let muted = false;
 try { muted = localStorage.getItem('vob-muted') === '1'; } catch (e) {}
 function setMute(m) { muted = m; R3.setMuted(m); $('muteBtn').textContent = m ? 'Sound off' : 'Sound'; $('muteBtn').setAttribute('aria-pressed', String(!m)); try { localStorage.setItem('vob-muted', m ? '1' : '0'); } catch (e) {} }
@@ -1831,20 +1869,20 @@ setMute(muted);
 $('scoreBtn').addEventListener('click', () => { const s = $('score'); s.hidden = !s.hidden; $('scoreBtn').setAttribute('aria-pressed', String(!s.hidden)); });
 $('portWell').addEventListener('click', () => setSel('hero'));
 $('heroBtn').addEventListener('click', () => { setSel('hero'); R3.unlock(); });
-$('quitBtn').addEventListener('click', () => { if (!G) return; G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
+$('quitBtn').addEventListener('click', () => { if (!G) return; if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
 
 function showEnd() {
   closePanels();
-  const m = me(), win = G.over === 'win';
+  const m = me(), win = G.winT !== undefined ? G.winT === m.team : G.over === 'win';
   $('endT').textContent = win ? 'Victory' : 'Defeat';
   $('endT').style.color = win ? 'var(--hi)' : '#ff9aa8';
-  $('endS').textContent = win ? 'The Thornmarch castle has fallen. The valley flies your banner.' : 'Your castle has fallen. Buy soldiers and upgrades earlier, and spend every skill point.';
+  $('endS').textContent = win ? `The ${FACTIONS[1 - m.team].short} castle has fallen. The valley flies your banner.` : 'Your castle has fallen. Buy soldiers and upgrades earlier, and spend every skill point.';
   $('endB').innerHTML = [['Waves', G.wave], ['Time', mmss(G.t)], ['Hero level', m.lvl], ['Kills', m.ck], ['Hero kills', m.kills], ['Deaths', m.deaths], ['Gold on the army', m.spent || 0]].map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
   $('end').hidden = false;
 }
 
 /* ----- input ----- */
-function pickOwnBk(ev) { return R3.pickEntity(ev.clientX, ev.clientY, e => e.kind === 'barracks' && e.team === 0 && !e.dead); }
+function pickOwnBk(ev) { return R3.pickEntity(ev.clientX, ev.clientY, e => e.kind === 'barracks' && e.team === myT() && !e.dead); }
 const enemyOf = m => e => e.team !== m.team && e.kind !== 'npc' && seen(e);
 cv.addEventListener('pointermove', ev => {
   const w = R3.pick(ev.clientX, ev.clientY);
@@ -1884,8 +1922,9 @@ mini.addEventListener('pointerdown', ev => {
 addEventListener('keydown', ev => {
   if (!G || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea')) return;
   const k = ev.key.toLowerCase();
+  if (k === 'enter' && NET) { openChat(ev.shiftKey); ev.preventDefault(); return; }
   if (k === 'escape' && targ) { setTarg(null); ev.preventDefault(); return; }
-  if (k === 'escape' || k === 'f1') { if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') setPause(!G.paused); ev.preventDefault(); return; }
+  if (k === 'escape' || k === 'f1') { if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') { if (NET) menuOpen = !menuOpen; else setPause(!G.paused); } ev.preventDefault(); return; }
   if (k === 'p' || k === 'f10') { setPause(!G.paused); ev.preventDefault(); return; }
   if (k === 'f9') { togglePanel('quests'); ev.preventDefault(); return; }
   if (k === 'f11') { togglePanel('allies'); ev.preventDefault(); return; }
@@ -1899,8 +1938,26 @@ addEventListener('keydown', ev => {
 
 /* ----- commands from this player ----- */
 // Everything the player does is sent as a command; the network layer (when playing online) replaces how it is delivered.
-let sendHook = null;
-function send(c) { if (!G || G.over || !G.me) return; c.h = G.me; if (sendHook) sendHook(c); else queueCmd(c); }
+let menuOpen = false;
+let NET = null;   // the online session, when playing online (net.js)
+function send(c) { if (!G || G.over || !G.me) return; c.h = G.me; if (NET) NET.sendCmd(c); else queueCmd(c); }
+/* ----- chat (online) ----- */
+let chatAll = false;
+function openChat(all) {
+  chatAll = !!all; const w = $('chatw'), i = $('chatIn');
+  w.hidden = false; $('chatTo').textContent = chatAll ? 'To everyone:' : 'To your team:'; i.value = ''; i.focus();
+}
+$('chatIn').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') { const t = $('chatIn').value; if (t.trim() && NET) NET.say(t, chatAll || ev.shiftKey); $('chatw').hidden = true; $('chatIn').blur(); ev.preventDefault(); }
+  else if (ev.key === 'Escape') { $('chatw').hidden = true; $('chatIn').blur(); ev.preventDefault(); }
+  ev.stopPropagation();
+});
+$('chatIn').addEventListener('blur', () => { $('chatw').hidden = true; });
+function showChat(m) {
+  if (!G) return;
+  if (m.sys) { say(m.text, 'hot', {to: G.me}); return; }
+  say(`${m.all ? '[All] ' : ''}${m.from}: ${m.text}`, '', {to: G.me, chat: m.team});
+}
 cmdHook = (c, r) => {
   if (c.h !== G.me) return;
   switch (c.t) {
@@ -1924,12 +1981,24 @@ function snapPrev() {
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
   // the game advances in fixed ticks (TICK) so every player's copy steps identically; leftover time carries over
-  if (G && !G.over && !G.paused) { tickAcc += dt; while (tickAcc >= TICK) { snapPrev(); update(TICK); tickAcc -= TICK; } }
+  if (NET) netStep(dt, false);
+  else if (G && !G.over && !G.paused) { tickAcc += dt; while (tickAcc >= TICK) { snapPrev(); update(TICK); tickAcc -= TICK; } }
+  if (NET && G) {
+    // online the menu never stops the game; only a pause (P) does, for everyone
+    const p = !!G.paused && !G.over, show = (p || menuOpen) && !G.over;
+    if ($('paused').hidden === show) $('paused').hidden = !show;
+    if (show) {
+      const by = get(G.pauseBy), t = p ? 'Paused' : 'Menu', w = p ? (by ? `${by.pn || by.name} paused the game. Anyone can resume. Your pauses left: ${me().pauses}.` : '') : `The game goes on while this menu is open. P pauses it for everyone (${me().pauses} left).`;
+      if ($('pauseT').textContent !== t) $('pauseT').textContent = t;
+      if ($('pauseWho').textContent !== w) $('pauseWho').textContent = w;
+      const r = p ? 'Resume' : 'Back to the game'; if ($('resume').textContent !== r) $('resume').textContent = r;
+    }
+  }
   R3.frame(viewG(), G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
   if (m && sel === 'hero') {
     const pa = m.atkT !== undefined ? (G.t - m.atkT) / 0.45 : 9, pc = m.castT !== undefined ? (G.t - m.castT) / 0.6 : 9;
-    R3.hudPortrait($('port'), m.hid, 0, {moving: !m.dead && !!m.ord && m.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
+    R3.hudPortrait($('port'), m.hid, m.team, {moving: !m.dead && !!m.ord && m.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
   }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;
   updateCmd(); updateInv();
@@ -1937,6 +2006,34 @@ function frame(ts) {
   uiT -= dt; if (uiT <= 0) { uiT = 0.1; computeFog(); drawMini(); if (G) { hud(); onLog(); } }
   requestAnimationFrame(frame);
 }
+function netStep(dt, hidden) {
+  if (G && !G.over && NET.phase === 'game') {
+    const lim = NET.limit();
+    tickAcc += dt;
+    if (lim - G.tick > 12) tickAcc += TICK;   // fell behind: catch up a tick per frame
+    let n = 0;
+    while ((tickAcc >= TICK || hidden) && G.tick < lim && n++ < 900) { snapPrev(); update(TICK); NET.afterTick(G.tick); tickAcc -= TICK; }
+    if (G.tick >= lim) tickAcc = Math.min(tickAcc, TICK);
+  }
+  NET.pump(dt);
+}
+// browsers stop animation frames in a hidden tab; online the game must keep step anyway
+let hidT = 0;
+setInterval(() => { const n = performance.now(); if (NET && document.hidden && hidT) netStep(Math.min(5, (n - hidT) / 1000), true); hidT = n; }, 250);
+// what lobby.js needs from the game
+const VALE = window.VALE = {
+  get G() { return G; }, HEROES, imgs: () => imgs, IC, esc, renderPick,
+  get net() { return NET; },
+  api: {
+    start(seed, setup, team, slot, net) { NET = net; bldMem.clear(); newGame(null, seed, setup); G.me = G.slots[team][slot]; beginUI(); },
+    G: () => G, queueCmd, hash: stateHash, heroExists: id => HEROES.some(h => h.id === id),
+    snapshot, restore(s, team, slot) { restore(s); G.me = G.slots[team][slot]; bldMem.clear(); tickAcc = 0; $('pick').hidden = true; $('heroBtnImg').src = imgs.hero[me().hid] || ''; },
+  },
+  chat: showChat,
+  // the host left: keep playing against the AI, alone
+  goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
+  onHeroClick: null, onLeave: null,
+};
 function start(d) {
   imgs = R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team]));
   renderPick();

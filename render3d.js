@@ -710,13 +710,13 @@ function shopModel(kind, team) {
   if (kind === 'lodge') { glowAt(g, 21.5, 16, -15, 1.6, c.glow); glowAt(g, 21.5, 16, 15, 1.6, c.glow); const e = glowAt(g, -14, 45, -6, 2.5, '#5a5550'); shopGlows.push({m: e, smoke: 1, team}); }
   return g;
 }
-const shopGlows = [], shopPos = {};
+const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
 let ringSel;
 function buildShops() {
   for (const t of [0, 1]) for (const k in C.SHOPS[t]) {
     const p = C.SHOPS[t][k], m = shopModel(k, t);
     m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2;
-    scene.add(m); if (t === 0) shopPos[k] = p;
+    scene.add(m); shopPosT[t][k] = p;
   }
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringHovShop = ringMesh(0xffffff, 50, 53, 0.5); ringHovShop.visible = false;
@@ -1007,7 +1007,7 @@ function pickEntity(cx, cy, filt) {
 }
 function pickShop(cx, cy) {
   const pk = 1.2 / zoom; let best = null, bd = 55 * pk;
-  const cand = Object.entries(shopPos).map(([k, p]) => [k, p, 30]);
+  const cand = Object.entries(shopPosT[myTeam]).map(([k, p]) => [k, p, 30]);
   if (lastG) cand.push(['merch', lastG.merch, 22]);
   for (const [k, p, h] of cand) { const s = screenOf(p.x, p.y, h); const d = Math.hypot(s.x - cx, s.y - cy); if (d < bd) { bd = d; best = k; } }
   return best;
@@ -1024,7 +1024,7 @@ function viewQuad() {
 
 /* ======================= fog of war / daylight api ======================= */
 function visAt(x, y) { if (!fogVis) return true; const cx = Math.floor(x / fogCell), cy = Math.floor(y / fogCell); if (cx < 0 || cy < 0 || cx >= fogW || cy >= fogH) return false; return !!fogVis[cy * fogW + cx]; }
-const isHidden = e => !!fogVis && e.team !== 0 && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && !visAt(e.x, e.y);
+const isHidden = e => !!fogVis && e.team !== myTeam && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && !visAt(e.x, e.y);
 function setFog(grid, w, h, cell) {
   if (!grid) { fogVis = null; if (fogTex) { fogTex.image.data.fill(255); fogTex.needsUpdate = true; } return; }
   if (w !== fogW || h !== fogH || !fogCur) {
@@ -1108,9 +1108,10 @@ function frame(G, meId, dt, nowSec) {
   if (gid !== lastGid) { resetViews(); lastGid = gid; lastWave = G ? G.wave : 0; }
   lastG = G;
   const me = G && G.ents.find(e => e.id === meId);
+  if (me) myTeam = me.team;
   // camera
   if (me) {
-    const fx = me.dead ? C.FOUNT[0].x + 280 : me.x, fz = me.dead ? C.FOUNT[0].y : me.y;
+    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = me.dead ? F.y : me.y;
     const k = 1 - Math.pow(0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
   } else { idleT += dt; target.x = 1800 + Math.sin(idleT * 0.05) * 900; target.z = 1050 + Math.sin(idleT * 0.07) * 250; }
@@ -1126,11 +1127,11 @@ function frame(G, meId, dt, nowSec) {
     if (sg.smoke && Math.random() < dt * 3) emit(wp.x, wp.y + 4, wp.z, 1, {col: '#5a5550', up: 30, spread: 6, life: 2.2, size: 14, grow: 1.5});
   }
   if (selShop) {
-    const p = selPos || (selShop === 'merch' ? (lastG ? lastG.merch : null) : shopPos[selShop]);
+    const p = selPos || (selShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][selShop]);
     ringSel.visible = !!p; if (p) { ringSel.position.set(p.x, H(p.x, p.y) + 2, p.y); ringSel.rotation.z = now * 0.5; ringSel.scale.setScalar(selShop === 'merch' ? 0.9 : selPos ? 1.25 : 1.1); }
   } else if (ringSel) ringSel.visible = false;
   if (ringHovShop) {
-    const hp = hovShop && hovShop !== selShop ? (hovShop === 'merch' ? (lastG ? lastG.merch : null) : shopPos[hovShop]) : null;
+    const hp = hovShop && hovShop !== selShop ? (hovShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][hovShop]) : null;
     ringHovShop.visible = !!hp; if (hp) { ringHovShop.position.set(hp.x, H(hp.x, hp.y) + 2.1, hp.y); ringHovShop.scale.setScalar(hovShop === 'merch' ? 0.9 : 1.1); }
   }
   for (const fg of fountainGlow) if (Math.random() < dt * 14) emit(fg.x + (Math.random() - 0.5) * 70, H(fg.x, fg.y) + 12, fg.y + (Math.random() - 0.5) * 70, 1, {add: 1, col: fg.col, up: 26, spread: 4, life: 1.8, size: 7});
@@ -1186,7 +1187,7 @@ function frameGame(G, me, dt) {
         if (e.hp < v.hp - 1 && Math.random() < 0.35) emit(e.x + (Math.random() - 0.5) * 40, gh + 20 + Math.random() * 30, e.y + (Math.random() - 0.5) * 40, 2, {col: '#a89d88', up: 20, spread: 20, life: 0.8, size: 14});
         if (e.hp < e.mhp * 0.5 && Math.random() < dt * 6) emit(e.x + (Math.random() - 0.5) * 50, gh + R.top * 0.5, e.y + (Math.random() - 0.5) * 50, 1, {col: '#3a3532', up: 40, spread: 8, life: 2.5, size: 22, grow: 2});
         if (e.atkT !== undefined && e.atkT !== v.atkT) { v.atkT = e.atkT; }
-        bar(e.x, gh + R.top + 12, e.y, e.kind === 'castle' ? 140 : 70, e.hp / e.mhp, e.team ? '#e0566c' : '#f2c14e', e.kind === 'castle' ? 7 : 5);
+        bar(e.x, gh + R.top + 12, e.y, e.kind === 'castle' ? 140 : 70, e.hp / e.mhp, e.team !== myTeam ? '#e0566c' : '#f2c14e', e.kind === 'castle' ? 7 : 5);
       }
       v.hp = e.hp;
       continue;
@@ -1240,10 +1241,10 @@ function frameGame(G, me, dt) {
     const top = R.top * sc + (R.fly || 0) + 8;
     if (hid) continue;
     if (e.kind === 'hero') {
-      bar(e.x, gh + top + 6, e.y, 46, e.hp / e.mhp, e.team ? '#e0566c' : '#f2c14e', 5);
+      bar(e.x, gh + top + 6, e.y, 46, e.hp / e.mhp, e.team !== myTeam ? '#e0566c' : '#f2c14e', 5);
       bar(e.x, gh + top, e.y, 46, e.mp / e.mmp, '#5a8fd8', 3);
-      if (hr < heroRings.length) { const r = heroRings[hr++]; r.visible = true; r.position.set(e.x, gh + 1.5, e.y); r.material.color.set(e.id === meId() ? 0xfff1c9 : e.team ? 0xff5a6a : 0x9fd06a); r.scale.setScalar(e.id === meId() ? 0.001 : 1); }
-    } else bar(e.x, gh + top, e.y, e.r * 2.6, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
+      if (hr < heroRings.length) { const r = heroRings[hr++]; r.visible = true; r.position.set(e.x, gh + 1.5, e.y); r.material.color.set(e.id === meId() ? 0xfff1c9 : e.team !== myTeam ? 0xff5a6a : 0x9fd06a); r.scale.setScalar(e.id === meId() ? 0.001 : 1); }
+    } else bar(e.x, gh + top, e.y, e.r * 2.6, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team !== myTeam ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
   }
   for (let i = hr; i < heroRings.length; i++) heroRings[i].visible = false;
   // vanished units -> ghosts
@@ -1374,7 +1375,7 @@ function drawLabels(G, me) {
     if (s.z > 1 || s.x < r.left - 50 || s.x > r.right + 50 || s.y < r.top - 30 || s.y > r.bottom + 30) continue;
     const d = label(n++);
     const txt = `${e.name} · ${e.lvl}`; if (d.textContent !== txt) d.textContent = txt;
-    d.className = 'lbl ' + (e.team ? 'ten' : 'tal') + (e.id === meIdNow ? ' tme' : '');
+    d.className = 'lbl ' + (e.team !== myTeam ? 'ten' : 'tal') + (e.id === meIdNow ? ' tme' : '');
     d.style.transform = `translate(${(s.x - sr.left).toFixed(1)}px,${(s.y - sr.top).toFixed(1)}px) translate(-50%,-100%)`;
   }
   for (const f of G.fx) {

@@ -261,6 +261,36 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
 @media(max-width:1100px){#mapwell{width:190px;height:108px}#stats{grid-template-columns:minmax(0,1fr) minmax(118px,auto)}#stats .st:nth-child(2){display:none}}
 @media(max-width:900px){#res .kd{display:none}#plaque{width:46vw}#plaque .in{padding:0 22px 4px}}
 @media(prefers-reduced-motion:reduce){.cbtn.glow,.tbtn.can{animation:none}#log div{transition:none}}
+
+.online{margin:0 0 20px;padding:14px 16px;background:rgba(0,0,0,.35);border:1px solid #000;box-shadow:inset 0 0 0 1px #6b5028}
+.online [hidden]{display:none!important}
+.orow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.otitle{font:700 18px Cinzel,serif;color:var(--hi)}
+.orow label{display:flex;align-items:center;gap:8px;color:var(--dim)}
+.orow input{height:40px;font:16px "Alegreya Sans",sans-serif;color:var(--ink);background:#0d0a07;border:1px solid #000;box-shadow:inset 0 0 0 1px #6b5028;padding:0 10px;width:12ch}
+#oCode{width:8ch;text-transform:uppercase;letter-spacing:.12em}
+.oor{color:var(--dim)}
+.ospace{flex:1}
+.ocode{color:var(--dim)} .ocode b{font:900 26px Cinzel,serif;color:var(--hi);letter-spacing:.12em;margin-left:6px;vertical-align:-3px}
+.omsg{min-height:1.4em;margin:8px 0 0;color:#ffb39e}
+.ohelp{margin:6px 0 0;color:var(--dim);font-size:14px}
+.oteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+.oteam h3{font-size:17px;margin-bottom:6px}
+.oteam ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.oseat{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:4px 10px 4px 4px;text-align:left;font:15px "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(#22180f,#140e09);border:1px solid #000;box-shadow:inset 0 0 0 1px #4a3820;cursor:pointer}
+.oseat:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--hi)}
+.oseat:disabled{cursor:default}
+.oseat.you{box-shadow:inset 0 0 0 2px var(--hi)}
+.oseat img{width:44px;height:44px;object-fit:cover;border-radius:4px;background:#0c0b10;flex:none}
+.oseat .ph{width:44px;height:44px;border-radius:4px;background:#0c0b10;flex:none;display:grid;place-items:center;color:#6b5a40;font:700 18px Cinzel,serif}
+.oseat b{color:#fff} .oseat small{display:block;color:var(--dim);font-size:13px}
+.oseat.off{opacity:.55}
+.hero.taken{opacity:.35;cursor:not-allowed}
+.hero.mine{box-shadow:inset 0 0 0 2px var(--hi),0 0 14px rgba(255,212,71,.35)}
+#chatw{position:absolute;left:18px;bottom:calc(var(--conH) + 14px);z-index:8;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;background:rgba(8,6,4,.9);border:1px solid #000;box-shadow:0 0 0 1px #8a6a2e}
+#chatw[hidden]{display:none}
+#chatTo{font-weight:700;color:var(--hi);white-space:nowrap}
+#chatIn{width:min(420px,60vw);height:32px;font:16px "Alegreya Sans",sans-serif;color:#fff;background:#0d0a07;border:1px solid #000;padding:0 8px}
 </style>
 </head>
 <body>
@@ -352,13 +382,44 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
         <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives a skill point to spend in your hero's own skill tree, anywhere, any time (O).</div>
         <div class="well"><b>Controls</b>Left- or right-click to move or attack. A then click: attack-move. H hold, S stop, B recall. Q W E R T cast, O skill tree, 1-6 items. Click a building in your base to shop. Wheel zooms.</div>
       </div>
+      <div class="online" id="online">
+        <div class="orow" id="oStart">
+          <b class="otitle">Play online</b>
+          <label>Your name <input id="oName" maxlength="20" autocomplete="nickname" spellcheck="false"></label>
+          <button class="btn" id="oHost" type="button">Host a game</button>
+          <span class="oor">or</span>
+          <label>Game code <input id="oCode" maxlength="5" autocomplete="off" spellcheck="false"></label>
+          <button class="btn alt" id="oJoin" type="button">Join</button>
+          <button class="btn alt" id="oRejoin" type="button" hidden>Rejoin</button>
+        </div>
+        <p class="omsg" id="oMsg" role="status"></p>
+        <div id="oLobby" hidden>
+          <div class="orow">
+            <span class="ocode">Game code <b id="oCodeShow"></b></span>
+            <button class="btn alt" id="oCopy" type="button">Copy invite link</button>
+            <span class="ospace"></span>
+            <button class="btn alt" id="oLeave" type="button">Leave</button>
+            <button class="btn" id="oGo" type="button" hidden>Start the battle</button>
+          </div>
+          <div class="oteams"><div class="oteam"><h3 style="color:var(--sun)">Sunward Crown</h3><ol id="oT0"></ol></div><div class="oteam"><h3 style="color:var(--thorn)">Thornmarch</h3><ol id="oT1"></ol></div></div>
+        </div>
+        <p class="ohelp" id="oHelp">Or pick a hero below to play alone against the AI.</p>
+      </div>
       <div class="roles" id="roles"></div>
     </div>
   </section>
 
   <section class="ovl" id="paused" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">Paused</h2><p class="note">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt" id="scoreBtn" type="button" aria-pressed="true">Scoreboard</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt" id="scoreBtn" type="button" aria-pressed="true">Scoreboard</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div></div>
   </section>
+
+  <section class="ovl" id="waitOv" hidden>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">Waiting</h2><p class="note" id="waitWho"></p><div class="mrow"><button class="btn alt" id="waitDrop" type="button" hidden>Go on without them</button></div></div>
+  </section>
+  <section class="ovl" id="hostGone" hidden>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">The host left</h2><p class="note">The online game has ended. You can finish this battle against the AI.</p><div class="mrow"><button class="btn" id="goSolo" type="button">Keep playing</button><button class="btn alt" id="goMenu" type="button">Leave</button></div></div>
+  </section>
+  <div id="chatw" hidden><span id="chatTo">To your team:</span><input id="chatIn" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Chat message"></div>
 
   <section class="ovl" id="end" hidden>
     <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div class="big" id="endB"></div><button class="btn" id="again" type="button">Play again</button></div>
@@ -368,5 +429,8 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
 <script src="icons.js"></script>
 <script src="render3d.js"></script>
 <script src="game.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="lobby.js"></script>
 </body>
 </html>

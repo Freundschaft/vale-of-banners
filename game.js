@@ -551,7 +551,7 @@ function refreshHero(h) {
 }
 
 /* ---------- messages / fx ---------- */
-function say(text, cls, aud) { G.log.push(Object.assign({t: G.t, text, cls: cls || ''}, aud)); if (G.log.length > 80) G.log.shift(); if (typeof document !== 'undefined') onLog(); }
+function say(text, cls, aud) { G.log.push(Object.assign({t: G.t, text, cls: cls || ''}, aud)); if (G.log.length > 80) G.log.shift(); }
 function fx(o) { o.t0 = G.t; G.fx.push(o); }
 const near = (e, r) => { const m = me(); return m && dhypot(m.x - e.x, m.y - e.y) < r; };
 
@@ -1521,7 +1521,7 @@ $('roles').addEventListener('click', e => {
 // everything the interface does when a game begins, alone or online
 function beginUI() {
   $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
-  $('log').innerHTML = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
+  $('log').innerHTML = ''; logHtml = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
   menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
   $('heroBtnImg').src = imgs.hero[me().hid] || '';
   say('Press O to spend your skill point. Left-click one of your barracks to recruit soldiers, or the Armory, Curio Shop and Lodge by your fountain.', 'ok', {to: G.me});
@@ -1530,11 +1530,14 @@ function beginUI() {
 }
 
 const LOGC = {hot: '#ffb39e', ok: '#d8f0b0', kill: '#ff6a6a', learn: '#ffd447', c0: '#ffe9a8', c1: '#ffb0bc'};
+let logHtml = '';
 function onLog() {
   if (!G) return;
   const T = myT(), mine = G.log.filter(l => (l.tm === undefined || l.tm === T) && (l.to === undefined || l.to === G.me));
   const cls = l => l.chat !== undefined ? 'c' + l.chat : l.bad !== undefined ? (l.bad === T ? l.bc : 'ok') : l.who !== undefined && l.who === G.me ? 'ok' : l.cls;
-  $('log').innerHTML = mine.slice(-7).map(l => `<div style="opacity:${G.t - l.t > 10 ? 0 : 1};color:${LOGC[cls(l)] || '#fff'}">${esc(l.text)}</div>`).join('');
+  // rebuild the lines only when they changed: a fresh set of DOM nodes several times a second makes the browser stall
+  const html = mine.slice(-7).map(l => `<div style="opacity:${G.t - l.t > 10 ? 0 : 1};color:${LOGC[cls(l)] || '#fff'}">${esc(l.text)}</div>`).join('');
+  if (html !== logHtml) { logHtml = html; $('log').innerHTML = html; }
 }
 function note(t) { if (G) say(t, 'hot'); }
 
@@ -2009,8 +2012,7 @@ function frame(ts) {
 function netStep(dt, hidden) {
   if (G && !G.over && NET.phase === 'game') {
     const lim = NET.limit();
-    tickAcc += dt;
-    if (lim - G.tick > 12) tickAcc += TICK;   // fell behind: catch up a tick per frame
+    tickAcc += dt * NET.rate(G.tick);   // slows a little when turns run short, speeds up when they pile up
     let n = 0;
     while ((tickAcc >= TICK || hidden) && G.tick < lim && n++ < 900) { snapPrev(); update(TICK); NET.afterTick(G.tick); tickAcc -= TICK; }
     if (G.tick >= lim) tickAcc = Math.min(tickAcc, TICK);

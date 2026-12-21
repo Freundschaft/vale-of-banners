@@ -5,9 +5,9 @@
    The core (Session) knows nothing about PeerJS or the page, so it can be tested with fake connections in Node. */
 (function (root) {
 'use strict';
-const VERSION = 'vale-mp-1';
+const VERSION = 'vale-mp-2';
 const TPT = 2;          // ticks per turn (15 turns a second)
-const DELAY = 2;        // a turn's commands run this many turns after it is sent
+const DELAY = 3;        // a turn's commands run this many turns after it is sent
 const HASH_EVERY = 90;  // compare game fingerprints every 3 seconds
 const ACK_EVERY = 6;    // players tell the host how far they are every 6 ticks
 const STALL = 75;       // the host waits when a player is this many ticks behind (2.5 s)
@@ -136,10 +136,18 @@ S.pump = function (dt) {
     this.waitingFor = ids; this.waitSince = Date.now();
     const names = behind.map(p => p.name); this.toAll({t: 'wait', names}); this._ui('waiting', names, this);
   }
-  if (ids.length) { this.acc = 0; return; }
-  this.acc += dt;
+  if (ids.length) return;
+  // the host's own copy runs in real time; it releases turns as it goes, always keeping DELAY+1 turns in hand,
+  // so after a wait everyone resumes smoothly instead of the host stepping right at the edge from then on
   let n = 0;
-  while (this.acc >= TPT / 30 && n++ < 60) { this.acc -= TPT / 30; this.issue(); }
+  while (this.limitTick - G.tick < (DELAY + 1) * TPT && n++ < 60) this.issue();
+};
+// how fast a player's copy should run: a little slower when its turns are running out, a little faster when they
+// pile up, so late turns cause a slight slow-down instead of a freeze. The host's copy is the clock: always 1.
+S.rate = function (tick) {
+  if (this.host) return 1;
+  const b = this.limitTick - tick, target = DELAY * TPT + 1;
+  return Math.max(0.75, Math.min(1.5, 1 + (b - target) * 0.06));
 };
 S.issue = function () {
   const m = {t: 'turn', n: this.next, c: this.inbox}; this.inbox = [];

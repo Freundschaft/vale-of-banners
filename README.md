@@ -24,8 +24,9 @@ All models and ground textures are made ahead of time by our own scripts and loa
 In `tools/art/`:
 
 - `paint.js`: paints the textures (all procedural, our own)
-- `models.js`: shared shapes, Varka, the pikeman, the Sunward tower
-- `roster.js`: the other heroes and the shared texture sheet
+- `models.js`: shared shapes, the pikeman, the Sunward tower
+- `roster.js`: body parts and the soldiers' texture sheet
+- `heroes.js`: the ten heroes, each of a different people (`heroes.glb`)
 - `soldiers.js`: soldiers, beasts, summons, the merchant (`units.glb`)
 - `buildings.js`: castles, barracks, shops, fountains, trees, rocks (`buildings.glb`)
 - `ui.js`: frame and panel textures

@@ -94,99 +94,6 @@ function thornEmblem(g, cx, cy, r) {
   g.fillStyle = '#1e1a16'; g.strokeStyle = '#e8dcc0'; g.lineWidth = r * 0.07;
   g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 - PI / 2; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a + PI / 6) * r * 0.38, cy + Math.sin(a + PI / 6) * r * 0.38); } g.closePath(); g.fill(); g.stroke();
 }
-const TEAM = [{c: '#3a5f9e', trim: '#e2b23e', em: sunEmblem}, {c: '#9a2c3e', trim: '#2a2420', em: thornEmblem}];
-
-/* ---------- Varka the Cleaver (hero) ---------- */
-function varka(team) {
-  const tm = TEAM[team];
-  const at = A.atlas(640, 5, [
-    ['face', 'face', {skin: '#c98d5f', beard: '#c4542a', eyeY: 0.56, eyes: '#3a2a20'}],
-    ['eye', 'eye', {white: '#1e140e', iris: '#3a2618'}],
-    ['beard', 'fur', {c: '#c4542a'}],
-    ['mouth', 'leather', {c: '#4a2418'}],
-    ['leather', 'leather', {c: '#6b4a33', stitch: [0.3, 0.7]}],
-    ['fur', 'fur', {c: '#d9c8a8'}],
-    ['helm', 'metal', {c: '#6a6c72', rivets: 5, trim: '#8a6a3a'}],
-    ['bone', 'bone', {c: '#e8dcc0'}],
-    ['blade', 'blade', {c: '#c9cfd6'}],
-    ['wood', 'planks', {c: '#5a3d24', n: 2}],
-    ['cape', 'cloth', {c: tm.c, trim: tm.trim, emblem: tm.em, emY: 0.4}],
-    ['skin', 'leather', {c: '#c98d5f'}],
-    ['trousers', 'cloth', {c: '#5a4030', folds: 8}],
-    ['boot', 'leather', {c: '#3a2a1c'}],
-    ['gold', 'gold', {}],
-    ['iron', 'metal', {c: '#8a8f98'}],
-    ['rope', 'rope', {c: '#8a6a45'}],
-    ['strap', 'leather', {c: '#3f2a1c', stitch: [0.5]}],
-    ['team', 'cloth', {c: tm.c, folds: 3}],
-  ], 11 + team);
-  const t = at.tiles;
-  // Proportions after classic RTS heroes: a small head set low and forward between huge shoulders,
-  // a V-shaped chest over a narrow waist, long thick arms with big fists, short heavy legs, big boots.
-  const torso = ([
-    // waist and belt
-    [S.cyl(3.6, 3.3, 3.2, 8), 'leather', [0, 1.3, 0], 0, [0.9, 1, 1.15]],
-    [S.tor(3.6, 0.8, 4, 10), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.9, 1.15, 1]],
-    [S.box(1.4, 2.6, 3), 'gold', [3.4, 1.6, 0]],
-    // V chest: narrow at the belt, very wide at the shoulders, pitched forward
-    [S.cyl(6.6, 3.6, 9.5, 8), 'leather', [0.4, 7.4, 0], [0, 0, -0.12], [0.78, 1, 1.25]],
-    [S.sph(6.6, 8, 6, 0, PI * 2, 0, PI / 2), 'leather', [0.9, 12.1, 0], [0, 0, -0.12], [0.78, 0.42, 1.25]],
-    // chest straps and a bone boss
-    [S.box(1.2, 12, 1.6), 'strap', [4.6, 7.5, 0], [0.75, 0, 0.1]],
-    [S.box(1.2, 12, 1.6), 'strap', [4.6, 7.5, 0], [-0.75, 0, 0.1]],
-    [S.sph(1.7, 6, 5), 'bone', [5.3, 7.8, 0]],
-    // fur collar
-    [S.tor(4.4, 1.6, 4, 10), 'fur', [0.6, 12.6, 0], [PI / 2, 0, -0.12], [1, 1.2, 1]],
-    // head: small, low and forward
-    ...head({x: 2.6, y: 14.6, r: 3.0, beard: true, brow: 1.5}),
-    // helmet with big horns
-    [S.lathe([[0.1, 3.6], [1.8, 3.4], [3.4, 2.5], [4.3, 1.1], [4.5, 0], [4.6, -0.3]], 8), 'helm', [2.2, 16.3, 0], [0, 0, 0.12], [0.75, 0.72, 0.75]],
-    [S.tor(3.45, 0.45, 4, 10), 'gold', [2.2, 16.2, 0], [PI / 2, 0, 0.12]],
-    [S.horn([[0, 0, 0], [0.4, 1.6, 2.8], [2, 5, 4.8], [4.4, 8, 5]], 1.3), 'bone', [2, 17.2, 2.6]],
-    [S.horn([[0, 0, 0], [0.4, 1.6, -2.8], [2, 5, -4.8], [4.4, 8, -5]], 1.3), 'bone', [2, 17.2, -2.6]],
-    // huge fur and bone shoulder pads with spikes
-    [S.sph(4.8, 8, 6, 0, PI * 2, 0, PI / 1.7), 'fur', [0.4, 11, 7.8], [0.2, 0, 0], [1.15, 0.85, 1]],
-    [S.sph(4.8, 8, 6, 0, PI * 2, 0, PI / 1.7), 'fur', [0.4, 11, -7.8], [-0.2, 0, 0], [1.15, 0.85, 1]],
-    [S.sph(4.1, 8, 6, 0, PI * 2, 0, PI / 2), 'bone', [0.4, 12.2, 8.2], [0.25, 0, 0], [1.15, 0.75, 1]],
-    [S.sph(4.1, 8, 6, 0, PI * 2, 0, PI / 2), 'bone', [0.4, 12.2, -8.2], [-0.25, 0, 0], [1.15, 0.75, 1]],
-    [S.cone(1.1, 5, 5), 'bone', [1.2, 15, 9.4], [0.45, 0, -0.1]], [S.cone(1.1, 5, 5), 'bone', [-1.4, 14.6, 9.2], [0.5, 0, 0.35]],
-    [S.cone(1.1, 5, 5), 'bone', [1.2, 15, -9.4], [-0.45, 0, -0.1]], [S.cone(1.1, 5, 5), 'bone', [-1.4, 14.6, -9.2], [-0.5, 0, 0.35]],
-    // cape
-    [S.cyl(6.6, 8, 14, 8, 1), 'cape', [-1.4, 5.2, 0], [0, PI, 0], [0.55, 1, 1.2]],
-    // loincloth front and back
-    [S.box(0.5, 6.4, 4.4), 'team', [3.2, -1.9, 0], [0, 0, 0.12]],
-    [S.box(0.5, 6.4, 4.6), 'trousers', [-3.4, -1.9, 0], [0, 0, -0.12]],
-  ].map(p => p[0].type === 'CylinderGeometry' && p[1] === 'cape' ? [new T.CylinderGeometry(6.6, 8, 14, 8, 1, true, PI * 0.15, PI * 0.7), ...p.slice(1)] : p));
-  const arm = (right) => ([
-    [S.sph(2.6, 8, 6), 'skin', [0, -0.8, 0]],
-    [S.cyl(2.5, 2.1, 5, 8), 'skin', [0, -3.4, 0]],
-    // big forearm with a bracer, then a big fist
-    [S.cyl(2.7, 2.2, 6, 8), 'skin', [0.2, -8.4, 0]],
-    [S.cyl(2.9, 2.5, 3.6, 8), 'strap', [0.2, -9.4, 0]],
-    [S.tor(2.8, 0.45, 4, 10), 'iron', [0.2, -7.8, 0], [PI / 2, 0, 0]],
-    [S.box(3.8, 3.4, 3.4), 'skin', [0.8, -12.6, 0]],
-  ].concat(right ? [
-    // the cleaver: oversized, as hero weapons are
-    [S.cyl(0.8, 0.8, 30, 6), 'wood', [9, -12.6, 0], [0, 0, -PI / 2]],
-    [S.cyl(1, 1, 5, 6), 'rope', [1, -12.6, 0], [0, 0, -PI / 2]],
-    [S.sph(1.3, 6, 5), 'iron', [-6, -12.6, 0]],
-    [S.slab([[0, 0], [11, 0], [13, 2.5], [12.5, 9], [10, 12.5], [6, 11], [4, 12.4], [0, 9]], 1.2, 0.3), 'blade', [16.5, -18, 0], 0, [1.05, 1.05, 1]],
-    [S.box(1.8, 3.2, 1.8), 'iron', [17, -11.2, 0]],
-  ] : [
-    [S.cyl(3, 2.7, 4, 8), 'iron', [0.2, -9.2, 0]],
-  ]));
-  const leg = ([
-    [S.cyl(2.8, 2.3, 6.2, 8), 'trousers', [0, -2.8, 0]],
-    [S.cyl(2.3, 2.1, 4, 8), 'trousers', [0, -7, 0]],
-    // big boots with fur cuffs
-    [S.cyl(2.8, 2.6, 3.6, 8), 'boot', [0.3, -9.6, 0]],
-    [S.tor(2.7, 1, 4, 10), 'fur', [0.3, -7.9, 0], [PI / 2, 0, 0]],
-    [S.sph(2.9, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [2, -11.4, 0], 0, [1.9, 0.8, 1.1]],
-    [S.box(7, 0.9, 4.6), 'strap', [1.6, -11.4, 0]],
-  ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.42, crouch: 0.6});
-}
-
 /* ---------- Sunward pikeman (soldier) ---------- */
 function pikeman() {
   const at = A.atlas(320, 4, [
@@ -282,7 +189,12 @@ function bipedGroup(at, o) {
     const a = grp(n, torso, 0, o.sh, z); a.add(mesh(list.filter(q => yOf(q) > ELBOW), n));
     const f = grp('fore' + side, a, 0, ELBOW, 0); f.add(mesh(list.filter(q => yOf(q) <= ELBOW), 'fore' + side, ELBOW));
   }
-  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0};
+  // more joints (wings, a tail): [name, joint it hangs on, where, pieces]
+  for (const [n, par, p, list] of o.extra || []) grp(n, {hips, torso, head}[par], ...p).add(mesh(list, n));
+  // the build of a people: leg and arm length against the body
+  const lk = o.legs || 1, ak = o.arms || 1; hips.position.y = o.hipY * lk;
+  hips.children.forEach(c => { if (/^leg/.test(c.name)) c.scale.setScalar(lk); }); torso.children.forEach(c => { if (/^arm/.test(c.name)) c.scale.setScalar(ak); });
+  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0, size: o.size || 1};
   return root;
 }
 
@@ -348,6 +260,6 @@ function towerSun() {
   return g;
 }
 
-root.ValeModels = {varka, pikeman, towerSun};
+root.ValeModels = {pikeman, towerSun};
 root.ValeKit = {S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
 })(typeof window !== 'undefined' ? window : globalThis);

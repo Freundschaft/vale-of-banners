@@ -90,7 +90,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
+const ART_FILES = {heroes: 'assets/models/heroes.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
@@ -188,7 +188,7 @@ function loadArt(onProg) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
-      if (k === 'units' || k === 'buildings') unpack(sc);
+      if (k === 'units' || k === 'heroes' || k === 'buildings') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
       tick(); ok();
     }, undefined, () => { tick(); ok(); })));
@@ -208,8 +208,9 @@ function loadArt(onProg) {
 function artBiped(key, style) {
   const src = ART[key]; if (!src) return null;
   const R = rig(), m = artClone(key); R.inner.add(m);
-  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
+  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR', 'wingL', 'wingR', 'tail']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
+  R.legK = R.legL ? R.legL.scale.y : 1; R.size = src.userData.size || 1;
   R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; artGlow(R, R, src.userData.glow);
   return R;
 }
@@ -279,6 +280,8 @@ function animBiped(R, st) {
   if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); const shoot = R.style === 'bow' || R.style === 'xbow'; aL = Math.max(aL, (R.art && shoot ? 1.4 : 2.7) * c); aR = Math.max(aR, (R.art && R.style === 'staff' ? 1 : R.art && shoot ? 1.35 : 2.7) * c); xL += 0.45 * c; xR -= 0.45 * c; }
   R.armL.rotation.set(xL, 0, aL); R.armR.rotation.set(xR, 0, aR);
   R.armR.position.x = pushR;
+  if (R.wingL) { const f = 0.1 * Math.sin(now * 1.8 + st.seed) + 0.16 * Math.sin(st.walk * 2) * mv + (st.cast >= 0 ? 0.55 * Math.sin(PI * cl(st.cast, 0, 1)) : 0); R.wingL.rotation.y = -f; R.wingR.rotation.y = f; }
+  if (R.tail) { R.tail.rotation.y = 0.28 * Math.sin(now * 1.5 + st.seed) + 0.25 * s * mv; R.tail.rotation.z = 0.08 * Math.sin(now * 2.1 + st.seed); }
   if (R.foreL) animJoints(R, st, s, c, mv, aL, aR);
 }
 // models with knees, elbows and a neck: bend them so limbs never swing as straight sticks
@@ -300,7 +303,7 @@ function animJoints(R, st, s, c, mv, aL, aR) {
     const zL = R.legL.rotation.z, zR = R.legR.rotation.z, kL = zL + R.shinL.rotation.z, kR = zR + R.shinR.rotation.z;
     R.footL.rotation.z = -kL * (1 - 0.35 * mv); R.footR.rotation.z = -kR * (1 - 0.35 * mv);
     const reach = Math.max(5.6 * Math.cos(zL) + 4.4 * Math.cos(kL), 5.6 * Math.cos(zR) + 4.4 * Math.cos(kR));
-    R.hips.position.y = R.hipY0 + reach * Math.cos(R.legL.rotation.x) - 10;
+    R.hips.position.y = R.hipY0 + (reach * Math.cos(R.legL.rotation.x) - 10) * (R.legK || 1);
   }
   }
   // arms hang from the leaning chest: bring them forward again and hold them off the body
@@ -670,7 +673,7 @@ function heroSpec(id, tc) {
   }
 }
 const TEAMC = ['#e9c46a', '#c0394f'];
-function heroRig(id, team) { const R = artBiped(id + team, heroSpec(id, TEAMC[team]).style) || biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.35 * VSCALE); R.hero = 1; return R; }
+function heroRig(id, team) { const R = artBiped(id + team, heroSpec(id, TEAMC[team]).style) || biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.35 * VSCALE * (R.size || 1)); R.hero = 1; return R; }
 // Brenna's summons and Odo's turret
 const GUARDIAN = () => biped('guardian', {bulk: 1.5, legC: '#4a3a22', armC: '#5f7a3a', skin: '#7a5a34', style: 'slam', top: 30,
   torso: [['dod', [8.5], '#6b4a2b', [0, 7, 0]], ['dod', [4.2], '#7a5a34', [1, 16.5, 0]], ['ico', [6, 0], '#5f8a3f', [-2, 12, 0], 0, [1, 0.8, 1.3]],
@@ -1770,10 +1773,12 @@ function hudPortrait(cv, hid, team, st) {
   const top = pRig.top * pRig.root.scale.y;
   pRig.anim(pRig, {walk: now * 7, mv: st.moving ? 1 : 0, atk: st.atk, cast: st.cast, seed: 0});
   if (pRig.head && pRig.foreL) {
+    // weapons are lowered here so a blade or bow does not cover the face (a staff stands beside it anyway)
+    if (st.atk < 0 && st.cast < 0 && pRig.style !== 'staff') for (const k of ['L', 'R']) { pRig['fore' + k].rotation.z = -0.1; pRig['arm' + k].rotation.z -= 0.35; }
     // look the hero in the face, from the side away from the weapon hand; follow the head only loosely, so it still moves
     pRig.root.rotation.y = 0.2 + Math.sin(now * 0.6) * 0.1; pRig.root.updateMatrixWorld(true);
     pRig.head.getWorldPosition(_v); if (!pRig.face) pRig.face = _v.clone(); pRig.face.lerp(_v, 0.05);
-    const f = pRig.face; pCam.position.set(f.x + top * 1.15, f.y + top * 0.2, f.z - top * 0.42); pCam.lookAt(f.x, f.y + top * 0.03, f.z);
+    const f = pRig.face; pCam.position.set(f.x + top * 1.15 / Math.min(1, pRig.size || 1), f.y + top * 0.2, f.z - top * 0.42); pCam.lookAt(f.x, f.y + top * 0.03, f.z);
   } else { pCam.position.set(top * 1.18, top * 1.04, top * 0.47); pCam.lookAt(0, top * 0.93, 0); }
   noFog(() => pR.render(pScene, pCam));
 }
@@ -1814,7 +1819,7 @@ function heroImages(list) {
   const cam = new T.PerspectiveCamera(30, 1, 1, 1000);
   const out = {};
   for (const h of list) {
-    const R = heroRig(h.id, 0); R.root.rotation.y = -0.55; sc.add(R.root);
+    const R = heroRig(h.id, 0); R.root.rotation.y = R.style === 'bow' ? -0.95 : -0.55; sc.add(R.root);   // a bow is turned aside so it does not cover the face
     animBiped(R, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 0});
     const top = R.top * R.root.scale.y; cam.position.set(top * 2.2, top * 0.75, top * 2.5); cam.lookAt(0, top * 0.5, 0);
     noFog(() => r.render(sc, cam)); out[h.id] = cv.toDataURL(); sc.remove(R.root);

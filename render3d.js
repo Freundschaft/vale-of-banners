@@ -175,7 +175,7 @@ function animBiped(R, st) {
   const c = Math.cos(st.walk), idle = 1 - mv, br = Math.sin(now * 2.2 + st.seed);
   // the whole body moves: hips bob and roll with each step, the chest twists against the legs,
   // and standing still it breathes and shifts its weight
-  if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv; R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
+  if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv - (R.crouch ? 11 * (1 - Math.cos(R.crouch * 0.5)) : 0); R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
   R.torso.position.y = Math.abs(c) * 0.5 * mv + br * 0.25;
   R.torso.rotation.z = -(R.lean + 0.1 * mv) - br * 0.02 * idle;
   R.torso.rotation.y = s * 0.2 * mv;
@@ -226,7 +226,7 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   R.foreL.rotation.z = eL; R.foreR.rotation.z = eR;
   // the head steadies against the body and looks around a little when idle
   if (R.head) {
-    R.head.rotation.z = -R.torso.rotation.z * 0.6 + 0.06 * Math.sin(now * 0.9 + st.seed) * idle;
+    R.head.rotation.z = -R.torso.rotation.z * 0.75 + 0.06 * Math.sin(now * 0.9 + st.seed) * idle;
     R.head.rotation.y = -R.torso.rotation.y * 0.7 + 0.25 * Math.sin(now * 0.35 + st.seed * 3) * idle;
   }
 }

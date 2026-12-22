@@ -184,7 +184,7 @@ function varka(team) {
     [S.sph(2.9, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [2, -11.4, 0], 0, [1.9, 0.8, 1.1]],
     [S.box(7, 0.9, 4.6), 'strap', [1.6, -11.4, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.14, crouch: 0.28});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.38, crouch: 0.5});
 }
 
 /* ---------- Sunward pikeman (soldier) ---------- */
@@ -248,7 +248,7 @@ function pikeman() {
     [S.cyl(2.3, 2.2, 3.2, 8), 'boot', [0.3, -9.4, 0]],
     [S.sph(2.4, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [1.7, -11, 0], 0, [1.8, 0.75, 1.05]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 7, sh: 9.7, legZ: 2.7, top: 22, neck: [1.2, 12.4], lean: 0.1, crouch: 0.22});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 7, sh: 9.7, legZ: 2.7, top: 22, neck: [1.2, 12.4], lean: 0.2, crouch: 0.35});
 }
 
 // Joints: hips > legL/legR (thigh) > shinL/shinR (knee), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).

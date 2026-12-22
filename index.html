@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vale of Banners</title>
-<meta name="claude:search" content="Vale of Banners is a 3D browser lane-war strategy game in the style of classic fantasy RTS hero arena maps: pick a hero, buy soldiers to grow the waves your side spawns every 45 seconds, upgrade your army, gain experience to level up and spend skill points in your hero's own skill tree, then push down three lanes and destroy the enemy castle. Angled RTS camera, animated low-poly gold and crimson armies, ornate carved console with minimap, portrait and command card, spell effects and sound.">
+<meta name="claude:search" content="Vale of Banners is a 3D browser lane-war strategy game in the style of classic fantasy RTS hero arena maps: pick a hero, buy soldiers to grow the waves your side spawns every 45 seconds, upgrade your army, gain experience to level up and freely combine skills from the skill shops by your fountain, buy items at neutral shops between the lanes, then push down three lanes and destroy the enemy castle. Angled RTS camera, animated low-poly gold and crimson armies, ornate carved console with minimap, portrait and command card, spell effects and sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -153,11 +153,6 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .cbtn.nomana::after{content:"";position:absolute;inset:0;background:rgba(30,60,200,.45);mix-blend-mode:multiply;pointer-events:none}
 .cbtn.empty{cursor:var(--c-point);background:#0a0806;box-shadow:inset 0 2px 8px #000}
 .cbtn.pas{cursor:var(--c-help)}
-.cbtn .pips{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:2px}
-.cbtn .pips i{width:7px;height:7px;transform:rotate(45deg);background:#140d08;border:1px solid #000;box-shadow:0 0 0 1px #8a6a2e}
-.cbtn .pips i.f{background:linear-gradient(135deg,#fff3b0,#e2a72e)}
-.cbtn.ult .pips i.f{background:linear-gradient(135deg,#f6e8ff,#a05ae0)}
-.cbtn:has(.pips i) .cost{bottom:auto;top:16px;background:rgba(0,0,0,.72);color:#ffb39e}
 .cbtn.can::before{filter:brightness(1.5)}.cbtn.can{animation:pulse 1.2s ease-in-out infinite}
 .cbtn:not(.empty):hover{box-shadow:inset 0 0 0 2px var(--hi)}
 .cbtn:not(.empty):active img{transform:scale(.93)}
@@ -481,8 +476,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 <div class="steps">
         <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side.</div>
-        <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives a skill point to spend on your hero's own skills, anywhere, any time (O).</div>
-        <div class="well"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop, B recall. Q W E R T cast, O learns skills, 1-6 items. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
+        <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives 2 skill points and every enemy hero you kill gives 1. The skill shops by your fountain teach any hero any skill: up to five, a special skill from minute 8 and an ultimate from minute 12. O raises the ones you know, anywhere.</div>
+        <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
+        <div class="well"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop, B recall. Q W E R T cast, F is the ultimate, O raises skills, right-click a skill at your fountain to forget it, 1-6 items. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
       </div>
       </details>
     </div>
@@ -506,13 +502,13 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122219';</script>
-<script src="icons.js?v=2026122219"></script>
-<script src="render3d.js?v=2026122219"></script>
-<script src="game.js?v=2026122219"></script>
+<script>window.VALE_V = '2026122301';</script>
+<script src="icons.js?v=2026122301"></script>
+<script src="render3d.js?v=2026122301"></script>
+<script src="game.js?v=2026122301"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="net.js?v=2026122219"></script>
-<script src="gamelist.js?v=2026122219"></script>
-<script src="lobby.js?v=2026122219"></script>
+<script src="net.js?v=2026122301"></script>
+<script src="gamelist.js?v=2026122301"></script>
+<script src="lobby.js?v=2026122301"></script>
 </body>
 </html>

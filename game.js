@@ -164,22 +164,24 @@ const ARMORY = {
 };
 
 const HEROES = [
-  {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'heavy', 'leech', 'thorn'], ult: 'eclipse', idesc: 'Cleave: attacks splash 30% damage around the target.'},
-  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.8, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 480, dmg: 30, ai: 1.3, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], ult: 'chain', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
-  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 860, dmg: 26, ai: 1.7, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], ult: 'wardens', idesc: 'Stone Wall: takes 15% less damage from everything.'},
-  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 760, dmg: 28, ai: 1.6, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'heavy', 'stone', 'leech'], ult: 'second', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
-  {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], ult: 'chain', idesc: 'Hymn: allies within 480 regenerate 6 health per second, +1 per level.'},
-  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 520, dmg: 25, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], ult: 'wardens', idesc: 'Barkward: allies within 480 gain 3 armour.'},
-  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 3.0, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 470, dmg: 29, ai: 1.2, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], ult: 'eclipse', idesc: 'Slippery: 20% chance to dodge attacks.'},
-  {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 560, dmg: 33, ai: 1.3, rng: 70, ms: 231, ar: 2, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], ult: 'second', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
-  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.9], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], ult: 'grove', idesc: 'Kinship: your summons have 25% more health and deal 15% more damage.'},
-  {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 540, dmg: 27, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], ult: 'barrage', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
+  {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
+  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.8, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 480, dmg: 30, ai: 1.3, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
+  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 860, dmg: 26, ai: 1.7, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
+  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 760, dmg: 28, ai: 1.6, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'heavy', 'stone', 'leech'], more: ['ward', 'vigor', 'hurl'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
+  {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
+  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 520, dmg: 25, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
+  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 3.0, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 470, dmg: 29, ai: 1.2, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
+  {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 560, dmg: 33, ai: 1.3, rng: 70, ms: 231, ar: 2, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
+  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.9], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 25% more health and deal 15% more damage.'},
+  {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 540, dmg: 27, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
 ];
 const ATTR = {str: 'Strength', agi: 'Agility', int: 'Intelligence'};
 const ATTR_D = {str: 'Each point: +22 health and +0.065 health regeneration.', agi: 'Each point: +0.15 armour and +1% attack speed.', int: 'Each point: +14 mana and +0.045 mana regeneration.'};
 const ROLE_DESC = {Reapers: 'clear waves fast', Bulwarks: 'hold the line', Menders: 'keep allies standing', Tricksters: 'hunt and slip away', Callers: 'fight with what they summon'};
 
-// k: active | passive | ult (hero skill trees) ; relic | tome (sold by the merchant for gold)
+const N_ = v => String(Math.round(v * 10) / 10);
+// k: active | passive | ult | special (taught at the skill shops for skill points; ro: ranged heroes only, mo: melee heroes only, ex: not together with)
+//    relic | tome (sold by the wandering merchant for gold)
 const SK = {
   ember:  {n: 'Ember Lance', ab: 'EL', k: 'active', cd: 7, mp: 70, d: l => `Hurls a lance of fire 480 far, burning everything in its path for ${60 + 35 * l}.`},
   shatter:{n: 'Shatterfall', ab: 'SF', k: 'active', cd: 10, mp: 95, d: l => `Drops stones on a spot: ${50 + 28 * l} damage in a wide circle and 30% slow for 2s.`},
@@ -192,20 +194,42 @@ const SK = {
   leech:  {n: 'Leech', ab: 'LE', k: 'passive', d: l => `Attacks heal you for ${6 + 2 * l}% of damage dealt.`},
   thorn:  {n: 'Thornhide', ab: 'TH', k: 'passive', d: l => `Attackers close by take ${8 + 3 * l}% of the damage back.`},
   fleet:  {n: 'Fleetfoot', ab: 'FF', k: 'passive', d: l => `+${4 + 2 * l}% movement speed and +${3 * l}% attack speed.`},
-  split:  {n: 'Split Shot', ab: 'SS', k: 'passive', ro: 1, d: l => `Ranged heroes only. Attacks also hit ${1 + Math.floor(l / 4)} more enemies for ${50 + 3 * l}% damage.`},
+  split:  {n: 'Split Shot', ab: 'SS', k: 'passive', ro: 1, d: l => `Attacks also hit ${1 + Math.floor(l / 4)} more enemies for ${50 + 3 * l}% damage.`},
   horn:   {n: 'Rally Horn', ab: 'RH', k: 'passive', d: l => `Aura: soldiers and heroes within 540 deal ${5 + 3 * l}% more damage.`},
   stone:  {n: 'Stoneskin', ab: 'ST', k: 'passive', d: l => `+${(1 + 0.8 * l).toFixed(1)} armour.`},
   wisp:   {n: 'Ember Wisps', ab: 'EW', k: 'active', cd: 16, mp: 90, d: l => `Calls ${l >= 3 ? 3 : 2} ember wisps for 20s. They fly beside you and throw fire for ${14 + 7 * l}; ${180 + 60 * l} health each.`},
-  turret: {n: 'Bolt Turret', ab: 'BT', k: 'active', cd: 14, mp: 80, d: l => `Builds a turret at the cursor, up to 400 away, for 20s: ${400 + 120 * l} health, bolts for ${18 + 9 * l} at range 380.`},
+  turret: {n: 'Bolt Turret', ab: 'BT', k: 'active', cd: 14, mp: 80, d: l => `Builds a turret at the cursor, up to 300 away, for 20s: ${400 + 120 * l} health, bolts for ${18 + 9 * l} at range 360.`},
   chain:  {n: 'Chain Spark', ab: 'CS', k: 'ult', cd: 22, mp: 140, d: l => `Ultimate. Lightning jumps between ${4 + l} enemies, ${120 + 80 * l} damage each.`},
   wardens:{n: 'Call Wardens', ab: 'CW', k: 'ult', cd: 45, mp: 150, d: l => `Ultimate. Summons ${l >= 3 ? 3 : 2} stone wardens with ${500 + 250 * l} health for 25s.`},
   second: {n: 'Second Wind', ab: 'SW', k: 'ult', d: l => `Ultimate, passive. A killing blow instead leaves you at ${30 + 15 * l}% health. Recharges in ${180 - 30 * l}s.`},
   grove:  {n: 'Thornwood Guardian', ab: 'TG', k: 'ult', cd: 70, mp: 160, d: l => `Ultimate. Raises a Thornwood Guardian for 30s: ${1200 + 600 * l} health, hits for ${45 + 25 * l}, and makes nearby enemy soldiers attack it.`},
   barrage:{n: 'Rocket Barrage', ab: 'RK', k: 'ult', cd: 60, mp: 150, d: l => `Ultimate. Three volleys of rockets hit the target area over 2 seconds, ${90 + 60 * l} damage each.`},
   eclipse:{n: 'Eclipse', ab: 'EC', k: 'ult', cd: 90, mp: 150, d: l => `Ultimate. After 1s, darkness crushes a wide area for ${250 + 175 * l} damage.`},
+  hew:    {n: 'Wide Swing', ab: 'WS', k: 'passive', mo: 1, d: l => `Attacks also deal ${14 + 3 * l}% of their damage to everything within 140 of the target.`},
+  brand:  {n: 'Searing Brand', ab: 'BR', k: 'passive', d: l => `Attacks set soldiers and heroes alight: ${6 + 4 * l} damage per second for 3s.`},
+  fury:   {n: 'Battle Fury', ab: 'BF', k: 'active', cd: 20, mp: 60, d: l => `For 8s you attack ${20 + 6 * l}% faster and move 10% faster.`},
+  veil:   {n: 'Dusk Veil', ab: 'DV', k: 'active', cd: 24, mp: 75, d: l => `Enemies cannot see you for ${N_(2.5 + 0.35 * l)}s and you move 25% faster. Attacking or casting ends it, and that first attack deals ${20 + 14 * l} extra damage.`},
+  hurl:   {n: 'Boulder Toss', ab: 'BO', k: 'active', cd: 12, mp: 80, d: l => `Throws a boulder at an enemy up to 420 away: ${50 + 25 * l} damage and a stun of ${N_(0.9 + 0.11 * l)}s.`},
+  siphon: {n: 'Soul Siphon', ab: 'SO', k: 'active', cd: 11, mp: 75, d: l => `Tears ${45 + 22 * l} health out of an enemy up to 380 away and gives it to you.`},
+  gale:   {n: 'Gale Breath', ab: 'GB', k: 'active', cd: 10, mp: 80, d: l => `A blast of wind 300 long in front of you: ${40 + 22 * l} damage, and it throws enemies back.`},
+  roots:  {n: 'Grasping Roots', ab: 'GR', k: 'active', cd: 15, mp: 90, d: l => `Roots hold everything on the ground within 130 of a spot up to 420 away: ${20 + 12 * l} damage. Heroes are held for ${N_(1 + 0.12 * l)}s, soldiers for twice as long.`},
+  hush:   {n: 'Hush', ab: 'HU', k: 'active', cd: 22, mp: 85, d: l => `Enemy heroes within 200 of a spot up to 480 away cannot cast for ${N_(1.8 + 0.22 * l)}s. Everything there takes ${20 + 12 * l} damage.`},
+  clay:   {n: 'Clay Golem', ab: 'CG', k: 'active', cd: 28, mp: 100, d: l => `Shapes a clay golem for 25s: ${350 + 150 * l} health, hits for ${14 + 6 * l}, and enemy soldiers turn on it.`},
+  ward:   {n: 'Amber Shell', ab: 'AS', k: 'active', cd: 16, mp: 80, d: l => `A shell around you and the most wounded allied hero within 360 soaks up ${90 + 45 * l} damage, for up to 8s.`},
+  vigor:  {n: 'Ox Heart', ab: 'OH', k: 'passive', d: l => `+${60 + 60 * l} health and +${N_(0.5 + 0.5 * l)} health per second.`},
+  train:  {n: 'Old Drills', ab: 'OD', k: 'passive', d: l => `+${1 + 2 * l} Strength, Agility and Intelligence.`},
+  glow:   {n: 'Hearthglow', ab: 'HG', k: 'passive', aura: 1, d: l => `Aura: allies within 540 regenerate ${N_(2 + 1.5 * l)} health per second.`},
+  clear:  {n: 'Clearwater', ab: 'CL', k: 'passive', aura: 1, d: l => `Aura: allied heroes within 540 regenerate ${N_(0.6 + 0.35 * l)} mana per second.`},
+  bulw:   {n: 'Shieldmark', ab: 'SM', k: 'passive', aura: 1, d: l => `Aura: allies within 540 have +${N_(1 + 0.5 * l)} armour.`},
+  march:  {n: 'Marching Song', ab: 'MS', k: 'passive', aura: 1, d: l => `Aura: allies within 540 move ${N_(3 + 1.5 * l)}% and attack ${4 + 2 * l}% faster.`},
+  tide:   {n: 'Dawntide', ab: 'DT', k: 'ult', cd: 80, mp: 170, d: l => `Ultimate. Heals every allied hero, wherever they are, for ${200 + 160 * l}, and soldiers within 540 of you for half of that.`},
+  titan:  {n: 'Titan\'s Hour', ab: 'TT', k: 'ult', cd: 75, mp: 130, d: l => `Ultimate. For 14s you grow huge: +${20 + 15 * l}% damage, +${3 + 3 * l} armour and 30% less damage from skills.`},
+  giant:  {n: 'Giant\'s Blood', ab: 'GI', k: 'special', d: () => 'Special. +20% health.'},
+  echo:   {n: 'Echoing Mind', ab: 'EM', k: 'special', d: () => 'Special. Your skills recharge 20% faster.'},
+  wallbreak:{n: 'Wallbreaker', ab: 'WB', k: 'special', d: () => 'Special. Your attacks deal 60% more damage to towers, barracks and the castle.'},
   prospector:{n: 'Prospector\'s Charm', ab: 'PR', k: 'relic', cost: 550, d: () => 'Relic. +40% gold from every kill you make.'},
   quarter:{n: 'Quartermaster\'s Seal', ab: 'QM', k: 'relic', cost: 650, d: () => 'Relic. Soldiers and armory upgrades cost you 20% less.'},
-  tome:   {n: 'Tome of Insight', ab: 'TI', k: 'tome', cost: 300, d: () => 'Read at once: +600 experience. Can be bought again.'},
+  tome:   {n: 'Tome of Insight', ab: 'TI', k: 'tome', cost: 300, d: () => 'Read at once: +250 experience. Can be bought again.'},
 };
 const MERCH_POOL = ['prospector', 'quarter', 'tome'];
 // shop buildings in each base (team 1 mirrored)
@@ -213,7 +237,28 @@ const SHOP_DEF = {
   armory: {n: 'Armory', key: 'U', icon: 'wpn', d: 'Upgrades weapons, plating and vitality for every soldier on your side.', x: 227, y: MCY - 210},
   curio:  {n: 'Curio Shop', key: 'I', icon: 'curio', d: 'Items for your hero. Six inventory slots; draughts stack.', x: 297, y: MCY + 300},
   lodge:  {n: 'Wayfarer\'s Lodge', key: 'L', icon: 'lodge', d: 'Charms that raise your Strength, Agility and Intelligence.', x: 219, y: MCY + 215},
+  arms:   {n: 'Hall of Arms', skills: 1, icon: 'hew', d: 'Teaches fighting: stronger attacks, charges and tricks.', x: 370, y: MCY - 290},
+  tower:  {n: 'Spellwright\'s Tower', skills: 1, icon: 'ember', d: 'Teaches battle magic and summoning.', x: 487, y: MCY - 195},
+  shrine: {n: 'Warden\'s Shrine', skills: 1, icon: 'mend', d: 'Teaches healing, protection and auras.', x: 420, y: MCY + 330},
+  elder:  {n: 'Elder Stone', skills: 1, icon: 'eclipse', d: 'Teaches special skills from minute 8 and ultimates from minute 12.', x: 510, y: MCY + 215},
 };
+// what each skill shop teaches; every hero can learn from all of them
+const TEACH = {
+  arms: ['hew', 'split', 'heavy', 'keen', 'leech', 'brand', 'fleet', 'whirl', 'lunge', 'fury', 'veil'],
+  tower: ['ember', 'shatter', 'rime', 'gale', 'hurl', 'siphon', 'roots', 'hush', 'wisp', 'turret', 'clay'],
+  shrine: ['mend', 'ward', 'stone', 'vigor', 'thorn', 'train', 'horn', 'glow', 'clear', 'bulw', 'march'],
+  elder: ['chain', 'eclipse', 'barrage', 'wardens', 'grove', 'second', 'titan', 'tide', 'giant', 'echo', 'wallbreak'],
+};
+const taughtAt = id => Object.keys(TEACH).find(k => TEACH[k].includes(id));
+// neutral shops in the woods between the lanes serve both sides; opposite ones are the same kind
+const NEUT_DEF = {
+  star:  {n: 'Stargazer', icon: 'comet', d: 'Treasures for those who fight with magic.'},
+  smith: {n: 'Runesmith', icon: 'fang', d: 'The finest weapons in the vale.'},
+  herb:  {n: 'Fen Apothecary', icon: 'elixir', d: 'Strong draughts and a quick way home.'},
+  bast:  {n: 'Bastion Armourer', icon: 'bplate', d: 'Armour and boots found nowhere else.'},
+};
+const NEUT = MERCH_SPOTS.map((p, i) => ({x: p.x, y: p.y, k: ['star', 'smith', 'herb', 'bast'][i >> 1]}));
+const NEUT_R = 270;
 const SHOPS = [0, 1].map(t => Object.fromEntries(Object.entries(SHOP_DEF).map(([k, s]) => [k, {x: t ? MW - s.x : s.x, y: s.y}])));
 // items: stats are added to the hero; use = consumable effect
 const ITEMS = {
@@ -232,21 +277,38 @@ const ITEMS = {
   girdle: {n: 'Ox-hide Girdle', shop: 'lodge', cost: 420, st: {str: 6}, d: '+6 Strength.'},
   slippers:{n: 'Fox-fur Slippers', shop: 'lodge', cost: 420, st: {agi: 6}, d: '+6 Agility.'},
   mantle: {n: 'Owl-feather Mantle', shop: 'lodge', cost: 420, st: {int: 6}, d: '+6 Intelligence.'},
+  comet:  {n: 'Comet Staff', shop: 'star', cost: 2300, st: {sp: 0.25, int: 10}, d: '+25% skill damage and +10 Intelligence.'},
+  tideorb:{n: 'Orb of Tides', shop: 'star', cost: 1500, st: {mp: 350, mreg: 4, cdr: 0.1}, d: '+350 mana, +4 mana per second, and skills recharge 10% faster.'},
+  starcl: {n: 'Star-woven Cloak', shop: 'star', cost: 1700, st: {sres: 0.25, hp: 250}, d: '25% less damage from skills and +250 health.'},
+  fang:   {n: 'Drakefang Blade', shop: 'smith', cost: 2700, st: {dmg: 60, as: 0.15}, d: '+60 damage and +15% attack speed.'},
+  reaver: {n: 'Blood Reaver', shop: 'smith', cost: 2100, st: {dmg: 35, ls: 0.12}, d: '+35 damage. Attacks heal you for 12% of the damage dealt.'},
+  maul:   {n: 'Mountain Maul', shop: 'smith', cost: 2200, st: {dmg: 40, hp: 350}, d: '+40 damage and +350 health.'},
+  bplate: {n: 'Bastion Plate', shop: 'bast', cost: 2200, st: {ar: 13, hp: 300}, d: '+13 armour and +300 health.'},
+  greaves:{n: 'Windstride Greaves', shop: 'bast', cost: 1400, st: {ms: 55, as: 0.12}, d: '+55 movement speed and +12% attack speed.'},
+  belt:   {n: 'Belt of the First King', shop: 'bast', cost: 2400, st: {str: 15, agi: 15, int: 15}, d: '+15 Strength, Agility and Intelligence.'},
+  potX:   {n: 'Great Healing Draught', shop: 'herb', cost: 170, stack: 1, use: 'heal', amt: 900, d: 'Use: restore 900 health. Stacks up to 9.'},
+  elixir: {n: 'Elixir of Wrath', shop: 'herb', cost: 280, stack: 1, use: 'wrath', d: 'Use: +25% damage and +4 armour for 45 seconds. Stacks up to 9.'},
+  haste:  {n: 'Hare\'s Draught', shop: 'herb', cost: 140, stack: 1, use: 'haste', d: 'Use: move 35% faster for 12 seconds. Stacks up to 9.'},
+  feather:{n: 'Homing Feather', shop: 'herb', cost: 200, stack: 1, use: 'home', d: 'Use: recall to your fountain in 1 second, even while Recall is not ready. Damage cancels it. Stacks up to 9.'},
   crown:  {n: 'Crown of the Vale', shop: 'lodge', cost: 1150, st: {str: 8, agi: 8, int: 8}, d: '+8 Strength, Agility and Intelligence.'},
 };
 const IKEYS = Object.keys(ITEMS);
 const SHOP_ITEMS = shop => IKEYS.filter(k => (ITEMS[k].shop || 'curio') === shop);
 const istat = (h, k) => (h.items || []).reduce((s, it) => s + (it && ITEMS[it.id].st ? ITEMS[it.id].st[k] || 0 : 0), 0);
-// basic skills: 5 levels, level n needs hero level 2n-1. Ultimate: 3 levels at hero level 6 / 11 / 16.
-const MAXL = id => SK[id].k === 'ult' ? 3 : 5;
-const reqLvl = (id, n) => SK[id].k === 'ult' ? 1 + 5 * n : 2 * n - 1;
+// Skill points: 4 at the start, 2 per hero level, 1 for killing an enemy hero, or bought for gold.
+// A skill has 10 levels of 2 points, an ultimate 3 levels of 8 points from minute 12, a special skill one level of 5 points from minute 8.
+const SKK = id => { const k = SK[id] && SK[id].k; return k === 'ult' || k === 'special' ? k : k === 'active' || k === 'passive' ? 'skill' : ''; };
+const MAXL = id => ({ult: 3, special: 1, skill: 10})[SKK(id)] || 0;
+const PTS = id => ({ult: 8, special: 5, skill: 2})[SKK(id)] || 0;
+const OPENS = id => ({ult: 720, special: 480})[SKK(id)] || 0;
+const POINT_COST = 500, SLOTS = 5;   // slots 0-4 hold skills, 5 the ultimate, 6 the special skill
 
 /* ---------- helpers ---------- */
 const dist = (a, b) => dhypot(a.x - b.x, a.y - b.y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + rand() * (b - a);
 const pick = a => a[Math.floor(rand() * a.length)];
-const xpNeed = l => 400 + 340 * (l - 1);
+const xpNeed = l => 160 + 50 * (l - 1);
 const creepLvl = w => 1 + Math.floor(Math.max(0, w - 1) / 8);
 function lanePath(team, lane) { const p = LANES[lane].map(([x, y]) => ({x, y})); return team ? p.reverse() : p; }
 
@@ -271,7 +333,7 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 const TREES = (() => {
   const R = mulberry(7), out = [];
   const ok = (x, y) => pondD(x, y) > 1.35 && !RUINS.some(r => dhypot(r.x - x, r.y - y) < 120) && roadDist(x, y) > 135 && Math.abs(x - riverX(y)) > 140
-    && baseDist(x, y) > BASER && !TOWERS.some(([, tx, ty]) => [1, -1].some(k => { const q = PO(tx * k, ty * k); return dhypot(q.x - x, q.y - y) < 90; })) && !MERCH_SPOTS.some(s => dhypot(s.x - x, s.y - y) < 130)
+    && baseDist(x, y) > BASER && !TOWERS.some(([, tx, ty]) => [1, -1].some(k => { const q = PO(tx * k, ty * k); return dhypot(q.x - x, q.y - y) < 90; })) && !MERCH_SPOTS.some(s => dhypot(s.x - x, s.y - y) < 170)
     && ![0, 1].some(t => [0, 1, 2].some(l => [0, 1, 2, 3].some(i => { const q = bkPos(t, l, i); return dhypot(q.x - x, q.y - y) < 85; })));
   for (let i = 0; i < 70000 && out.length < 9000; i++) {
     const x = R() * (MW + 600) - 300, y = R() * (MH + 600) - 300, off = x < 0 || y < 0 || x > MW || y > MH;
@@ -306,7 +368,8 @@ const OBS = [];
 for (const t of TREES) if (t.x > -30 && t.y > -30 && t.x < MW + 30 && t.y < MH + 30) OBS.push({x: t.x, y: t.y, r: (t.k === 'dead' ? 11 : 19) * t.s});
 for (const p of PONDS) OBS.push({x: p.x, y: p.y, r: p.r * 0.95});
 for (const r of RUINS) OBS.push({x: r.x, y: r.y, r: 44});
-for (const t of [0, 1]) for (const k in SHOPS[t]) OBS.push({x: SHOPS[t][k].x, y: SHOPS[t][k].y, r: k === 'curio' ? 28 : 32});
+for (const t of [0, 1]) for (const k in SHOPS[t]) OBS.push({x: SHOPS[t][k].x, y: SHOPS[t][k].y, r: k === 'curio' || k === 'tower' || k === 'elder' ? 28 : 32});
+for (const n of NEUT) OBS.push({x: n.x, y: n.y, r: 34});
 const OH = 100, OHW = Math.ceil(MW / OH) + 2, OHASH = new Map();
 for (const o of OBS) for (let cy = Math.floor((o.y - o.r) / OH); cy <= Math.floor((o.y + o.r) / OH); cy++) for (let cx = Math.floor((o.x - o.r) / OH); cx <= Math.floor((o.x + o.r) / OH); cx++) {
   const k = (cy + 1) * OHW + cx + 1; if (!OHASH.has(k)) OHASH.set(k, []); OHASH.get(k).push(o);
@@ -507,7 +570,7 @@ function computeVision() {
 const visCell = (team, x, y) => VIS[team][clamp(Math.floor(y / FC), 0, FH - 1) * FW + clamp(Math.floor(x / FC), 0, FW - 1)];
 // a building counts as seen when any part of it is in sight; everything else by where it stands
 const bldSeen = (team, o) => { const k = o.r * 0.7; return !!(visCell(team, o.x, o.y) || visCell(team, o.x + k, o.y) || visCell(team, o.x - k, o.y) || visCell(team, o.x, o.y + k) || visCell(team, o.x, o.y - k)); };
-const canSee = (team, o) => o.team === team || (isBld(o) ? bldSeen(team, o) : !!visCell(team, o.x, o.y));
+const canSee = (team, o) => o.team === team || (!(o.veilT > G.t) && (isBld(o) ? bldSeen(team, o) : !!visCell(team, o.x, o.y)));
 
 /* ---------- state ---------- */
 let idx = new Map();
@@ -526,11 +589,11 @@ function bkPos(team, lane, i) {
 }
 function newGame(heroId, seed, setup) {
   if (seed === undefined) seed = (Math.random() * 4294967296) >>> 0;
-  G = {map: MW, gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
+  G = {map: MW, sk: 2, gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
     counts: [0, 1].map(t => Object.fromEntries(UOF[t].map((k, i) => [k, i === 0 ? 2 : i === 1 ? 1 : 0]))),
     bought: [0, 1].map(t => Object.fromEntries(UOF[t].map(k => [k, 0]))),
     arm: [0, 1].map(() => ({wpn: 0, plt: 0, vit: 0})),
-    spent: 0, ak: [0, 0], merch: {x: MERCH_SPOTS[0].x, y: MERCH_SPOTS[0].y, spot: 0, stock: [], t: MERCH_EVERY}, me: 0};
+    spent: 0, ak: [0, 0], merch: {x: MERCH_SPOTS[0].x + 105, y: MERCH_SPOTS[0].y + 40, spot: 0, stock: [], t: MERCH_EVERY}, me: 0};
   idx = new Map();
   for (const team of [0, 1]) {
     add({kind: 'castle', team, x: CASTLE[team].x, y: CASTLE[team].y, r: 70, mhp: 36000, dmg: 120, ai: 1.1, rng: 390, ar: 12});
@@ -564,7 +627,7 @@ function newGame(heroId, seed, setup) {
 function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
   const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
-    lvl: 1, xp: 0, gold: 300, ap: 1, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, assists: 0, dmgBy: {}, lastAtk: -10, hits: 0, swT: 0,
+    lvl: 1, xp: 0, gold: 300, ap: 4, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, assists: 0, dmgBy: {}, lastAtk: -10, hits: 0, swT: 0,
     ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: def.hp, mmp: 260});
   h.ai = ai ? 1 : 0;
   refreshHero(h); h.hp = h.mhp; h.mp = h.mmp;
@@ -573,18 +636,17 @@ function mkHero(def, team, lane, ai) {
 }
 const hdef = h => HEROES.find(d => d.id === h.hid);
 const tierOf = (h, id) => { const s = h.skills && h.skills.find(x => x.id === id); return s ? s.l : 0; };
-// effect level: basic skill tiers 1..5 map onto the 1..10 effect scale; ultimates use 1..3 directly
-const lvlOf = (h, id) => { const t = tierOf(h, id); return t && SK[id].k !== 'ult' ? t * 2 : t; };
+const lvlOf = tierOf;
 
 function refreshHero(h) {
   const d = hdef(h), L = h.lvl - 1;
   const hpF = h.mhp ? h.hp / h.mhp : 1, mpF = h.mmp ? h.mp / h.mmp : 1;
   // attributes: base + growth per level (+ items). Level-1 stats match the hero's listed numbers.
-  const ks = ['str', 'agi', 'int'], base = ks.map((k, i) => d.at[i] + d.gr[i] * L), bon = ks.map(k => istat(h, k));
+  const ks = ['str', 'agi', 'int'], base = ks.map((k, i) => d.at[i] + d.gr[i] * L), tr = lvlOf(h, 'train'), vg = lvlOf(h, 'vigor'), bon = ks.map(k => istat(h, k) + (tr ? 1 + 2 * tr : 0));
   h.str = Math.floor(base[0]) + bon[0]; h.agi = Math.floor(base[1]) + bon[1]; h.int = Math.floor(base[2]) + bon[2];
   h.abon = bon; h.pri = d.pri;
   const dS = h.str - d.at[0], dA = h.agi - d.at[1], dI = h.int - d.at[2], pi = ks.indexOf(d.pri);
-  h.mhp = d.hp + 22 * dS + istat(h, 'hp');
+  h.mhp = Math.round((d.hp + 22 * dS + istat(h, 'hp') + (vg ? 60 + 60 * vg : 0)) * (tierOf(h, 'giant') ? 1.2 : 1));
   h.mmp = 260 + 14 * dI + istat(h, 'mp');
   h.idmg = istat(h, 'dmg') + bon[pi]; h.iar = istat(h, 'ar') + 0.15 * bon[1];
   h.bdmg = d.dmg + [dS, dA, dI][pi] + istat(h, 'dmg');
@@ -592,7 +654,8 @@ function refreshHero(h) {
   const fl = lvlOf(h, 'fleet');
   h.ms = d.ms * (1 + (fl ? 0.04 + 0.02 * fl : 0)) + istat(h, 'ms');
   h.ai0 = d.ai / (1 + 0.01 * dA + 0.03 * fl + istat(h, 'as'));
-  h.hreg = 0.3 + 0.065 * h.str; h.mreg = 0.5 + 0.045 * h.int;
+  h.spAmp = istat(h, 'sp'); h.spellRes = istat(h, 'sres'); h.lsteal = istat(h, 'ls'); h.cdr = (tierOf(h, 'echo') ? 0.8 : 1) * (1 - istat(h, 'cdr'));
+  h.hreg = 0.3 + 0.065 * h.str + (vg ? 0.5 + 0.5 * vg : 0); h.mreg = 0.5 + 0.045 * h.int;
   h.ireg = istat(h, 'reg'); h.imreg = istat(h, 'mreg');
   h.rng = d.rng; h.ranged = d.ranged; h.innate = d.innate;
   if (h.hp !== undefined) { h.hp = Math.min(h.mhp, hpF * h.mhp); h.mp = Math.min(h.mmp, mpF * h.mmp); }
@@ -604,11 +667,14 @@ function fx(o) { o.t0 = G.t; G.fx.push(o); }
 const near = (e, r) => { const m = me(); return m && dhypot(m.x - e.x, m.y - e.y) < r; };
 
 /* ---------- combat ---------- */
-function armorOf(e) { return (e.kind === 'hero' ? e.ar0 : e.ar) + (e.auraAr || 0); }
+function armorOf(e) { return (e.kind === 'hero' ? e.ar0 + (e.titT > G.t ? 3 + 3 * e.titL : 0) + (e.elxT > G.t ? 4 : 0) : e.ar) + (e.auraAr || 0); }
 function dmgOf(e) {
   let d = e.kind === 'hero' ? e.bdmg : e.dmg;
+  if (e.kind === 'hero') d *= (e.titT > G.t ? 1.2 + 0.15 * e.titL : 1) * (e.elxT > G.t ? 1.25 : 1);
   return d * (1 + (e.auraDmg || 0)) * (e.witherT > G.t ? 0.7 : 1);
 }
+// seconds between attacks, with everything that hurries it along
+function atkTime(e) { return (e.kind === 'hero' ? e.ai0 : e.ai) / (1 + (e.auraAs || 0) + (e.furT > G.t ? 0.2 + 0.06 * e.furL : 0)); }
 function heal(e, amt) { if (!e.dead) e.hp = Math.min(e.mhp, e.hp + amt); }
 
 // every enemy hero (other than the killer) who hurt the fallen hero in the last 10 seconds gets an assist and a share of gold
@@ -619,15 +685,17 @@ function assistsFor(t, k) {
   t.dmgBy = {};
   return out;
 }
-function hurt(t, amt, src, atk) {
+function hurt(t, amt, src, atk, quiet) {
   if (!t || t.dead || amt <= 0) return 0;
   if (atk && t.innate === 'evade' && rand() < 0.2) { if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
   const a = armorOf(t);
   let d = amt * (a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 1.2);
   if (t.innate === 'wall') d *= 0.85;
   if (!atk && t.spellRes && src && (src.kind === 'hero' || src.kind === 'summon')) d *= 1 - t.spellRes;
+  if (!atk && t.titT > G.t) d *= 0.7;
+  if (t.shT > G.t && t.shA > 0) { const k = Math.min(d, t.shA); t.shA -= k; d -= k; }
   t.hp -= d;
-  if (!atk && src && src.id === G.me && d >= 1 && typeof document !== 'undefined') fx({k: 'text', x: t.x + crnd(-10, 10), y: t.y - 28, s: String(Math.round(d)), col: '#9fd0ff', life: 0.8});
+  if (!atk && !quiet && src && src.id === G.me && d >= 1 && typeof document !== 'undefined') fx({k: 'text', x: t.x + crnd(-10, 10), y: t.y - 28, s: String(Math.round(d)), col: '#9fd0ff', life: 0.8});
   if (t.kind === 'hero') {
     t.recall = 0; t.hurtT = G.t;
     // remember which enemy heroes hurt this hero (summons count for their owner), for assists
@@ -655,10 +723,11 @@ function onHit(a, t, dmg, plain) {
     const k = lvlOf(a, 'keen'); if (k && rand() < 0.10 + 0.015 * k) { d *= 1.8 + 0.12 * k; crit = true; }
     if (a.innate === 'pierce' && ++a.hits % 4 === 0) { d *= 2; crit = true; }
     if (a.amb) { d *= 2.5; crit = true; a.amb = 0; }
+    if (a.veilHit) { d += a.veilHit; crit = true; a.veilHit = 0; }
     const hb = lvlOf(a, 'heavy');
     if (hb && rand() < 0.08 + 0.015 * hb) { d += 20 + 8 * hb; if (!isBld(t)) t.stunT = Math.max(t.stunT, 1); crit = true; }
   }
-  if (isBld(t)) d *= a.siege ? 2.5 : a.kind === 'hero' ? (a.innate === 'tinker' ? 0.81 : 0.6) : 0.45;
+  if (isBld(t)) d *= a.siege ? 2.5 : a.kind === 'hero' ? (a.innate === 'tinker' ? 0.81 : 0.6) * (tierOf(a, 'wallbreak') ? 1.6 : 1) : 0.45;
   else if (a.siege && t.kind !== 'summon') d *= 0.6;  // siege shot is made for walls: soldiers and heroes take less, as in the original
   const sp = a.sp, bld = isBld(t);
   if (sp === 'charge') { if (G.t - (a.lastHitT ?? -9) > 2.5) d *= 3; a.lastHitT = G.t; }
@@ -668,7 +737,7 @@ function onHit(a, t, dmg, plain) {
   const dealt = hurt(t, d, a, true);
   if (!t.dead && !bld) {
     if (sp === 'daze' && rand() < 0.12) t.stunT = Math.max(t.stunT || 0, 0.7);
-    if (sp === 'poison') { t.poisT = G.t + 4; t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, (a.dmg || 10) * 0.5); }
+    if (sp === 'poison') { t.poisT = G.t + 4; t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, (a.dmg || 10) * 0.5); t.poisS = 0; }
     if (sp === 'snare' && G.t >= (a.snT || 0)) { t.slowA = Math.max(t.slowA || 0, 0.9); t.slowT = Math.max(t.slowT || 0, 2); a.snT = G.t + 8; }
     if (sp === 'wither') t.witherT = G.t + 4;
   }
@@ -685,7 +754,9 @@ function onHit(a, t, dmg, plain) {
   if (sp === 'breath' && G.t >= (a.brT || 0) && !a.dead) { a.brT = G.t + 10; aoe(a.team, t.x, t.y, 120, (a.dmg || 70) * 0.8, a); fx({k: 'ring', x: t.x, y: t.y, r: 120, col: '#ff9a40', life: 0.6}); }
   if (sp === 'shell') splash(a, t, d * 0.6, 120);
   if (a.kind === 'hero' && !plain) {
-    const lc = lvlOf(a, 'leech'); if (lc) heal(a, dealt * (0.06 + 0.02 * lc));
+    const lc = lvlOf(a, 'leech'), ls = (lc ? 0.06 + 0.02 * lc : 0) + (a.lsteal || 0); if (ls) heal(a, dealt * ls);
+    const br = bld ? 0 : lvlOf(a, 'brand'); if (br && !t.dead) { t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, 6 + 4 * br); t.poisT = G.t + 3; t.poisS = a.id; }
+    const hw = lvlOf(a, 'hew'); if (hw) splash(a, t, d * (0.14 + 0.03 * hw), 140);
     if (a.innate === 'cleave') splash(a, t, d * 0.3, 150);
     if (crit && (a.id === G.me || t.id === G.me)) fx({k: 'text', x: t.x, y: t.y - 28, s: Math.round(dealt) + '!', col: '#ff4a3a', life: 1.1});
     else if (a.id === G.me && dealt >= 1) fx({k: 'text', x: t.x, y: t.y - 28, s: String(Math.round(dealt)), col: '#ffffff', life: 0.7});
@@ -716,9 +787,9 @@ function addXp(h, x) {
   if (h.dead || h.lvl >= 20) return;
   h.xp += x;
   while (h.lvl < 20 && h.xp >= xpNeed(h.lvl)) {
-    h.xp -= xpNeed(h.lvl); h.lvl++; h.ap += 1; refreshHero(h); heal(h, h.mhp * 0.15);
+    h.xp -= xpNeed(h.lvl); h.lvl++; h.ap += 2; refreshHero(h); heal(h, h.mhp * 0.15);
     fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#f2c14e', life: 0.9});
-    say(`Level ${h.lvl}! +1 skill point. Press O to learn a skill.`, 'ok', {to: h.id});
+    say(`Level ${h.lvl}! +2 skill points. Press O to raise your skills; new ones are taught by your fountain.`, 'ok', {to: h.id});
     if (h.ai) aiLearn(h);
   }
 }
@@ -741,7 +812,7 @@ function die(t, src) {
     t.deaths++; t.respawn = G.t + 6 + t.lvl * 1.5; t.ord = null; t.recall = 0; t.goHome = 0;
     const loss = Math.min(t.gold, 15 * t.lvl); t.gold -= loss;
     if (k && k.kind === 'hero') {
-      gainGold(k, 40 + 15 * t.lvl, true); k.kills++;
+      gainGold(k, 40 + 15 * t.lvl, true); k.kills++; k.ap++; if (k.ai) aiLearn(k);
       const as = assistsFor(t, k);
       say(`${t.name} (level ${t.lvl}) was slain by ${k.name}${as.length ? ', with help from ' + as.map(h => h.name).join(', ') : ''}.`, '', {bad: t.team, bc: 'kill'});
     } else {
@@ -776,8 +847,11 @@ function nearestEnemy(e, r, filt) {
 // It gets you back to the battle; it does not help you defend.
 const WIND_R = 1620, WIND_K = 1.8, WIND_MAX = 370;
 const windy = e => e.kind === 'hero' && !!(G.wind && G.wind[e.team]) && dist(e, CASTLE[e.team]) < WIND_R;
-function runSpeed(e) { return windy(e) ? Math.max(e.ms, Math.min(WIND_MAX, e.ms * WIND_K)) : e.ms; }
-function speedOf(e) { return runSpeed(e) * (e.slowT > 0 ? 1 - e.slowA : 1); }
+function runSpeed(e) {
+  const v = e.ms * (1 + (e.auraMs || 0) + (e.furT > G.t ? 0.1 : 0) + (e.veilT > G.t ? 0.25 : 0) + (e.hasT > G.t ? 0.35 : 0));
+  return windy(e) ? Math.max(v, Math.min(WIND_MAX, v * WIND_K)) : v;
+}
+function speedOf(e) { return e.rootT > G.t ? 0 : runSpeed(e) * (e.slowT > 0 ? 1 - e.slowA : 1); }
 function moveTo(e, x, y, dt) {
   if (e.stunT > 0) return true;
   const dx = x - e.x, dy = y - e.y, d = dhypot(dx, dy);
@@ -793,14 +867,15 @@ function tryAttack(e, t) {
   if (!inRange(e, t) || !canSee(e.team, t)) return false;
   e.fa = datan2(t.y - e.y, t.x - e.x);
   if (e.acd <= 0 && e.stunT <= 0) {
-    const ai = e.kind === 'hero' ? e.ai0 : e.ai;
-    e.acd = ai; e.atkT = G.t;
+    e.acd = atkTime(e); e.atkT = G.t;
     fire(e, t);
   }
   return true;
 }
+// attacking or casting ends Dusk Veil; only an attack gets its bonus
+function unveil(h, hit) { if (h.veilT > G.t) { h.veilHit = hit ? 20 + 14 * h.veilL : 0; h.veilT = 0; } }
 function fire(e, t) {
-  if (e.kind === 'hero') { if (e.innate === 'ambush' && G.t - e.lastAtk > 3) e.amb = 1; e.lastAtk = G.t; }
+  if (e.kind === 'hero') { unveil(e, true); if (e.innate === 'ambush' && G.t - e.lastAtk > 3) e.amb = 1; e.lastAtk = G.t; }
   const d = dmgOf(e);
   if (e.rng > 150) {
     G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: t.id, sid: e.id, team: e.team, dmg: d, sp: e.siege ? 520 : 760, kind: e.kind, role: e.role, fly: e.fly ? 1 : 0, siege: e.siege ? 1 : 0, usp: e.sp});
@@ -890,35 +965,62 @@ function buyArm(h, k) {
   return '';
 }
 
+const slotOf = id => ({ult: SLOTS, special: SLOTS + 1})[SKK(id)] ?? -1;   // -1: any of the five skill slots
+const inSlot = (h, i) => h.skills.find(x => x.s === i);
+function freeSlot(h, id) {
+  const f = slotOf(id); if (f >= 0) return inSlot(h, f) ? -1 : f;
+  for (let i = 0; i < SLOTS; i++) if (!inSlot(h, i)) return i;
+  return -1;
+}
+// '' when this hero can take the next level of a skill right now, otherwise the reason why not.
+// New skills are taught at the shops by the fountain; what a hero knows already can be raised anywhere.
 function canLearn(h, id) {
-  const d = hdef(h);
-  if (!d.tree.includes(id) && d.ult !== id) return `${d.name} can't learn that.`;
-  const n = tierOf(h, id) + 1;
-  if (n > MAXL(id)) return `${SK[id].n} is already at its highest level.`;
-  if (h.lvl < reqLvl(id, n)) return `${SK[id].n} level ${n} needs hero level ${reqLvl(id, n)}.`;
-  if (h.ap < 1) return 'No skill points left. Gain experience to level up.';
+  const s = SK[id], kind = SKK(id); if (!kind) return 'Nobody can teach that.';
+  const t = tierOf(h, id);
+  if (t >= MAXL(id)) return `${s.n} is already at its highest level.`;
+  if (!t) {
+    if (s.ro && !h.ranged) return `${s.n} is for ranged heroes only.`;
+    if (s.mo && h.ranged) return `${s.n} is for melee heroes only.`;
+    if (s.ex && tierOf(h, s.ex)) return `${s.n} can't be combined with ${SK[s.ex].n}.`;
+    if (freeSlot(h, id) < 0) return kind === 'skill' ? `You already have ${SLOTS} skills. Forget one first.` : kind === 'ult' ? 'You already have an ultimate. Forget it first.' : 'You already have a special skill. Forget it first.';
+    if (G.t < OPENS(id)) return `${s.n} is taught from minute ${OPENS(id) / 60}.`;
+    if (!atFountain(h)) return 'New skills are taught at the skill shops by your fountain.';
+  }
+  if (h.ap < PTS(id)) return `That takes ${PTS(id)} skill points. You have ${h.ap}.`;
   return '';
 }
 function learn(h, id) {
   const r = canLearn(h, id); if (r) return r;
-  h.ap--;
+  h.ap -= PTS(id);
   const have = h.skills.find(x => x.id === id);
-  if (have) have.l++; else h.skills.push({id, l: 1});
-  say(`${h.name} has learned ${SK[id].n} level ${tierOf(h, id)}.`, 'learn', {tm: h.team});
+  if (have) have.l++; else h.skills.push({id, l: 1, s: freeSlot(h, id)});
+  say(`${h.name} has learned ${SK[id].n}${MAXL(id) > 1 ? ` level ${tierOf(h, id)}` : ''}.`, 'learn', {tm: h.team});
   refreshHero(h);
   return '';
 }
+const refundOf = (h, id) => Math.floor(tierOf(h, id) * PTS(id) / 2);
+function forget(h, id) {
+  if (!tierOf(h, id)) return 'You have not learned that.';
+  if (!atFountain(h)) return 'You can only forget skills at your fountain.';
+  h.ap += refundOf(h, id); h.skills = h.skills.filter(x => x.id !== id); refreshHero(h);
+  return '';
+}
+function buyPoint(h) {
+  if (h.gold < POINT_COST) return 'Not enough gold.';
+  h.gold -= POINT_COST; h.ap++; return '';
+}
 function aiLearn(h) {
   const d = hdef(h);
-  if (!h.order) h.order = shuffle(d.tree.slice());
-  let guard = 10;
-  while (h.ap > 0 && guard--) {
-    if (!canLearn(h, d.ult)) { learn(h, d.ult); continue; }
+  if (!h.order) h.order = shuffle(d.tree.slice()).concat(pick(d.more));
+  let guard = 30;
+  while (guard--) {
+    const big = [d.spec, d.ult].find(id => !canLearn(h, id));
+    if (big) { learn(h, big); continue; }
+    // shortly before the special skill and the ultimate open, points are put aside for them
+    const keep = G.t > 420 && !tierOf(h, d.spec) ? PTS(d.spec) : G.t > 600 && !tierOf(h, d.ult) ? PTS(d.ult) : 0;
     const opts = h.order.filter(id => !canLearn(h, id));
-    if (!opts.length) break;
-    // spread the first points, then deepen favourites
-    const fresh = opts.find(id => !tierOf(h, id));
-    learn(h, h.lvl <= 4 && fresh ? fresh : opts.sort((a, b) => tierOf(h, a) - tierOf(h, b) || h.order.indexOf(a) - h.order.indexOf(b))[0]);
+    if (!opts.length || h.ap - 2 < keep) break;
+    learn(h, opts.sort((a, b) => tierOf(h, a) - tierOf(h, b) || h.order.indexOf(a) - h.order.indexOf(b))[0]);   // one of each first, then evenly
   }
 }
 function buyRelic(h, id) {
@@ -927,14 +1029,17 @@ function buyRelic(h, id) {
   if (h.gold < s.cost) return 'Not enough gold.';
   if (s.k === 'relic' && h.relic === id) return 'You already carry that relic.';
   h.gold -= s.cost;
-  if (s.k === 'tome') addXp(h, 600); else h.relic = id;
+  if (s.k === 'tome') addXp(h, 250); else h.relic = id;
   return '';
 }
 const atFountain = h => !h.dead && dist(h, FOUNT[h.team]) < 460;
 const atMerchant = h => !h.dead && dist(h, G.merch) < 260;
+const atNeutral = (h, i) => !h.dead && !!NEUT[i] && dist(h, NEUT[i]) < NEUT_R;
+const nearNeutral = (h, kind) => NEUT.some((n, i) => (!kind || n.k === kind) && atNeutral(h, i));
 function buyItem(h, id) {
-  const it = ITEMS[id];
-  if (!atFountain(h)) return 'Your hero must be at your base to buy.';
+  const it = ITEMS[id]; if (!it) return 'Nobody sells that.';
+  if (NEUT_DEF[it.shop]) { if (!nearNeutral(h, it.shop)) return `Walk your hero up to a ${NEUT_DEF[it.shop].n} to buy.`; }
+  else if (!atFountain(h)) return 'Your hero must be at your base to buy.';
   if (h.gold < it.cost) return 'Not enough gold.';
   const have = it.stack && h.items.find(x => x && x.id === id);
   if (have) { if (have.c >= 9) return 'That stack is full.'; have.c++; }
@@ -944,7 +1049,7 @@ function buyItem(h, id) {
 }
 function sellItem(h, i) {
   const it = h.items[i]; if (!it) return 'Nothing there.';
-  if (!atFountain(h)) return 'You can only sell at your base.';
+  if (!atFountain(h) && !nearNeutral(h)) return 'You can only sell at your base or at a shop between the lanes.';
   h.gold += Math.floor(ITEMS[it.id].cost * 0.5) * (it.c || 1);
   h.items[i] = null; refreshHero(h); return '';
 }
@@ -952,8 +1057,11 @@ function useItem(h, i) {
   const it = h.items[i]; if (!it || h.dead) return 'none';
   const d = ITEMS[it.id]; if (!d.use) return 'passive';
   if (h.icd > 0) return 'cooldown';
-  if (d.use === 'heal') { if (h.hp >= h.mhp) return 'full'; heal(h, 320); fx({k: 'ring', x: h.x, y: h.y, r: 50, col: '#bff0a0', life: 0.5}); }
+  if (d.use === 'heal') { if (h.hp >= h.mhp) return 'full'; heal(h, d.amt || 320); fx({k: 'ring', x: h.x, y: h.y, r: 50, col: '#bff0a0', life: 0.5}); }
   if (d.use === 'mana') { if (h.mp >= h.mmp) return 'full'; h.mp = Math.min(h.mmp, h.mp + 180); fx({k: 'ring', x: h.x, y: h.y, r: 50, col: '#bfe6ff', life: 0.5}); }
+  if (d.use === 'wrath') { h.elxT = G.t + 45; fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#ff8a5a', life: 0.6}); }
+  if (d.use === 'haste') { h.hasT = G.t + 12; fx({k: 'ring', x: h.x, y: h.y, r: 60, col: '#c8f0ff', life: 0.5}); }
+  if (d.use === 'home') { h.recall = G.t + 1; h.ord = null; h.dash = null; }
   h.icd = 1;
   if (--it.c <= 0) h.items[i] = null;
   return '';
@@ -974,6 +1082,27 @@ function aiItems(h, budget = h.gold) {
     buyItem(h, id);
   }
 }
+// the best items are only sold between the lanes: a hero with decent gear saves up for one and walks there
+const AI_BEST = {str: ['bplate', 'maul', 'reaver', 'belt'], agi: ['fang', 'reaver', 'greaves', 'belt'], int: ['comet', 'tideorb', 'starcl', 'belt']};
+function aiWant(h) {
+  if (h.want && !h.items.some(x => x && x.id === h.want)) return h.want;
+  h.want = null;
+  const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
+  if (h.lvl < 6 || gear < 3 || rand() > 0.35) return null;
+  const opts = AI_BEST[hdef(h).pri].filter(id => !h.items.some(x => x && x.id === id));
+  return h.want = opts.length ? pick(opts) : null;
+}
+// walk to the nearest shop that sells what the hero has saved for; false when there is nothing to do there
+function aiTrip(h) {
+  const it = h.want && ITEMS[h.want]; if (!it || h.gold < it.cost || h.hp < h.mhp * 0.5) return false;
+  const n = NEUT.filter(n => n.k === it.shop).sort((a, b) => dist(a, h) - dist(b, h))[0];
+  if (dist(h, n) > NEUT_R - 30) { h.ord = {t: 'move', x: n.x, y: n.y + 60}; return true; }
+  if (h.items.indexOf(null) < 0) {   // no room: the cheapest piece goes
+    let ci = -1, cc = 1e9; h.items.forEach((x, i) => { if (ITEMS[x.id].cost < cc) { cc = ITEMS[x.id].cost; ci = i; } });
+    sellItem(h, ci);
+  }
+  buyItem(h, h.want); h.want = null; return false;
+}
 function restockMerchant() { G.merch.stock = MERCH_POOL.slice(); }
 
 function aiShop(h) {
@@ -984,6 +1113,8 @@ function aiShop(h) {
   // a hero that has fallen behind on gear for its level gets some of the purse first
   const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
   if (gear < Math.floor(h.lvl / 2.5)) aiItems(h, h.gold * 0.6);
+  if (aiWant(h)) return;   // saving up
+  if (gear >= 3 && h.gold >= POINT_COST + 300 && rand() < 0.3) { buyPoint(h); aiLearn(h); }
   // then the army; the hero's own gear gets what is left beyond the next army purchase
   let guard = 20;
   while (guard--) {
@@ -1068,19 +1199,30 @@ function cast(h, id, aim) {
   if (!s || h.dead || h.stunT > 0 || h.recall) return 'busy';
   if (!s.cd) return 'passive';
   if ((h.cds[id] || 0) > 0) return 'cooldown';
+  if (h.silT > G.t) return 'silenced';
   if (h.mp < s.mp) return 'mana';
+  if (id === 'lunge' && h.rootT > G.t) return 'rooted';
+  // skills thrown at one enemy take the one nearest to the cursor, within reach
+  const reach = {hurl: 420, siphon: 380}[id];
+  let foe = null;
+  if (reach) {
+    foe = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 220, o => !isBld(o) && dist(o, h) < reach + o.r) || nearestEnemy(h, reach, o => !isBld(o));
+    if (!foe) return 'notarget';
+    aim = {x: foe.x, y: foe.y};
+  }
+  const amp = 1 + (h.spAmp || 0);
   const L = lvlOf(h, id) || 1;
   const ang = datan2(aim.y - h.y, aim.x - h.x);
   const dA = dhypot(aim.x - h.x, aim.y - h.y);
-  h.mp -= s.mp; h.cds[id] = s.cd; h.fa = ang; h.castT = G.t;
+  h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; unveil(h);
   const col = h.team ? '#ff8f8f' : '#ffd88a';
   switch (id) {
     case 'ember':
-      G.proj.push({lance: 1, x: h.x, y: h.y, vx: dcos(ang) * 950, vy: dsin(ang) * 950, life: 480 / 950, team: h.team, sid: h.id, dmg: 60 + 35 * L, hit: []});
+      G.proj.push({lance: 1, x: h.x, y: h.y, vx: dcos(ang) * 950, vy: dsin(ang) * 950, life: 480 / 950, team: h.team, sid: h.id, dmg: (60 + 35 * L) * amp, hit: []});
       break;
     case 'shatter': {
       const r = Math.min(dA, 480), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      G.pend.push({at: G.t + 0.4, x, y, r: 170, dmg: 50 + 28 * L, team: h.team, sid: h.id, slow: 0.3, st: 2, col: '#c8b48a'});
+      G.pend.push({at: G.t + 0.4, x, y, r: 170, dmg: (50 + 28 * L) * amp, team: h.team, sid: h.id, slow: 0.3, st: 2, col: '#c8b48a'});
       fx({k: 'mark', x, y, r: 170, col: '#c8b48a', life: 0.4});
       break;
     }
@@ -1090,16 +1232,68 @@ function cast(h, id, aim) {
       break;
     case 'lunge': {
       const r = Math.min(dA, 420);
-      h.dash = {x: h.x + dcos(ang) * r, y: h.y + dsin(ang) * r, dmg: 40 + 22 * L}; h.ord = null;
+      h.dash = {x: h.x + dcos(ang) * r, y: h.y + dsin(ang) * r, dmg: (40 + 22 * L) * amp}; h.ord = null;
       break;
     }
     case 'whirl':
-      aoe(h.team, h.x, h.y, 190, 40 + 26 * L, h);
+      aoe(h.team, h.x, h.y, 190, (40 + 26 * L) * amp, h);
       fx({k: 'ring', x: h.x, y: h.y, r: 190, col, life: 0.4});
       break;
     case 'rime':
-      aoe(h.team, h.x, h.y, 240, 30 + 18 * L, h, 0.45, 3);
+      aoe(h.team, h.x, h.y, 240, (30 + 18 * L) * amp, h, 0.45, 3);
       fx({k: 'ring', x: h.x, y: h.y, r: 240, col: '#bfe6ff', life: 0.6});
+      break;
+    case 'fury': h.furT = G.t + 8; h.furL = L; fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#ff6a3a', life: 0.5}); break;
+    case 'veil': h.veilT = G.t + 2.5 + 0.35 * L; h.veilL = L; fx({k: 'ring', x: h.x, y: h.y, r: 60, col: '#8a7ab8', life: 0.5}); break;
+    case 'hurl': G.proj.push({x: h.x, y: h.y, ox: h.x, oy: h.y, tid: foe.id, sid: h.id, team: h.team, dmg: (50 + 25 * L) * amp, sp: 620, kind: 'hero', spell: 'hurl', stun: 0.9 + 0.11 * L}); break;
+    case 'siphon': {
+      const got = hurt(foe, (45 + 22 * L) * amp, h, false); heal(h, got);
+      fx({k: 'beam', x: foe.x, y: foe.y, x2: h.x, y2: h.y, col: '#e05a8a', life: 0.45});
+      break;
+    }
+    case 'gale':
+      for (const e of G.ents) {
+        if (e.dead || e.team === h.team || e.kind === 'npc') continue;
+        const d = dist(e, h); if (d > 300 + e.r) continue;
+        const ux = (e.x - h.x) / (d || 1), uy = (e.y - h.y) / (d || 1);
+        if (d > 40 && ux * dcos(ang) + uy * dsin(ang) < 0.8) continue;
+        hurt(e, (40 + 22 * L) * amp, h, false);
+        if (e.dead || isBld(e) || e.r > 20 || e.ms === 0) continue;
+        for (let i = 0; i < 6; i++) { e.x = clamp(e.x + ux * 18, 20, MW - 20); e.y = clamp(e.y + uy * 18, 20, MH - 20); if (!e.fly) unblock(e, ux, uy); }
+      }
+      for (const [r, q] of [[90, 50], [180, 80], [270, 110]]) fx({k: 'ring', x: h.x + dcos(ang) * r, y: h.y + dsin(ang) * r, r: q, col: '#d8f0ff', life: 0.35 + r / 900});
+      break;
+    case 'roots': {
+      const r = Math.min(dA, 420), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
+      aoe(h.team, x, y, 130, (20 + 12 * L) * amp, h);
+      for (const e of G.ents) if (!e.dead && e.team !== h.team && !isBld(e) && !e.fly && dhypot(e.x - x, e.y - y) < 130 + e.r) e.rootT = Math.max(e.rootT || 0, G.t + (1 + 0.12 * L) * (e.kind === 'hero' ? 1 : 2));
+      fx({k: 'ring', x, y, r: 130, col: '#8ab84a', life: 0.8, fill: 1});
+      break;
+    }
+    case 'hush': {
+      const r = Math.min(dA, 480), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
+      aoe(h.team, x, y, 200, (20 + 12 * L) * amp, h);
+      for (const e of G.ents) if (!e.dead && e.kind === 'hero' && e.team !== h.team && dhypot(e.x - x, e.y - y) < 200 + e.r) e.silT = Math.max(e.silT || 0, G.t + 1.8 + 0.22 * L);
+      fx({k: 'ring', x, y, r: 200, col: '#9a8ad8', life: 0.8, fill: 1});
+      break;
+    }
+    case 'clay':
+      summon(h, {role: 'tank', sm: 'clay', sp: 'taunt', x: h.x + dcos(ang) * 40, y: h.y + dsin(ang) * 40, r: 16, mhp: 350 + 150 * L, dmg: 14 + 6 * L, ai: 1.4, rng: 65, ms: 230, ar: 4, bty: 22, xp: 24, life: 25});
+      fx({k: 'ring', x: h.x, y: h.y, r: 90, col: '#d8a06a', life: 0.6});
+      break;
+    case 'ward': {
+      let w = null; for (const e of G.ents) if (e.kind === 'hero' && !e.dead && e.team === h.team && e !== h && dist(e, h) < 360 && (!w || e.hp / e.mhp < w.hp / w.mhp)) w = e;
+      for (const e of [h, w]) if (e) { e.shT = G.t + 8; e.shA = 90 + 45 * L; fx({k: 'ring', x: e.x, y: e.y, r: 50, col: '#ffc04a', life: 0.5}); }
+      break;
+    }
+    case 'titan': h.titT = G.t + 14; h.titL = L; fx({k: 'ring', x: h.x, y: h.y, r: 120, col: '#ffb070', life: 0.8}); break;
+    case 'tide':
+      for (const e of G.ents) {
+        if (e.dead || e.team !== h.team || isBld(e)) continue;
+        if (e.kind === 'hero') { heal(e, 200 + 160 * L); fx({k: 'ring', x: e.x, y: e.y, r: 80, col: '#bff0a0', life: 0.8}); }
+        else if (dist(e, h) < 540) heal(e, 100 + 80 * L);
+      }
+      fx({k: 'ring', x: h.x, y: h.y, r: 540, col: '#ffe9a0', life: 0.9});
       break;
     case 'chain': {
       let cur = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 260) || nearestEnemy(h, 480);
@@ -1107,7 +1301,7 @@ function cast(h, id, aim) {
       const hit = new Set(); let px = h.x, py = h.y;
       for (let i = 0; i < 4 + L && cur; i++) {
         hit.add(cur.id); fx({k: 'beam', x: px, y: py, x2: cur.x, y2: cur.y, col: '#cfe2ff', life: 0.35});
-        px = cur.x; py = cur.y; hurt(cur, 120 + 80 * L, h, false);
+        px = cur.x; py = cur.y; hurt(cur, (120 + 80 * L) * amp, h, false);
         cur = nearestEnemy({x: px, y: py, team: h.team}, 300, o => !hit.has(o.id));
       }
       break;
@@ -1136,13 +1330,13 @@ function cast(h, id, aim) {
     }
     case 'barrage': {
       const r = Math.min(dA, 480), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      for (const dt_ of [0.5, 1.25, 2]) G.pend.push({at: G.t + dt_, x: x + rnd(-40, 40), y: y + rnd(-40, 40), r: 200, dmg: 90 + 60 * L, team: h.team, sid: h.id, col: '#ff9a40'});
+      for (const dt_ of [0.5, 1.25, 2]) G.pend.push({at: G.t + dt_, x: x + rnd(-40, 40), y: y + rnd(-40, 40), r: 200, dmg: (90 + 60 * L) * amp, team: h.team, sid: h.id, col: '#ff9a40'});
       fx({k: 'mark', x, y, r: 220, col: '#ff9a40', life: 2});
       break;
     }
     case 'eclipse': {
       const r = Math.min(dA, 540), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      G.pend.push({at: G.t + 1, x, y, r: 280, dmg: 250 + 175 * L, team: h.team, sid: h.id, col: '#2a1838'});
+      G.pend.push({at: G.t + 1, x, y, r: 280, dmg: (250 + 175 * L) * amp, team: h.team, sid: h.id, col: '#2a1838'});
       fx({k: 'mark', x, y, r: 280, col: '#6b3f8f', life: 1});
       break;
     }
@@ -1189,7 +1383,14 @@ function aiThink(h) {
     else if (!h.recall) h.ord = {t: 'move', x: F.x, y: F.y};
     return;
   }
-  if (h.hp < h.mhp * 0.3 || (h.gold >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || (h.gold >= 600 && G.t - h.lastShop > 60)) { h.goHome = 1; h.ord = null; return; }
+  // home to heal, to spend, or for the ultimate once there are points for it; a hero saving for a treasure keeps its gold
+  const ultDue = G.t > OPENS(hdef(h).ult) && h.ap >= 8 && !tierOf(h, hdef(h).ult), rich = h.want ? 0 : h.gold;
+  const soft = !h.ranged && hdef(h).role !== 'Bulwarks';   // fighters in the thick of it need to leave earlier than archers
+  if (h.hp < h.mhp * (soft ? 0.42 : 0.3) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
+    h.goHome = 1; h.ord = null;
+    if (tierOf(h, 'veil') && enemiesNear(h, 500).length) cast(h, 'veil', h);
+    return;
+  }
   const tw = G.ents.find(e => (e.kind === 'tower' || e.kind === 'castle') && !e.dead && e.team !== h.team && dist(e, h) < e.rng + 60);
   if (tw) {
     const shield = G.ents.filter(e => e.kind === 'creep' && !e.dead && e.team === h.team && dist(e, tw) < tw.rng).length;
@@ -1199,13 +1400,19 @@ function aiThink(h) {
   if (foes.length) {
     const weak = foes.find(f => f.kind === 'hero' && f.hp < f.mhp * 0.4);
     const tgt = weak || foes.filter(f => !isBld(f) || !foes.some(o => !isBld(o))).sort((a, b) => dist(a, h) - dist(b, h))[0];
+    // a melee hero fights beside its own soldiers: outnumbered without them, it falls back to the front line
+    if (!h.ranged && !weak) {
+      const en = foes.filter(f => !isBld(f) && dist(f, h) < 420).length, own = G.ents.filter(e => !e.dead && e.team === h.team && e !== h && !isBld(e) && dist(e, h) < 420).length;
+      if (en > own + 2 + h.lvl / 4) { const p = frontPoint(h), q = dist(p, h) > 150 ? p : CASTLE[h.team]; if (tgt) aiCast(h, tgt, foes); h.ord = {t: 'move', x: q.x, y: q.y}; return; }
+    }
     if (tgt) { aiCast(h, tgt, foes); h.ord = {t: 'atk', id: tgt.id}; return; }
   }
+  if (aiTrip(h)) return;
   const p = frontPoint(h);
   h.ord = {t: 'move', x: p.x + rnd(-40, 40), y: p.y + rnd(-40, 40)};
 }
 function aiCast(h, t, foes) {
-  const ids = h.skills.map(s => s.id);
+  const ids = h.skills.map(s => s.id), soft = !isBld(t);
   const d = dist(h, t);
   const close = r => foes.filter(f => dist(f, h) < r).length;
   for (const id of ids) {
@@ -1218,6 +1425,17 @@ function aiCast(h, t, foes) {
     else if (id === 'lunge') ok = t.kind === 'hero' && d > 180 && d < 420;
     else if (id === 'whirl') ok = close(190) >= 2;
     else if (id === 'rime') ok = close(240) >= 2;
+    else if (id === 'fury') ok = d < h.rng + 60;
+    else if (id === 'veil') ok = t.kind === 'hero' && d > 200 && d < 520;
+    else if (id === 'hurl') ok = soft && d < 420 && (t.kind === 'hero' || t.mhp > 500);
+    else if (id === 'siphon') ok = soft && d < 380 && h.hp < h.mhp * 0.8;
+    else if (id === 'gale') ok = d < 260 && close(280) >= 2;
+    else if (id === 'roots') ok = d < 420 && (t.kind === 'hero' || foes.filter(f => !isBld(f) && dist(f, t) < 130).length >= 4);
+    else if (id === 'hush') ok = t.kind === 'hero' && d < 480;
+    else if (id === 'clay') ok = d < 480;
+    else if (id === 'ward') ok = h.hp < h.mhp * 0.7 && close(500) >= 1;
+    else if (id === 'titan') ok = d < 350 && (t.kind === 'hero' || foes.length >= 4);
+    else if (id === 'tide') ok = h.hp < h.mhp * 0.35 || G.ents.filter(e => e.kind === 'hero' && !e.dead && e.team === h.team && e.hp < e.mhp * 0.5).length >= 2;
     else if (id === 'wardens') ok = foes.length >= 2;
     else if (id === 'wisp') ok = d < 480;
     else if (id === 'turret') ok = d < 420;
@@ -1250,13 +1468,16 @@ function command(c) {
     case 'buy': {
       const [k, v] = String(c.v).split(':');
       if (k === 'r') return buyRelic(h, v) || '';
+      if (k === 'i') return buyItem(h, v) || '';
+      if (k === 's') return learn(h, v) || '';
       if (k !== 'u' && !atFountain(h)) return 'Your hero must be at your base to buy.';
-      return (k === 'u' ? buyUnit(h, v) : k === 'a' ? buyArm(h, v) : buyItem(h, v)) || '';
+      return (k === 'p' ? buyPoint(h) : k === 'u' ? buyUnit(h, v) : k === 'a' ? buyArm(h, v) : buyItem(h, v)) || '';
     }
     case 'use': return useItem(h, c.i | 0) || '';
     case 'sell': return sellItem(h, c.i | 0) || '';
     case 'cast': return cast(h, c.s, {x: +c.x || 0, y: +c.y || 0}) || '';
     case 'learn': return learn(h, c.s) || '';
+    case 'forget': return forget(h, c.s) || '';
     case 'pause':
       if (G.paused) return '';
       if (h.pauses <= 0) return 'You have no pauses left.';
@@ -1305,16 +1526,16 @@ function update(dt) {
   G.merch.t -= dt;
   if (G.merch.t <= 0) {
     G.merch.t = MERCH_EVERY; let s; do { s = Math.floor(rand() * MERCH_SPOTS.length); } while (s === G.merch.spot);
-    G.merch.spot = s; G.merch.x = MERCH_SPOTS[s].x; G.merch.y = MERCH_SPOTS[s].y; restockMerchant();
+    G.merch.spot = s; G.merch.x = MERCH_SPOTS[s].x + 105; G.merch.y = MERCH_SPOTS[s].y + 40; restockMerchant();
     say('The wandering merchant has moved. Look for the violet mark on the minimap.');
   }
   // auras
-  for (const e of G.ents) { e.auraAr = 0; e.auraDmg = 0; e.auraReg = 0; }
+  for (const e of G.ents) { e.auraAr = 0; e.auraDmg = 0; e.auraReg = 0; e.auraMs = 0; e.auraAs = 0; e.auraMp = 0; }
   for (const a of G.ents) if (a.aura && !a.dead) for (const e of G.ents) if (!e.dead && e.team === a.team && e.kind === 'creep' && dist(e, a) < 540) e.auraDmg = Math.max(e.auraDmg, a.aura);
   for (const e of G.ents) {
     if (e.dead) continue;
     if (e.sp === 'phalanx') { let n = 0; for (const o of G.ents) if (o !== e && !o.dead && o.sp === 'phalanx' && o.team === e.team && Math.abs(o.x - e.x) < 120 && Math.abs(o.y - e.y) < 120) n++; e.auraAr += Math.min(3, n); }
-    if (e.poisT > G.t) hurt(e, e.poisD * dt, null, false);
+    if (e.poisT > G.t) hurt(e, e.poisD * dt, get(e.poisS) || null, false, true);
     if (e.sp === 'taunt' && G.t >= (e.tauntT || 0)) {
       let any = 0;
       for (const o of G.ents) if (!o.dead && o.team !== e.team && o.kind === 'creep' && o.sp !== 'bldonly' && dist(o, e) < 220) { o.tgt = e.id; any = 1; }
@@ -1323,12 +1544,18 @@ function update(dt) {
   }
   for (const h of G.ents) {
     if (h.kind !== 'hero') continue;
-    const horn = h.dead ? 0 : lvlOf(h, 'horn');
-    h.auraK = h.dead ? '' : [windy(h) ? 'wind' : '', horn ? 'horn' : '', ['hymn', 'bark'].includes(h.innate) ? h.innate : ''].filter(Boolean).join(' ');   // for the renderer
-    if (h.dead || (!horn && !['hymn', 'bark'].includes(h.innate))) continue;
+    if (h.dead) { h.auraK = ''; continue; }
+    const A = {}; for (const s of h.skills) if (s.id === 'horn' || SK[s.id].aura) A[s.id] = s.l;
+    const own = h.innate === 'hymn' || h.innate === 'bark', ks = Object.keys(A);
+    h.auraK = [windy(h) ? 'wind' : '', h.titT > G.t ? 'titan' : '', h.furT > G.t ? 'fury' : '', h.shT > G.t && h.shA > 0 ? 'ward' : '', h.veilT > G.t ? 'veil' : '', ...ks, own ? h.innate : ''].filter(Boolean).join(' ');   // for the renderer
+    if (!own && !ks.length) continue;
     for (const e of G.ents) {
       if (e.dead || e.team !== h.team || isBld(e) || dist(e, h) > 540) continue;
-      if (horn) e.auraDmg = Math.max(e.auraDmg, 0.05 + 0.03 * horn);
+      if (A.horn) e.auraDmg = Math.max(e.auraDmg, 0.05 + 0.03 * A.horn);
+      if (A.bulw) e.auraAr = Math.max(e.auraAr, 1 + 0.5 * A.bulw);
+      if (A.glow) e.auraReg = Math.max(e.auraReg, 2 + 1.5 * A.glow);
+      if (A.clear) e.auraMp = Math.max(e.auraMp, 0.6 + 0.35 * A.clear);
+      if (A.march) { e.auraMs = Math.max(e.auraMs, 0.03 + 0.015 * A.march); e.auraAs = Math.max(e.auraAs, 0.04 + 0.02 * A.march); }
       if (h.innate === 'bark') e.auraAr = Math.max(e.auraAr, 3);
       if (h.innate === 'hymn') e.auraReg = Math.max(e.auraReg, 6 + h.lvl);
     }
@@ -1356,7 +1583,8 @@ function update(dt) {
     if (d <= s + t.r * 0.5) {
       p.done = 1;
       const src = get(p.sid) || {team: p.team, kind: p.kind, siege: p.siege, sp: p.usp, dmg: p.dmg, id: -1, x: p.x, y: p.y, dead: 1};
-      onHit(src, t, p.dmg, p.plain);
+      if (p.spell) { hurt(t, p.dmg, src, false); if (!isBld(t)) t.stunT = Math.max(t.stunT || 0, p.stun); }
+      else onHit(src, t, p.dmg, p.plain);
     } else { p.x += dx / d * s; p.y += dy / d * s; }
   }
   G.proj = G.proj.filter(p => !p.done);
@@ -1450,14 +1678,14 @@ function heroUpdate(h, dt) {
   const F = FOUNT[h.team];
   if (h.dead) {
     if (G.t >= h.respawn && !G.over) {
-      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0;
+      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0; h.rootT = h.silT = h.poisT = h.furT = h.titT = h.elxT = h.hasT = h.veilT = h.shT = 0;
       say('You are back at your fountain.', 'ok', {to: h.id});
     }
     return;
   }
   for (const k in h.cds) if (h.cds[k] > 0) h.cds[k] -= dt;
   const regen = h.hreg + (h.innate === 'stand' && h.hp < h.mhp * 0.35 ? h.mhp * 0.025 : 0);
-  heal(h, (regen + (h.ireg || 0)) * dt); h.mp = Math.min(h.mmp, h.mp + (h.mreg + (h.imreg || 0)) * dt);
+  heal(h, (regen + (h.ireg || 0)) * dt); h.mp = Math.min(h.mmp, h.mp + (h.mreg + (h.imreg || 0) + (h.auraMp || 0)) * dt);
   if (h.icd > 0) h.icd -= dt;
   if (dist(h, F) < 360) { heal(h, h.mhp * 0.2 * dt); h.mp = Math.min(h.mmp, h.mp + h.mmp * 0.2 * dt); }
   if (h.recall) {
@@ -1506,7 +1734,7 @@ function restore(s) {
   G = JSON.parse(s.g); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
   VIS[0].set(s.vis[0]); VIS[1].set(s.vis[1]); rebuildBlk(); return G;
 }
-if (typeof module !== 'undefined') module.exports = {snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, get G() { return G; }, me, SK, HEROES};
+if (typeof module !== 'undefined') module.exports = {snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, forget, buyPoint, NEUT, TEACH, hdef, get G() { return G; }, me, SK, HEROES};
 if (typeof document === 'undefined') return;
 
 
@@ -1523,7 +1751,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-R3.init({MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
+R3.init({MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iDmg').src = IC('wpn'); $('iAr').src = IC('plt'); $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 
@@ -1555,7 +1783,7 @@ function viewG() {
     }),
     proj: G.proj.map(p => lerp(p, prevProj.get(p)))});
 }
-const seen = e => !G || e.team === myT() || isBld(e) || !!fogGrid[clamp(Math.floor(e.y / FC), 0, FH - 1) * FW + clamp(Math.floor(e.x / FC), 0, FW - 1)];
+const seen = e => !G || e.team === myT() || isBld(e) || !(e.veilT > G.t) && !!fogGrid[clamp(Math.floor(e.y / FC), 0, FH - 1) * FW + clamp(Math.floor(e.x / FC), 0, FW - 1)];
 
 /* ----- minimap ----- */
 function drawMini() {
@@ -1564,6 +1792,7 @@ function drawMini() {
   if (!G) return;
   const d = w / 250;
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogC, 0, 0, w, h);
+  for (const n of NEUT) { const x = n.x * sx, y = n.y * sy, r = 3.4 * d; mctx.beginPath(); mctx.moveTo(x, y - r); mctx.lineTo(x + r, y); mctx.lineTo(x, y + r); mctx.lineTo(x - r, y); mctx.closePath(); mctx.fillStyle = '#7fe0d0'; mctx.fill(); mctx.strokeStyle = '#06201c'; mctx.lineWidth = d; mctx.stroke(); }
   mctx.fillStyle = '#c9a0ff'; mctx.beginPath(); mctx.arc(G.merch.x * sx, G.merch.y * sy, 4 * d, 0, 7); mctx.fill();
   for (const e of G.ents) {
     if ((e.dead && !isBld(e)) || !seen(e)) continue;
@@ -1599,7 +1828,7 @@ function showHeroDetail(id) {
     <h4>${h.name}<small>${h.title}</small></h4>
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
     <p class="inn">${h.idesc}</p>
-    <div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
+    <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
     <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero in the online game.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">Play alone as ${h.name}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
 }
 $('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
@@ -1622,7 +1851,8 @@ function beginUI() {
   $('log').innerHTML = ''; logHtml = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
   menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
   $('heroBtnImg').src = imgs.hero[me().hid] || '';
-  say('Press O to spend your skill point. Left-click one of your barracks to recruit soldiers, or the Armory, Curio Shop and Lodge by your fountain.', 'ok', {to: G.me});
+  say(`You have ${me().ap} skill points. Left-click a skill shop by your fountain and choose: Hall of Arms, Spellwright's Tower or Warden's Shrine.`, 'ok', {to: G.me});
+  say('Your barracks recruit soldiers. The Armory, Curio Shop and Lodge sell upgrades and items.', 'ok', {to: G.me});
   if (NET) say('Online game. Enter: chat with your team. Shift+Enter: chat with everyone. P: pause (3 per player).', 'ok', {to: G.me});
   hud();
 }
@@ -1644,6 +1874,9 @@ function note(t) { if (G) say(t, 'hot'); }
 let selBk = null;
 const isBkSel = () => sel.startsWith('bk:');
 const bkKind = () => sel.slice(3);
+// neutral shops are selected as 'n0' to 'n7'
+const neutI = k => /^n\d$/.test(k) ? +k[1] : -1;
+const shopDef = k => neutI(k) >= 0 ? NEUT_DEF[NEUT[neutI(k)].k] : SHOP_DEF[k];
 let shopIn = false;   // your hero has been in reach of the selected shop
 function setSel(k, ent) {
   shopIn = false;
@@ -1654,13 +1887,13 @@ function setSel(k, ent) {
   $('info').classList.toggle('shopmode', shop);
   $('portImg').hidden = !shop; $('port').style.visibility = shop ? 'hidden' : '';   // the hero's portrait would show through the picture
   if (sel === 'ent') $('portImg').src = entImg(ent);
-  else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : SHOP_DEF[sel].icon);
+  else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : shopDef(sel).icon);
   learning = false;
   cardCache = null; hud();
 }
 // any unit or building can be selected to look at it; your hero stays the one you command
 let selEnt = 0;
-const SUMMON_N = {wisp: 'Wisp', turret: 'Turret', guardian: 'Guardian', warden: 'Warden'};
+const SUMMON_N = {wisp: 'Wisp', turret: 'Turret', guardian: 'Guardian', warden: 'Warden', clay: 'Clay Golem'};
 function entName(e) {
   if (e.kind === 'hero') return e.name;
   if (e.kind === 'creep') return UT[e.ut] ? UT[e.ut].n : 'Soldier';
@@ -1689,12 +1922,12 @@ const HERO_CARD = [
   {act: 'hold', key: 'H', icon: 'hold', n: 'Hold Position', d: 'Stay on this spot. Attacks enemies in range but never chases.'},
   {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
   {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Moving or taking damage cancels it. 20 second cooldown.'},
-  {relic: 1}, {slot: 4, key: 'T'},
-  {act: 'learn', key: 'O', icon: 'skills', n: 'Hero Skills', d: 'Spend skill points: this card turns into a list of your skills, each in the place where you cast it. Works anywhere, even in the middle of a fight.'},
+  {slot: 5, key: 'F'}, {slot: 4, key: 'T'},
+  {act: 'learn', key: 'O', icon: 'skills', n: 'Hero Skills', d: 'Raise the skills you know, each in the place where you cast it. Works anywhere, even in the middle of a fight. New skills are taught at the skill shops by your fountain; there you can also forget one here, with a right-click, for half its points.'},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
 ];
 // the learn page: the same slots and keys as the skills themselves, so nothing has to be learned twice
-const LEARN_CARD = [null, null, null, null, null, null, {learn: 4, key: 'T'}, {act: 'learn', key: 'O', icon: 'cancel', n: 'Back', d: 'Return to your orders. Esc does the same.'},
+const LEARN_CARD = [{learn: 6}, {relic: 1}, null, null, null, {learn: 5, key: 'F'}, {learn: 4, key: 'T'}, {act: 'learn', key: 'O', icon: 'cancel', n: 'Back', d: 'Return to your orders. Esc does the same.'},
   {learn: 0, key: 'Q'}, {learn: 1, key: 'W'}, {learn: 2, key: 'E'}, {learn: 3, key: 'R'}];
 let learning = false;
 function setLearn(on) {
@@ -1708,21 +1941,25 @@ function card() {
   let list;
   if (sel === 'hero' || sel === 'ent') list = learning ? LEARN_CARD : HERO_CARD;
   else {
-    const goods = isBkSel() ? UOF[myT()].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
+    const T = TEACH[sel];   // a skill shop: what it teaches, and a skill point for gold in the last place
+    if (T) { list = T.map((g, i) => ({buy: 's:' + g, key: GRID[i]})); list[11] = {buy: 'p:1', key: GRID[11]}; cardCache = {sel, list}; return list; }
+    const goods = isBkSel() ? UOF[myT()].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : neutI(sel) >= 0 ? SHOP_ITEMS(NEUT[neutI(sel)].k).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
     list = goods.map((g, i) => ({buy: g, key: GRID[i]}));
   }
   cardCache = {sel, list};
   return list;
 }
-function buildCmd() { $('cmd').innerHTML = GRID.map(() => `<button class="cbtn" type="button"><img alt=""><span class="cd"></span><span class="cdt"></span><span class="hk"></span><span class="lv" hidden></span><span class="badge" hidden></span><span class="cost" hidden></span><span class="pips"></span></button>`).join(''); }
+function buildCmd() { $('cmd').innerHTML = GRID.map(() => `<button class="cbtn" type="button"><img alt=""><span class="cd"></span><span class="cdt"></span><span class="hk"></span><span class="lv" hidden></span><span class="badge" hidden></span><span class="cost" hidden></span></button>`).join(''); }
 buildCmd();
-const slotSkill = (m, i) => { const d = hdef(m); return i < 4 ? d.tree[i] : d.ult; };
-const shopOpen = m => sel === 'merch' ? atMerchant(m) : isBkSel() ? nearBarracks(m, bkKind()) && bksOf(myT(), bkKind()).length > 0 : atFountain(m);
+const slotSkill = (m, i) => { const s = inSlot(m, i); return s ? s.id : null; };
+const SLOT_N = i => i === SLOTS ? 'Ultimate' : i > SLOTS ? 'Special skill' : 'Skill';
+const shopOpen = m => sel === 'merch' ? atMerchant(m) : neutI(sel) >= 0 ? atNeutral(m, neutI(sel)) : isBkSel() ? nearBarracks(m, bkKind()) && bksOf(myT(), bkKind()).length > 0 : atFountain(m);
 function buyInfo(m, g) {
   const [t, id] = g.split(':');
   if (t === 'u') return {img: imgs.unit[id] || IC('camp'), cost: unitCost(m, id), cnt: G.counts[myT()][id], full: G.counts[myT()][id] >= 10};
   if (t === 'a') return {img: IC(id), cost: armCost(m, id), cnt: G.arm[myT()][id], full: G.arm[myT()][id] >= 10};
   if (t === 'i') { const have = m.items.find(x => x && x.id === id); return {img: IC(id), cost: ITEMS[id].cost, cnt: have && ITEMS[id].stack ? have.c : undefined, full: false}; }
+  if (t === 'p') return {img: IC('apbuy'), cost: POINT_COST};
   return {img: IC(id), cost: SK[id].cost, own: m.relic === id};
 }
 function updateCmd() {
@@ -1730,21 +1967,24 @@ function updateCmd() {
   for (let i = 0; i < 12; i++) {
     const b = btns[i], c = list[i] || null; b._c = c;
     const img = b.querySelector('img'), lv = b.querySelector('.lv'), cd = b.querySelector('.cd'), cdt = b.querySelector('.cdt'), bad = b.querySelector('.badge'), hk = b.querySelector('.hk'), cost = b.querySelector('.cost');
-    let src = '', frac = 0, secs = 0, nomana = false, dis = false, pas = false, lvl = '', on = false, price = '', pips = '', can = false;
+    let src = '', frac = 0, secs = 0, nomana = false, dis = false, pas = false, lvl = '', on = false, price = '', can = false, ult = false;
     if (m && c) {
       if (c.slot !== undefined) {
-        const id = slotSkill(m, c.slot), t = tierOf(m, id), s = SK[id];
-        if (t) { src = IC(id); lvl = t; pas = !s.cd; if (s.cd) { const left = Math.max(0, m.cds[id] || 0); frac = left / s.cd; secs = left; nomana = m.mp < s.mp; } }
+        const id = slotSkill(m, c.slot), t = id ? tierOf(m, id) : 0, s = SK[id];
+        if (t) { src = IC(id); lvl = t; pas = !s.cd; if (s.cd) { const left = Math.max(0, m.cds[id] || 0); frac = Math.min(1, left / (s.cd * (m.cdr || 1))); secs = left; nomana = m.mp < s.mp; } }
       } else if (c.learn !== undefined) {
-        const id = slotSkill(m, c.learn), t = tierOf(m, id), max = MAXL(id); src = IC(id);
-        can = !canLearn(m, id); dis = !can; pips = '1'.repeat(t) + '0'.repeat(max - t);
-        if (t < max && m.lvl < reqLvl(id, t + 1)) price = 'Level ' + reqLvl(id, t + 1);
+        const id = slotSkill(m, c.learn);
+        if (id) { const t = tierOf(m, id), max = MAXL(id); src = IC(id); can = !canLearn(m, id); dis = !can && t < max; lvl = t; price = t >= max ? 'Max' : PTS(id) + ' pts'; ult = c.learn >= SLOTS; }
       } else if (c.relic) { if (m.relic) { src = IC(m.relic); pas = true; } }
       else if (c.icon) {
         src = IC(c.icon);
         if (c.act === 'recall') { const left = Math.max(0, m.recallCd - G.t); frac = left / 20; secs = left; dis = m.dead; }
         if (c.act === 'hold') on = !!(m.ord && m.ord.t === 'hold');
         if (c.act === 'move' || c.act === 'amove') on = targ === c.act;
+      } else if (c.buy && c.buy[0] === 's') {
+        const id = c.buy.slice(2), t = tierOf(m, id), max = MAXL(id); src = IC(id); ult = PTS(id) > 2;
+        can = !canLearn(m, id); dis = !can; lvl = t || ''; on = !!t;
+        price = t >= max ? 'Max' : !t && G.t < OPENS(id) ? 'Min ' + OPENS(id) / 60 : PTS(id) + ' pts';
       } else if (c.buy) {
         const b2 = buyInfo(m, c.buy); src = b2.img;
         lvl = b2.cnt !== undefined ? b2.cnt : '';
@@ -1762,8 +2002,7 @@ function updateCmd() {
     b.classList.toggle('off', dis); b.setAttribute('aria-disabled', String(dis));
     b.classList.toggle('on', on);
     const isTree = c && c.act === 'learn', n = m ? m.ap : 0;
-    bad.hidden = !(isTree && n); if (isTree) bad.textContent = n; b.classList.toggle('glow', !!(isTree && n > 0 && !learning)); b.classList.toggle('can', can); b.classList.toggle('ult', !!c && c.learn === 4);
-    if (b._pips !== pips) { b._pips = pips; b.querySelector('.pips').innerHTML = [...pips].map(x => `<i class="${x === '1' ? 'f' : ''}"></i>`).join(''); }
+    bad.hidden = !(isTree && n); if (isTree) bad.textContent = n; b.classList.toggle('glow', !!(isTree && !learning && m && m.skills.some(x => !canLearn(m, x.id)))); b.classList.toggle('can', can); b.classList.toggle('ult', ult);
     cd.style.setProperty('--cd', frac.toFixed(3));
     const st = secs > 0.05 ? (secs < 10 ? secs.toFixed(1) : String(Math.ceil(secs))) : '';
     if (cdt.textContent !== st) cdt.textContent = st;
@@ -1771,9 +2010,10 @@ function updateCmd() {
 }
 function runCmd(c) {
   const m = me(); if (!m || !G || G.over || !c) return;
-  if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot));
+  if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot), c.slot);
   if (c.buy) return buy(c.buy);
-  if (c.learn !== undefined) { send({t: 'learn', s: slotSkill(m, c.learn)}); return; }
+  if (c.learn !== undefined) { const id = slotSkill(m, c.learn); if (id) send({t: 'learn', s: id}); else note(`No ${SLOT_N(c.learn).toLowerCase()} yet. The skill shops by your fountain teach them.`); return; }
+  if (c.relic) return;
   if (c.act === 'learn') return setLearn(!learning);
   if (c.act === 'stop') { send({t: 'stop'}); return; }
   if (c.act === 'hold') { send({t: 'hold'}); return; }
@@ -1781,12 +2021,20 @@ function runCmd(c) {
   if (c.act === 'recall') send({t: 'recall'});
 }
 $('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && (b._c.buy || b._c.learn !== undefined)) runCmd(b._c); });
+// right-click on a skill you know, at your fountain: forget it for half its points
+$('cmd').addEventListener('contextmenu', e => {
+  e.preventDefault(); const b = e.target.closest('.cbtn'), c = b && b._c, m = me(); if (!c || !m || G.over) return;
+  const id = c.learn !== undefined ? slotSkill(m, c.learn) : c.buy && c.buy[0] === 's' ? c.buy.slice(2) : null;
+  if (id && tierOf(m, id)) send({t: 'forget', s: id, pts: refundOf(m, id)});
+});
 function buy(g) { if (me()) send({t: 'buy', v: g}); }
 function bought(g, r) {
   const [k, v] = g.split(':');
   if (r) { note(r); return; }
+  if (k === 's') { learned(v, r); return; }
   R3.sfx('coin');
-  say(k === 'u' ? `+1 ${UT[v].n} in every lane that has a ${BK_DEF[UT[v].b].n}.` : k === 'a' ? `${ARMORY[v].n} upgraded to rank ${G.arm[myT()][v]}.` : k === 'i' ? `Bought ${ITEMS[v].n}.` : SK[v].k === 'tome' ? 'You read the tome. +600 experience.' : `You now carry the ${SK[v].n}.`, 'ok');
+  if (k === 'p') { say('+1 skill point.', 'ok'); refreshTip(); hud(); return; }
+  say(k === 'u' ? `+1 ${UT[v].n} in every lane that has a ${BK_DEF[UT[v].b].n}.` : k === 'a' ? `${ARMORY[v].n} upgraded to rank ${G.arm[myT()][v]}.` : k === 'i' ? `Bought ${ITEMS[v].n}.` : SK[v].k === 'tome' ? 'You read the tome. +250 experience.' : `You now carry the ${SK[v].n}.`, 'ok');
   refreshTip(); hud();
 }
 
@@ -1824,9 +2072,9 @@ function aimPoint(m) {
   const t = nearestEnemy(m, 700);
   return t ? {x: t.x, y: t.y} : {x: m.x + Math.cos(m.fa || 0) * 300, y: m.y + Math.sin(m.fa || 0) * 300};
 }
-function useSkill(id) {
-  const m = me(); if (!m || G.over || G.paused || !id) return;
-  if (!tierOf(m, id)) { note(`You haven't learned ${SK[id].n} yet. Press O to learn skills.`); return; }
+function useSkill(id, slot) {
+  const m = me(); if (!m || G.over || G.paused) return;
+  if (!id) { note(`No ${SLOT_N(slot).toLowerCase()} here yet. The skill shops by your fountain teach them.`); return; }
   if (!SK[id].cd) return;
   const a = aimPoint(m);
   send({t: 'cast', s: id, x: a.x, y: a.y});
@@ -1834,22 +2082,26 @@ function useSkill(id) {
 
 /* ----- tooltips ----- */
 function skillTip(m, id, key) {
-  const s = SK[id], t = m ? tierOf(m, id) : 0, max = MAXL(id), ult = s.k === 'ult';
-  const eff = n => ult ? n : n * 2;
-  let h = `<div class="tt">${esc(s.n)}${key ? ` (<span class="gold">${key}</span>)` : ''}${t ? ` <span class="gold">[Level ${t}]</span>` : ''}</div>`;
-  h += `<div class="meta">${s.cd ? `<span class="mana">${s.mp} mana</span><span>${s.cd}s cooldown</span>` : '<span>Passive</span>'}${ult ? '<span style="color:#e6c2ff">Ultimate</span>' : ''}</div>`;
-  h += `<p>${esc(s.d(eff(Math.max(1, t))))}</p>`;
-  if (m && t < max) {
-    const n = t + 1, rq = reqLvl(id, n);
-    if (t) h += `<p class="nx">Next level: ${esc(s.d(eff(n)))}</p>`;
-    h += m.lvl < rq ? `<p class="req">Level ${n} needs hero level ${rq}.</p>` : m.ap ? `<p class="nx">${learning ? `Click${key ? ` or press ${key}` : ''} to learn level ${n}.` : `Press O to learn level ${n}.`}</p>` : `<p class="req">No skill points. Level up to earn one.</p>`;
+  const s = SK[id], t = tierOf(m, id), max = MAXL(id), kind = SKK(id), pts = PTS(id);
+  let h = `<div class="tt">${esc(s.n)}${key ? ` (<span class="gold">${key}</span>)` : ''}${t && max > 1 ? ` <span class="gold">[Level ${t} of ${max}]</span>` : ''}</div>`;
+  h += `<div class="meta">${s.cd ? `<span class="mana">${s.mp} mana</span><span>${N1(s.cd * (m.cdr || 1))}s cooldown</span>` : '<span>Passive</span>'}${kind !== 'skill' ? `<span style="color:#e6c2ff">${kind === 'ult' ? 'Ultimate' : 'Special'}</span>` : ''}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div>`;
+  h += `<p>${esc(s.d(Math.max(1, t)))}</p>`;
+  if (s.ex) h += tDim(`Can't be combined with ${esc(SK[s.ex].n)}.`);
+  if (t < max) {
+    if (t) h += `<p class="nx">Next level: ${esc(s.d(t + 1))}</p>`;
+    const r = canLearn(m, id);
+    h += r ? `<p class="req">${esc(r)}</p>` : `<p class="nx">${learning || TEACH[sel] ? 'Click' : 'Press O'} to learn${max > 1 ? ` level ${t + 1}` : ' it'} for ${pts} skill points. You have ${m.ap}.</p>`;
   }
+  if (t && (learning || TEACH[sel])) h += tDim(`Right-click at your fountain to forget it for ${refundOf(m, id)} skill points.`);
   return h;
 }
+const emptySlot = (i, key) => `<div class="tt">${SLOT_N(i)}${key ? ` (<span class="gold">${key}</span>)` : ''}</div><p>Empty. ${i === SLOTS ? 'The Elder Stone by your fountain teaches ultimates from minute 12, for 8 skill points a level.' : i > SLOTS ? 'The Elder Stone by your fountain teaches special skills from minute 8, for 5 skill points.' : 'The Hall of Arms, the Spellwright\'s Tower and the Warden\'s Shrine by your fountain teach skills, for 2 skill points a level.'}</p>`;
 function buyTip(g, key) {
   const m = me(); if (!m) return '';
   const [t, id] = g.split(':'), gold = `<span><img src="${IC('gold')}" alt="">`, hk = key ? ` (<span class="gold">${key}</span>)` : '';
-  const away = shopOpen(m) ? '' : `<p class="req">${sel === 'merch' ? 'Walk up to the merchant\'s cart to buy.' : isBkSel() ? `Your hero must stand near a ${BK_DEF[bkKind()].n} or at the fountain to recruit.` : 'Your hero must be at your base to buy.'}</p>`;
+  const away = shopOpen(m) ? '' : `<p class="req">${sel === 'merch' ? 'Walk up to the merchant\'s cart to buy.' : neutI(sel) >= 0 ? 'Walk your hero up to this shop to buy.' : isBkSel() ? `Your hero must stand near a ${BK_DEF[bkKind()].n} or at the fountain to recruit.` : 'Your hero must be at your base to buy.'}</p>`;
+  if (t === 's') return skillTip(m, id, key);
+  if (t === 'p') return `<div class="tt">Skill point${hk}</div><div class="meta">${gold}${POINT_COST}</span></div><p>One more skill point for your hero. You also get 2 with every level and 1 for every enemy hero you kill.</p>${away}`;
   if (t === 'u') { const R = UT[id], lanes = [0, 1, 2].filter(l => G.ents.some(e => e.kind === 'barracks' && e.team === myT() && e.lane === l && e.bk === R.b && !e.dead)).length; return `<div class="tt">Recruit ${R.n}${hk}</div><div class="meta">${gold}${unitCost(m, id)}</span><span>${G.counts[myT()][id]} of 10 per lane</span><span>${lanes} of 3 lanes</span></div><p>${R.d}</p><p class="gold">${SP_TXT[R.sp] || ''}</p><p style="color:var(--dim)">${TIER_TXT[R.tier]}. Health ${R.hp}, damage ${R.dmg}, armour ${R.ar}, range ${R.rng}. Soldiers are level ${creepLvl(G.wave + 1)} now and gain a level every 8 waves.</p>${away}`; }
   if (t === 'a') return `<div class="tt">${ARMORY[id].n}${hk} <span class="gold">[Rank ${G.arm[myT()][id]} of 10]</span></div><div class="meta">${gold}${armCost(m, id)}</span></div><p>${ARMORY[id].d}</p>${away}`;
   if (t === 'i') return `<div class="tt">${ITEMS[id].n}${hk}</div><div class="meta">${gold}${ITEMS[id].cost}</span><span>${ITEMS[id].use ? 'Consumable' : 'Item'}</span></div><p>${ITEMS[id].d}</p>${away}`;
@@ -1857,16 +2109,15 @@ function buyTip(g, key) {
 }
 function cmdTip(b) {
   const c = b._c, m = me(); if (!c || !m) return '';
-  if (c.slot !== undefined) return skillTip(m, slotSkill(m, c.slot), c.key);
-  if (c.learn !== undefined) return skillTip(m, slotSkill(m, c.learn), c.key);
+  if (c.slot !== undefined || c.learn !== undefined) { const i = c.slot ?? c.learn, id = slotSkill(m, i); return id ? skillTip(m, id, c.key) : emptySlot(i, c.key); }
   if (c.buy) return buyTip(c.buy, c.key);
   if (c.relic) return m.relic ? `<div class="tt">${esc(SK[m.relic].n)}</div><p>${esc(SK[m.relic].d())}</p>` : `<div class="tt">Relic slot</div><p>Empty. Relics are sold by the wandering merchant: click its cart (violet on the minimap).</p>`;
   return `<div class="tt">${c.n} (<span class="gold">${c.key}</span>)</div><p>${c.d}</p>`;
 }
 function invTip(i) {
-  const m = me(), it = m && m.items[i]; if (!it) return `<div class="tt">Empty slot (<span class="gold">${i + 1}</span>)</div><p>Buy items by clicking the Curio Shop building in your base.</p>`;
+  const m = me(), it = m && m.items[i]; if (!it) return `<div class="tt">Empty slot (<span class="gold">${i + 1}</span>)</div><p>The Curio Shop and the Lodge in your base sell items. The best ones are sold in the woods between the lanes: teal diamonds on the minimap.</p>`;
   const d = ITEMS[it.id];
-  return `<div class="tt">${d.n}${d.use ? ` (<span class="gold">${i + 1}</span>)` : ''}${d.stack ? ` <span class="gold">[${it.c}]</span>` : ''}</div><p>${d.d}</p><p style="color:var(--dim)">Right-click to sell for ${Math.floor(d.cost * 0.5) * (it.c || 1)} gold at your base.</p>`;
+  return `<div class="tt">${d.n}${d.use ? ` (<span class="gold">${i + 1}</span>)` : ''}${d.stack ? ` <span class="gold">[${it.c}]</span>` : ''}</div><p>${d.d}</p><p style="color:var(--dim)">Right-click to sell for ${Math.floor(d.cost * 0.5) * (it.c || 1)} gold at your base or a shop between the lanes.</p>`;
 }
 /* ----- tooltips for the numbers in the interface: elements marked data-tip="name" ----- */
 const N1 = v => String(Math.round(v * 10) / 10), N2 = v => String(Math.round(v * 100) / 100);
@@ -1889,22 +2140,22 @@ const TIPS = {
   dmg(m) {
     const d = hdef(m), a = dmgOf(m), it = m.idmg || 0;
     return tHead('Damage', `${Math.round(a * 0.9)} - ${Math.round(a * 1.1)}`) + `<p>What one normal attack deals, before the target's armour.</p>`
-      + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.witherT > G.t && ['Withered', '-30%'],
-        ['Attacks every', m.ai0.toFixed(2) + 's'], ['Damage per second', Math.round(a / m.ai0)], ['Against buildings', d.innate === 'tinker' ? '81%' : '60%']])
-      + learnedLines(m, ['keen', 'heavy', 'leech']);
+      + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.titT > G.t && [SK.titan.n, `+${20 + 15 * m.titL}%`], m.elxT > G.t && ['Elixir of Wrath', '+25%'], m.witherT > G.t && ['Withered', '-30%'],
+        ['Attacks every', atkTime(m).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(m))], ['Against buildings', Math.round((d.innate === 'tinker' ? 81 : 60) * (tierOf(m, 'wallbreak') ? 1.6 : 1)) + '%']])
+      + learnedLines(m, ['keen', 'heavy', 'leech', 'hew', 'brand', 'split']);
   },
   arm(m) {
     const a = armorOf(m), it = m.iar || 0, au = m.auraAr || 0, st = lvlOf(m, 'stone') ? 1 + 0.8 * lvlOf(m, 'stone') : 0;
     return tHead('Armour', N1(a)) + `<p>${a >= 0 ? `You take <b>${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}% less damage</b> from attacks and skills.` : 'Below zero: you take 20% more damage.'}</p>`
-      + tRows([['Hero and agility', N1(m.ar0 - it - st)], st && [SK.stone.n, '+' + N1(st)], it && ['Items', '+' + N1(it)], au && ['Ally aura', '+' + N1(au)]]) + (m.innate === 'wall' ? '<p class="nx">Stone Wall takes off another 15% after armour.</p>' : '') + learnedLines(m, ['thorn']);
+      + tRows([['Hero and agility', N1(m.ar0 - it - st)], st && [SK.stone.n, '+' + N1(st)], it && ['Items', '+' + N1(it)], m.titT > G.t && [SK.titan.n, '+' + (3 + 3 * m.titL)], m.elxT > G.t && ['Elixir of Wrath', '+4'], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)], au && ['Ally aura', '+' + N1(au)]]) + (m.innate === 'wall' ? '<p class="nx">Stone Wall takes off another 15% after armour.</p>' : '') + learnedLines(m, ['thorn']);
   },
   inn(m) { const [n, t] = hdef(m).idesc.split(': '); return tHead(esc(n)) + '<div class="meta"><span>Innate</span><span>Always active</span></div>' + `<p>${esc(t[0].toUpperCase() + t.slice(1))}</p>`
     + (m.innate === 'hymn' ? tRows([['At your level', `${6 + m.lvl} health per second`]]) : '') + tDim(`Only ${esc(hdef(m).name)} has this. It needs no skill points.`); },
   str: m => attrTip(m, 'str'), agi: m => attrTip(m, 'agi'), int: m => attrTip(m, 'int'),
-  more(m) { const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(runSpeed(m)) + (windy(m) ? ' (Homeward Wind)' : '')], ['Attacks every', m.ai0.toFixed(2) + 's']])
-    + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
+  more(m) { const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(runSpeed(m)) + (windy(m) ? ' (Homeward Wind)' : '')], ['Attacks every', atkTime(m).toFixed(2) + 's'], m.spAmp && ['Skill damage', `+${Math.round(m.spAmp * 100)}%`], m.cdr < 1 && ['Skills recharge', `${Math.round((1 - m.cdr) * 100)}% faster`]])
+    + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet', 'giant', 'echo', 'wallbreak']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
   xp(m) { const n = xpNeed(m.lvl), mx = m.lvl >= 20; return tHead('Experience', `[Level ${m.lvl}]`) + (mx ? '<p>You have reached the highest level.</p>' : tRows([['Now', `${Math.floor(m.xp)} / ${n}`], ['To the next level', Math.ceil(n - m.xp)]]))
-    + '<p>Earned whenever an enemy dies within 720 of you, shared between the allied heroes there. Each level raises your attributes and gives a skill point.</p>'; },
+    + '<p>Earned whenever an enemy dies within 720 of you, shared between the allied heroes there. Each level raises your attributes and gives 2 skill points.</p>'; },
   who(m) {
     if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
       if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>`; }
@@ -1912,24 +2163,24 @@ const TIPS = {
       if (e.kind === 'tower') return tHead(entName(e)) + `<p>Shoots at enemies in range, and turns on heroes who attack an allied hero near it. Destroying it gives every hero on the other side 150 gold.</p>`;
       if (e.kind === 'barracks') return tHead(entName(e)) + `<p>${BK_DEF[e.bk].d} While it stands, its soldiers march down this lane. Destroying it gives every hero on the other side 100 gold.</p>`;
       return e.kind === 'castle' ? castleTip(e.team) : tHead(entName(e)) + '<p>Summoned by a hero. It fades after a while.</p>'; }
-    if (sel !== 'hero') return tHead($('hname').textContent) + `<p>${sel === 'merch' ? 'Sells relics and tomes, and moves to another spot every 90 seconds.' : isBkSel() ? BK_DEF[bkKind()].d : SHOP_DEF[sel].d}</p>` + tDim('Esc goes back to your hero.');
+    if (sel !== 'hero') return tHead($('hname').textContent) + `<p>${sel === 'merch' ? 'Sells relics and tomes, and moves to another spot every 90 seconds.' : isBkSel() ? BK_DEF[bkKind()].d : shopDef(sel).d}</p>` + tDim('Esc goes back to your hero.');
     const d = hdef(m); return tHead(`${esc(d.name)} ${esc(d.title)}`, `[Level ${m.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p>` + tDim('Highest level: 20.');
   },
   port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + (sel === 'ent' ? tDim('Click here or press F1 to go back to your hero.') : ''),
-  hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap ? ' You have a skill point to spend: press O.' : ''}</p>`,
+  hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap > 1 ? ` You have ${m.ap} skill points to spend.` : ''}</p>`,
   hp(m) { if (sel !== 'hero') return tHead('Health') + '<p>Health of what you have selected.</p>';
-    return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`]])
+    return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)]])
       + `<p>Strength raises both. Your fountain heals you quickly.</p>` + tDim(`If you die now, you return after ${Math.round(6 + m.lvl * 1.5)}s and lose up to ${15 * m.lvl} gold.`); },
   mp(m) { if (sel !== 'hero') return tHead('Mana') + '<p>Mana of what you have selected.</p>';
-    return tHead('Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`) + tRows([['Regeneration', `${N1(m.mreg + (m.imreg || 0))} per second`]]) + '<p>Spent on skills. Intelligence raises both. Your fountain refills it quickly.</p>'; },
-  gold: m => tHead('Gold', Math.floor(m.gold)) + '<p>Buys soldiers, army upgrades, items and relics. Click a building in your base to spend it.</p>' + tRows([['Last hit on a soldier', 'its bounty, 20 and up'], ['Soldier killed by your army', '+1'], ['Enemy tower destroyed', '+150'], ['Enemy barracks destroyed', '+100'], ['Enemy hero killed', '40 + 15 per level']]),
-  ap: m => tHead('Skill points', m.ap) + `<p>${m.ap ? 'Press O to spend them.' : 'You get one each time you level up.'} Each point raises one skill by a level.</p>`,
+    return tHead('Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`) + tRows([['Regeneration', `${N1(m.mreg + (m.imreg || 0))} per second`], m.auraMp && ['Ally aura', `+${N1(m.auraMp)} per second`]]) + '<p>Spent on skills. Intelligence raises both. Your fountain refills it quickly.</p>'; },
+  gold: m => tHead('Gold', Math.floor(m.gold)) + '<p>Buys soldiers, army upgrades, items and relics. Click a building in your base to spend it. The best items are sold between the lanes.</p>' + tRows([['Last hit on a soldier', 'its bounty, 20 and up'], ['Soldier killed by your army', '+1'], ['Enemy tower destroyed', '+150'], ['Enemy barracks destroyed', '+100'], ['Enemy hero killed', '40 + 15 per level']]),
+  ap: m => tHead('Skill points', m.ap) + '<p>Learn new skills at the skill shops by your fountain. Press O anywhere to raise the ones you know.</p>' + tRows([['Each hero level', '+2'], ['Each enemy hero you kill', '+1'], ['At a skill shop', `${POINT_COST} gold each`], ['A skill level costs', 2], ['A special skill, from minute 8', 5], ['An ultimate level, from minute 12', 8]]),
   kda: m => tHead('Kills / deaths / assists') + tRows([['Enemy heroes killed', m.kills], ['Deaths', m.deaths], ['Assists', m.assists || 0], ['Soldiers killed', m.ck]]) + '<p>You get an assist when you hurt a hero in the 10 seconds before it dies. Hold Tab for the scoreboard.</p>',
   tod: () => tHead('Time of day', $('todt').textContent) + `<p>${isNight(G.t) ? 'Night: everyone sees less far until 6:00.' : 'Day: night falls at 18:00, and everyone sees less far then.'}</p>` + tRows([['Hero sight by day', SIGHT.hero[0]], ['Hero sight by night', SIGHT.hero[1]]]),
   clock: () => tHead('Game time', mmss(G.t)) + '<p>How long this battle has lasted.</p>',
   wave: () => tHead('Wave', G.wave) + tRows([['Next wave in', mmss(Math.ceil(G.waveT))]]) + `<p>Every ${WAVE_EVERY} seconds both sides send their soldiers down all three lanes. Recruit more at your barracks and they join every wave.</p>`,
   castle0: () => castleTip(0), castle1: () => castleTip(1),
-  map: () => tHead('Minimap') + '<p>Click to send your hero there.</p>' + tRows([['White dot', 'your hero'], ['Yellow', 'Sunward Crown'], ['Red', 'Thornmarch'], ['Violet dot', 'wandering merchant'], ['White outline', 'what you see now']]),
+  map: () => tHead('Minimap') + '<p>Click to send your hero there.</p>' + tRows([['White dot', 'your hero'], ['Yellow', 'Sunward Crown'], ['Red', 'Thornmarch'], ['Violet dot', 'wandering merchant'], ['Teal diamonds', 'shops with the best items'], ['White outline', 'what you see now']]),
   quests: () => tHead('Quests', 'F9') + '<p>What to do to win, and the controls.</p>', menu: () => tHead('Menu', 'F10') + `<p>${NET ? 'Pause, sound and leaving the game.' : 'Pauses the battle. P does the same.'}</p>`,
   allies: () => tHead('Allies', 'F11') + '<p>The heroes fighting on your side.</p>', log: () => tHead('Message log', 'F12') + '<p>Everything that was announced so far.</p>',
 };
@@ -1956,7 +2207,7 @@ const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipO
 /* ----- learning skills ----- */
 function learned(id, r) {
   const m = me(); if (!m) return;
-  if (r) note(r); else { R3.sfx('level'); if (!m.ap) setLearn(false); }   // out of points: back to the orders
+  if (r) note(r); else { R3.sfx('level'); if (m.ap < 2) setLearn(false); }   // out of points: back to the orders
   updateCmd(); refreshTip();
 }
 const PANELS = ['quests', 'allies', 'logp'];
@@ -1976,7 +2227,7 @@ function renderPanels(force) {
     const html = `<h3>Main quest</h3><ul>${it(G.over && G.winT === T, `Destroy the ${FN} castle in the ${T ? 'west' : 'east'}.`)}${it(false, 'Keep your own castle standing.')}</ul>
       <h3>Optional</h3><ul>${it(down('tower') === 16, `Bring down the ${FN} towers (${down('tower')} of 16).`)}${it(down('barracks') === 12, `Destroy the ${FN} barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
       ${it(me().lvl >= 10, `Reach hero level 10 (now ${me().lvl}).`)}${T ? '' : it(G.counts[0].drake > 0, 'Recruit a Dawn Drake at a Kestrel Roost. It marches every 4th wave.')}</ul>
-      <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li></ul>`;
+      <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li><li>Any hero can learn any five skills, one special skill from minute 8 and one ultimate from minute 12. The skill shops stand by your fountain.</li><li>The best items are sold in the woods between the lanes: teal diamonds on the minimap.</li></ul>`;
     if (force || html !== panelSig) { $('questBody').innerHTML = html; panelSig = html; }
   }
   if (!$('allies').hidden) {
@@ -2011,9 +2262,9 @@ function hud() {
   } else if (sel !== 'hero') {
     const merch = sel === 'merch', open = shopOpen(m);
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
-    $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : SHOP_DEF[sel].n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : FACTIONS[myT()].name;
+    $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : shopDef(sel).n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : neutI(sel) >= 0 ? 'serves both sides' : FACTIONS[myT()].name;
     const sub = $('hsub'); sub.className = open ? '' : 'dead';
-    sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.');
+    sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : TEACH[sel] ? `${SHOP_DEF[sel].d} You have ${m.ap} skill points.${open ? ' Click a skill to learn it.' : ' Your hero must be at your base to learn new ones.'}` : neutI(sel) >= 0 ? shopDef(sel).d + (open ? ' Click an icon to buy.' : ' Walk your hero up to it to buy.') : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.');
   } else {
     $('hname').textContent = d.name; $('htitle').textContent = d.title;
     const sub = $('hsub');
@@ -2031,10 +2282,10 @@ function hud() {
     const [inn] = d.idesc.split(': ');
     $('sInn').textContent = inn;
     if ($('iInn')._k !== d.innate) { $('iInn')._k = d.innate; $('iInn').src = IC(INNATE_ICON[d.innate]); }
-    $('sMore').textContent = `${ATTR[d.pri]} hero · ${d.ranged ? 'ranged' : 'melee'} · range ${m.rng} · speed ${Math.round(runSpeed(m))} · attacks every ${m.ai0.toFixed(2)}s${m.relic ? ' · ' + SK[m.relic].n : ''}`;
+    $('sMore').textContent = `${ATTR[d.pri]} hero · ${d.ranged ? 'ranged' : 'melee'} · range ${m.rng} · speed ${Math.round(runSpeed(m))} · attacks every ${atkTime(m).toFixed(2)}s${m.relic ? ' · ' + SK[m.relic].n : ''}`;
   }
   const hb = $('heroBtn'); hb.classList.toggle('dead', !!m.dead);
-  $('heroBtnL').textContent = m.lvl; $('heroBtnP').hidden = !m.ap;
+  $('heroBtnL').textContent = m.lvl; $('heroBtnP').hidden = m.ap < 2;
   $('heroBtnHp').style.width = (100 * m.hp / m.mhp) + '%'; $('heroBtnHp').style.background = hpCol(m.hp / m.mhp); $('heroBtnMp').style.width = (100 * m.mp / m.mmp) + '%';
   const hr = hourOf(G.t); $('todt').textContent = `${Math.floor(hr)}:${String(Math.floor((hr % 1) * 60)).padStart(2, '0')}`;
   $('todI').classList.toggle('night', isNight(G.t));
@@ -2070,7 +2321,7 @@ $('kdBtn').addEventListener('click', () => showScore($('score').hidden));
 $('score').addEventListener('click', () => showScore(false));
 function renderScore() {
   const T = myT(), m = me(); if (!m) return;
-  const ult = h => { const id = hdef(h).ult; return tierOf(h, id) ? ((h.cds[id] || 0) > 0 ? 'cd' : 'rdy') : ''; };
+  const ult = h => { const u = inSlot(h, SLOTS), id = u && u.id; return id ? ((h.cds[id] || 0) > 0 ? 'cd' : 'rdy') : ''; };
   // both sides use the same cells; the right side lists them mirrored, so the two teams face each other
   const row = (h, own) => {
     const d = hdef(h), c = [
@@ -2258,8 +2509,9 @@ cmdHook = (c, r) => {
     case 'buy': bought(c.v, r); break;
     case 'use': if (r === 'cooldown') note('Item is not ready yet.'); else if (r === 'full') note('Already full.'); else if (!r) R3.sfx('cast'); refreshTip(); break;
     case 'sell': if (r) note(r); else { say(`Sold ${c.nm || 'item'}.`, 'ok'); R3.sfx('coin'); } refreshTip(); hud(); break;
-    case 'cast': if (r === 'mana') note('Not enough mana.'); else if (r === 'cooldown') note('Spell is not ready yet.'); else if (r === 'notarget') note('No target in range.'); break;
+    case 'cast': if (r === 'mana') note('Not enough mana.'); else if (r === 'cooldown') note('Spell is not ready yet.'); else if (r === 'notarget') note('No target in range.'); else if (r === 'silenced') note('You are hushed and cannot cast.'); else if (r === 'rooted') note('Roots hold you in place.'); break;
     case 'learn': learned(c.s, r); break;
+    case 'forget': if (r) note(r); else { say(`You forgot ${SK[c.s].n}. +${c.pts} skill points.`, 'ok'); R3.sfx('coin'); } cardCache = null; refreshTip(); hud(); break;
     case 'recall': if (r) note(r); else say('Recalling home in 3 seconds. Moving cancels it.'); break;
   }
 };
@@ -2341,7 +2593,7 @@ async function start(d) {
   imgs = R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team]));
   renderPick();
   // only restore saves made with the items version (heroes carry an items field)
-  if (d && d.G && d.G.map === MW && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
+  if (d && d.G && d.G.map === MW && d.G.sk === 2 && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
     G = d.G; G.gid = G.gid || Date.now() + ':' + Math.random(); if (G.rs === undefined) G.rs = 1; idx = new Map(); for (const e of G.ents) idx.set(e.id, e); rebuildBlk();
     $('pick').hidden = true; setPause(1); $('heroBtnImg').src = imgs.hero[me().hid] || ''; $('heroBtn').hidden = false;
   }

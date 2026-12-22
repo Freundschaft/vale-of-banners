@@ -692,6 +692,7 @@ function unitRig(id, iconSize) {
   if (id === 'guardian') { const R = artUnit(id) || GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
   if (id === 'wisp') return artUnit(id) || WISP();
   if (id === 'turret') return artUnit(id) || TURRET();
+  if (id === 'clay') { const R = unitRig('golem', iconSize); R.root.scale.multiplyScalar(0.72); return R; }
   const R = artUnit(id) || (LOOK[id] || MODELS[id] || MODELS.pike)();
   if (!iconSize) R.root.scale.multiplyScalar((USCALE[id] || 1) * VSCALE);
   return R;
@@ -877,7 +878,7 @@ const SHOP_PAL = [
   {wall: '#6b4a33', stone: '#5a4636', stoneD: '#4a3426', roof: THO.hide, roofD: THO.redD, trim: THO.bone, wood: THO.bark, woodD: THO.barkD, cloth: '#a8324a', glow: '#ff9a6a', orb: THO.hex},
 ];
 function shopModel(kind, team) {
-  const c = SHOP_PAL[team], g = new T.Group(), key = 'shop' + kind + team, art = artBld(key, team);
+  const c = SHOP_PAL[team || 0], g = new T.Group(), key = team === undefined ? 'neut' + kind : 'shop' + kind + team, art = artBld(key, team || 0);
   if (art) return art;
   let items;
   if (kind === 'camp') {
@@ -917,7 +918,7 @@ function shopModel(kind, team) {
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
 let ringSel, ringPick, towerRings = [], recallRings = [], auraDiscs = [], auraTex = null;
 // aura colours: Rally Horn (damage), Bark Skin (armour), Hymn (healing), Strider war drums (soldiers' damage)
-const AURA_COL = {horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a, wind: 0x8fe0ff};
+const AURA_COL = {glow: 0xffc85a, clear: 0x6ab8ff, bulw: 0xc8d8e8, march: 0x6fe0a8, titan: 0xff8a3a, fury: 0xff4a2a, ward: 0xffc04a, veil: 0x9a8ad8, horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a, wind: 0x8fe0ff};
 function makeAuraTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), m = 128;
   g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(m, m, 118, 0, 7); g.stroke();
@@ -1097,6 +1098,8 @@ function placeStatics() {
     f.position.set(x, top, y); put(f);
     for (const k in C.SHOPS[t]) { const p = C.SHOPS[t][k], m = shopModel(k, t); m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2; put(m); shopPosT[t][k] = p; }
   }
+  // neutral shops belong to nobody, so both sides can pick them
+  C.NEUT.forEach((p, i) => { const m = shopModel(p.k); m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2; put(m); shopPosT[0]['n' + i] = shopPosT[1]['n' + i] = p; });
   merchRig = merchant(); put(merchRig.root);
 }
 /* water: a painted ripple texture (red: brush strokes, green: a web of light) drifts in two layers over a colour that
@@ -1388,7 +1391,7 @@ function viewQuad() {
 
 /* ======================= fog of war / daylight api ======================= */
 function visAt(x, y) { if (!fogVis) return true; const cx = Math.floor(x / fogCell), cy = Math.floor(y / fogCell); if (cx < 0 || cy < 0 || cx >= fogW || cy >= fogH) return false; return !!fogVis[cy * fogW + cx]; }
-const isHidden = e => !!fogVis && e.team !== myTeam && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && !visAt(e.x, e.y);
+const isHidden = e => e.team !== myTeam && lastG && e.veilT > lastG.t || !!fogVis && e.team !== myTeam && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && !visAt(e.x, e.y);
 function setFog(grid, w, h, cell) {
   if (!grid) { fogVis = null; if (fogTex) { fogTex.image.data.fill(255); fogTex.needsUpdate = true; } return; }
   if (w !== fogW || h !== fogH || !fogCur) {
@@ -1573,6 +1576,7 @@ function frameGame(G, me, dt) {
     const dx = e.x - v.lx, dy = e.y - v.ly, d = Math.hypot(dx, dy); v.lx = e.x; v.ly = e.y;
     const spd = dt > 0 ? d / dt : 0;
     v.mv += ((spd > 12 && d < 60 ? 1 : 0) - v.mv) * Math.min(1, dt * 10);
+    if (e.kind === 'hero') { v.sc0 = v.sc0 || R.root.scale.x; v.big = (v.big || 1) + ((e.titT > G.t ? 1.4 : 1) - (v.big || 1)) * Math.min(1, dt * 4); R.root.scale.setScalar(v.sc0 * v.big); }   // Titan's Hour
     const sc = R.root.scale.x || 1;
     v.walk += d * 0.13 / sc; v.roll += d;
     let ty = v.yaw;
@@ -1714,7 +1718,7 @@ function drawProjectiles(G) {
     const h0 = p.kind === 'tower' ? 70 : p.kind === 'castle' ? 95 : p.fly || p.role === 'flyer' ? 55 : 20;
     let y = H(p.x, p.y) + h0 + (tTop - h0) * f;
     const yaw = -Math.atan2(t.y - p.y, t.x - p.x);
-    if (p.siege) {
+    if (p.siege || p.spell) {
       y += Math.sin(PI * f) * Math.min(160, tot * 0.35);
       put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 4 : 3.4, p.team ? '#6b4a33' : '#2e2e33');
       if (Math.random() < 0.4) emit(p.x, y, p.y, 1, {col: '#9a948a', up: 2, spread: 2, life: 0.6, size: 9, grow: 1});
@@ -1856,7 +1860,7 @@ function iconImages(heroes, units, kinds) {
     .concat(units.map(k => ['u:' + k, () => unitRig(k, 1), -0.5, ['pike', 'lancer', 'ward'].includes(k) ? 0.8 : 1]))
     .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), team && ART[k] ? PI - 0.7 : -0.7, 0.92]))
     .concat([0, 1].flatMap(team => [['b:tower' + team, () => buildingRig({kind: 'tower', team}), team && ART.tower1 ? PI - 0.7 : -0.7, 0.85], ['b:castle' + team, () => buildingRig({kind: 'castle', team}), team && ART.castle1 ? PI - 0.7 : -0.7, 0.85]]))
-    .concat(['wisp', 'turret', 'guardian', 'warden'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
+    .concat(['wisp', 'turret', 'guardian', 'warden', 'clay'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
   const all = snapshots(list, 160), out = {hero: {}, unit: {}, bld: {}};
   for (const k in all) { const [t, id] = k.split(':'); out[t === 'h' ? 'hero' : t === 'u' ? 'unit' : 'bld'][id] = all[k]; }
   return out;

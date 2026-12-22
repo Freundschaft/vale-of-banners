@@ -43,6 +43,10 @@ No build step: open `index.html` through any static web server.
 
 After changing files, raise the `?v=` numbers and `VALE_V` in `index.html` so browsers fetch the new versions.
 
+## Skills and shops
+
+Any hero can learn any skill. Skill points come from levels (2 each) and enemy hero kills (1 each), or cost 500 gold. The four skill shops by the fountain teach up to five normal skills, one special skill (from minute 8) and one ultimate (from minute 12). The neutral shops between the lanes sell items to both teams.
+
 ## Keys worth knowing
 
-Hold **Tab** for the scoreboard. **O** opens skill learning in the command card.
+Hold **Tab** for the scoreboard. **O** raises the skills you know. Right-click a skill at your fountain to forget it.

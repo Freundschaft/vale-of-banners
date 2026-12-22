@@ -22,6 +22,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
 <script src="paint.js"></script>
 <script src="models.js"></script>
+<script src="ui.js"></script>
 <script>
 'use strict';
 const T = THREE, M = window.ValeModels, A = window.ValeArt;
@@ -66,6 +67,7 @@ window.saveAll = async () => {
   const out = [];
   for (const [path, fn] of Object.entries(BUILD)) { const b = await glb(fn()); await post(path, b); out.push(path + ' ' + b.size); }
   for (const k of GROUND) { const c = A.groundTex(k, 512, 7); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88)); await post('tex/' + k + '.jpg', b); out.push(k + ' ' + b.size); }
+  for (const [k, fn] of Object.entries(window.ValeUI)) { const b = await new Promise(ok => fn().toBlob(ok, k.endsWith('png') ? 'image/png' : 'image/jpeg', 0.88)); await post('ui/' + k, b); out.push(k + ' ' + b.size); }
   document.getElementById('msg').textContent = 'saved ' + out.length + ' files';
   return out;
 };

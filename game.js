@@ -670,7 +670,7 @@ function addXp(h, x) {
   while (h.lvl < 20 && h.xp >= xpNeed(h.lvl)) {
     h.xp -= xpNeed(h.lvl); h.lvl++; h.ap += 1; refreshHero(h); heal(h, h.mhp * 0.15);
     fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#f2c14e', life: 0.9});
-    say(`Level ${h.lvl}! +1 skill point. Press O to open your skill tree.`, 'ok', {to: h.id});
+    say(`Level ${h.lvl}! +1 skill point. Press O to learn a skill.`, 'ok', {to: h.id});
     if (h.ai) aiLearn(h);
   }
 }
@@ -1597,7 +1597,7 @@ function setSel(k, ent) {
   $('portImg').hidden = !shop; $('port').style.visibility = shop ? 'hidden' : '';   // the hero's portrait would show through the picture
   if (sel === 'ent') $('portImg').src = entImg(ent);
   else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : SHOP_DEF[sel].icon);
-  if (shop && sel !== 'ent') $('tree').hidden = true;
+  learning = false;
   cardCache = null; hud();
 }
 // any unit or building can be selected to look at it; your hero stays the one you command
@@ -1632,14 +1632,23 @@ const HERO_CARD = [
   {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
   {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Moving or taking damage cancels it. 20 second cooldown.'},
   {relic: 1}, {slot: 4, key: 'T'},
-  {act: 'tree', key: 'O', icon: 'skills', n: 'Hero Skills', d: 'Open your skill tree and spend skill points. Works anywhere, even in the middle of a fight.'},
+  {act: 'learn', key: 'O', icon: 'skills', n: 'Hero Skills', d: 'Spend skill points: this card turns into a list of your skills, each in the place where you cast it. Works anywhere, even in the middle of a fight.'},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
 ];
+// the learn page: the same slots and keys as the skills themselves, so nothing has to be learned twice
+const LEARN_CARD = [null, null, null, null, null, null, {learn: 4, key: 'T'}, {act: 'learn', key: 'O', icon: 'cancel', n: 'Back', d: 'Return to your orders. Esc does the same.'},
+  {learn: 0, key: 'Q'}, {learn: 1, key: 'W'}, {learn: 2, key: 'E'}, {learn: 3, key: 'R'}];
+let learning = false;
+function setLearn(on) {
+  if (on && sel !== 'hero' && sel !== 'ent') setSel('hero');
+  if (learning === !!on) return;
+  learning = !!on; cardCache = null; tipFor = null; showTip(''); updateCmd();
+}
 let cardCache = null;
 function card() {
   if (cardCache && cardCache.sel === sel) return cardCache.list;
   let list;
-  if (sel === 'hero' || sel === 'ent') list = HERO_CARD;
+  if (sel === 'hero' || sel === 'ent') list = learning ? LEARN_CARD : HERO_CARD;
   else {
     const goods = isBkSel() ? UOF[myT()].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
     list = goods.map((g, i) => ({buy: g, key: GRID[i]}));
@@ -1647,7 +1656,7 @@ function card() {
   cardCache = {sel, list};
   return list;
 }
-function buildCmd() { $('cmd').innerHTML = GRID.map(() => `<button class="cbtn" type="button"><img alt=""><span class="cd"></span><span class="cdt"></span><span class="hk"></span><span class="lv" hidden></span><span class="badge" hidden></span><span class="cost" hidden></span></button>`).join(''); }
+function buildCmd() { $('cmd').innerHTML = GRID.map(() => `<button class="cbtn" type="button"><img alt=""><span class="cd"></span><span class="cdt"></span><span class="hk"></span><span class="lv" hidden></span><span class="badge" hidden></span><span class="cost" hidden></span><span class="pips"></span></button>`).join(''); }
 buildCmd();
 const slotSkill = (m, i) => { const d = hdef(m); return i < 4 ? d.tree[i] : d.ult; };
 const shopOpen = m => sel === 'merch' ? atMerchant(m) : isBkSel() ? nearBarracks(m, bkKind()) && bksOf(myT(), bkKind()).length > 0 : atFountain(m);
@@ -1663,16 +1672,19 @@ function updateCmd() {
   for (let i = 0; i < 12; i++) {
     const b = btns[i], c = list[i] || null; b._c = c;
     const img = b.querySelector('img'), lv = b.querySelector('.lv'), cd = b.querySelector('.cd'), cdt = b.querySelector('.cdt'), bad = b.querySelector('.badge'), hk = b.querySelector('.hk'), cost = b.querySelector('.cost');
-    let src = '', frac = 0, secs = 0, nomana = false, dis = false, pas = false, lvl = '', on = false, price = '';
+    let src = '', frac = 0, secs = 0, nomana = false, dis = false, pas = false, lvl = '', on = false, price = '', pips = '', can = false;
     if (m && c) {
       if (c.slot !== undefined) {
         const id = slotSkill(m, c.slot), t = tierOf(m, id), s = SK[id];
         if (t) { src = IC(id); lvl = t; pas = !s.cd; if (s.cd) { const left = Math.max(0, m.cds[id] || 0); frac = left / s.cd; secs = left; nomana = m.mp < s.mp; } }
+      } else if (c.learn !== undefined) {
+        const id = slotSkill(m, c.learn), t = tierOf(m, id), max = MAXL(id); src = IC(id);
+        can = !canLearn(m, id); dis = !can; pips = '1'.repeat(t) + '0'.repeat(max - t);
+        if (t < max && m.lvl < reqLvl(id, t + 1)) price = 'Level ' + reqLvl(id, t + 1);
       } else if (c.relic) { if (m.relic) { src = IC(m.relic); pas = true; } }
       else if (c.icon) {
         src = IC(c.icon);
         if (c.act === 'recall') { const left = Math.max(0, m.recallCd - G.t); frac = left / 20; secs = left; dis = m.dead; }
-        if (c.act === 'tree') on = !$('tree').hidden;
         if (c.act === 'hold') on = !!(m.ord && m.ord.t === 'hold');
         if (c.act === 'move' || c.act === 'amove') on = targ === c.act;
       } else if (c.buy) {
@@ -1691,8 +1703,9 @@ function updateCmd() {
     b.classList.toggle('nomana', nomana);
     b.classList.toggle('off', dis); b.setAttribute('aria-disabled', String(dis));
     b.classList.toggle('on', on);
-    const isTree = c && c.act === 'tree', n = m ? m.ap : 0;
-    bad.hidden = !(isTree && n); if (isTree) bad.textContent = n; b.classList.toggle('glow', !!(isTree && n > 0 && $('tree').hidden));
+    const isTree = c && c.act === 'learn', n = m ? m.ap : 0;
+    bad.hidden = !(isTree && n); if (isTree) bad.textContent = n; b.classList.toggle('glow', !!(isTree && n > 0 && !learning)); b.classList.toggle('can', can); b.classList.toggle('ult', !!c && c.learn === 4);
+    if (b._pips !== pips) { b._pips = pips; b.querySelector('.pips').innerHTML = [...pips].map(x => `<i class="${x === '1' ? 'f' : ''}"></i>`).join(''); }
     cd.style.setProperty('--cd', frac.toFixed(3));
     const st = secs > 0.05 ? (secs < 10 ? secs.toFixed(1) : String(Math.ceil(secs))) : '';
     if (cdt.textContent !== st) cdt.textContent = st;
@@ -1702,13 +1715,14 @@ function runCmd(c) {
   const m = me(); if (!m || !G || G.over || !c) return;
   if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot));
   if (c.buy) return buy(c.buy);
-  if (c.act === 'tree') return toggleTree();
+  if (c.learn !== undefined) { send({t: 'learn', s: slotSkill(m, c.learn)}); return; }
+  if (c.act === 'learn') return setLearn(!learning);
   if (c.act === 'stop') { send({t: 'stop'}); return; }
   if (c.act === 'hold') { send({t: 'hold'}); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(targ === c.act ? null : c.act);
   if (c.act === 'recall') send({t: 'recall'});
 }
-$('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && b._c.buy) buy(b._c.buy); });
+$('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && (b._c.buy || b._c.learn !== undefined)) runCmd(b._c); });
 function buy(g) { if (me()) send({t: 'buy', v: g}); }
 function bought(g, r) {
   const [k, v] = g.split(':');
@@ -1754,7 +1768,7 @@ function aimPoint(m) {
 }
 function useSkill(id) {
   const m = me(); if (!m || G.over || G.paused || !id) return;
-  if (!tierOf(m, id)) { note(`You haven't learned ${SK[id].n} yet. Press O to open your skill tree.`); return; }
+  if (!tierOf(m, id)) { note(`You haven't learned ${SK[id].n} yet. Press O to learn skills.`); return; }
   if (!SK[id].cd) return;
   const a = aimPoint(m);
   send({t: 'cast', s: id, x: a.x, y: a.y});
@@ -1770,7 +1784,7 @@ function skillTip(m, id, key) {
   if (m && t < max) {
     const n = t + 1, rq = reqLvl(id, n);
     if (t) h += `<p class="nx">Next level: ${esc(s.d(eff(n)))}</p>`;
-    h += m.lvl < rq ? `<p class="req">Level ${n} needs hero level ${rq}.</p>` : m.ap ? `<p class="nx">Learn level ${n} in the skill tree (O).</p>` : `<p class="req">No skill points. Level up to earn one.</p>`;
+    h += m.lvl < rq ? `<p class="req">Level ${n} needs hero level ${rq}.</p>` : m.ap ? `<p class="nx">${learning ? `Click${key ? ` or press ${key}` : ''} to learn level ${n}.` : `Press O to learn level ${n}.`}</p>` : `<p class="req">No skill points. Level up to earn one.</p>`;
   }
   return h;
 }
@@ -1786,6 +1800,7 @@ function buyTip(g, key) {
 function cmdTip(b) {
   const c = b._c, m = me(); if (!c || !m) return '';
   if (c.slot !== undefined) return skillTip(m, slotSkill(m, c.slot), c.key);
+  if (c.learn !== undefined) return skillTip(m, slotSkill(m, c.learn), c.key);
   if (c.buy) return buyTip(c.buy, c.key);
   if (c.relic) return m.relic ? `<div class="tt">${esc(SK[m.relic].n)}</div><p>${esc(SK[m.relic].d())}</p>` : `<div class="tt">Relic slot</div><p>Empty. Relics are sold by the wandering merchant: click its cart (violet on the minimap).</p>`;
   return `<div class="tt">${c.n} (<span class="gold">${c.key}</span>)</div><p>${c.d}</p>`;
@@ -1799,46 +1814,21 @@ function showTip(html) { const t = $('tip'); if (!html) { t.hidden = true; retur
 function tipOf(el) {
   if (el.classList.contains('cbtn')) return cmdTip(el);
   if (el.dataset.inv) return invTip(+el.dataset.inv);
-  if (el.dataset.skill) return skillTip(me(), el.dataset.skill, el.dataset.key);
   return '';
 }
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
-  const el = e.target.closest && e.target.closest('.cbtn,[data-inv],[data-skill]');
+  const el = e.target.closest && e.target.closest('.cbtn,[data-inv]');
   tipFor = el || null; showTip(el && me() ? tipOf(el) : '');
 });
 const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipOf(tipFor)); else if (tipFor) { tipFor = null; showTip(''); } };
 
-/* ----- skill tree ----- */
-function toggleTree(force) { const open = force ?? $('tree').hidden; $('tree').hidden = !open; if (open) { $('treeMsg').textContent = ''; renderTree(); } }
-const treeSig = m => JSON.stringify([m.skills, m.ap, m.lvl]);
-function renderTree() {
-  const m = me(); if (!m) return;
-  const d = hdef(m), ids = [...d.tree, d.ult], keys = ['Q', 'W', 'E', 'R', 'T'];
-  $('treeT').textContent = `${d.name}'s Skills`;
-  $('treeSub').innerHTML = `Level ${m.lvl} · <b class="gold">${m.ap}</b> skill point${m.ap === 1 ? '' : 's'}`;
-  $('treeBody').innerHTML = ids.map((id, i) => {
-    const t = tierOf(m, id), max = MAXL(id), can = !canLearn(m, id), ult = SK[id].k === 'ult', rq = t < max ? reqLvl(id, t + 1) : 0;
-    return `<div class="tcol${ult ? ' ult' : ''}"><span class="key">${keys[i]}${ult ? ' · Ultimate' : ''}</span>
-      <button class="tbtn${can ? ' can' : ''}${!t && m.lvl < rq ? ' locked' : ''}" type="button" data-skill="${id}" data-key="${keys[i]}" aria-label="Learn ${esc(SK[id].n)}"><img alt="" src="${IC(id)}">${can ? '<span class="plus">+</span>' : ''}</button>
-      <span class="pips">${Array.from({length: max}, (_, k) => `<i class="${k < t ? 'f' : ''}"></i>`).join('')}</span>
-      <span class="nm">${esc(SK[id].n)}</span><span class="rq">${t >= max ? 'Mastered' : m.lvl < rq ? `Needs level ${rq}` : SK[id].cd ? 'Active' : 'Passive'}</span></div>`;
-  }).join('');
-  G.treeSig = treeSig(m);
-}
-$('treeBody').addEventListener('click', e => {
-  const b = e.target.closest('[data-skill]'); const m = me(); if (!b || !m) return;
-  send({t: 'learn', s: b.dataset.skill});
-});
+/* ----- learning skills ----- */
 function learned(id, r) {
   const m = me(); if (!m) return;
-  const msg = $('treeMsg'); msg.className = 'msg' + (r ? '' : ' ok');
-  msg.textContent = r || `${SK[id].n} is now level ${tierOf(m, id)}.`;
-  if (!r) R3.sfx('level');
-  renderTree();
-  const nb = $('treeBody').querySelector(`[data-skill="${id}"]`); if (nb && tipFor && tipFor.dataset && tipFor.dataset.skill === id) tipFor = nb; refreshTip();
+  if (r) note(r); else { R3.sfx('level'); if (!m.ap) setLearn(false); }   // out of points: back to the orders
+  updateCmd(); refreshTip();
 }
-$('treeClose').addEventListener('click', () => toggleTree(false));
-const PANELS = ['tree', 'quests', 'allies', 'logp'];
+const PANELS = ['quests', 'allies', 'logp'];
 const anyPanel = () => PANELS.some(id => !$(id).hidden);
 function closePanels() { for (const id of PANELS) $(id).hidden = true; tipFor = null; showTip(''); }
 function togglePanel(id) { const open = $(id).hidden; closePanels(); if (open) { $(id).hidden = false; renderPanels(true); } }
@@ -1890,7 +1880,7 @@ function hud() {
   } else if (sel !== 'hero') {
     const merch = sel === 'merch', open = shopOpen(m);
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
-    $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : SHOP_DEF[sel].n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : 'Sunward Crown';
+    $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : SHOP_DEF[sel].n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : FACTIONS[myT()].name;
     const sub = $('hsub'); sub.className = open ? '' : 'dead';
     sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.');
   } else {
@@ -1918,11 +1908,12 @@ function hud() {
   const hr = hourOf(G.t); $('todt').textContent = `${Math.floor(hr)}:${String(Math.floor((hr % 1) * 60)).padStart(2, '0')}`;
   $('todI').classList.toggle('night', isNight(G.t)); $('todW').title = isNight(G.t) ? 'Night: sight is shorter until 6:00' : 'Day: night falls at 18:00';
   renderPanels();
-  $('hpt').textContent = `${Math.ceil(m.hp)} / ${Math.round(m.mhp)}`; $('hpt').style.color = hpCol(m.hp / m.mhp);
-  $('mpt').textContent = `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`;
-  const heroes = t => G.ents.filter(e => e.kind === 'hero' && e.team === t).map(h => `<tr class="t${t}${h.id === G.me ? ' me' : ''}"><td>${esc(h.name)}</td><td>${h.lvl}</td><td>${h.ck}</td><td>${h.kills}</td><td>${h.deaths}</td><td>${h.assists || 0}</td></tr>`).join('');
-  $('score').innerHTML = `<table><tr class="sh"><td>Hero</td><td>Lv</td><td>Kills</td><td>Heroes</td><td>Deaths</td><td>Assists</td></tr>${heroes(0)}<tr class="t0 army"><td>Sunward army</td><td></td><td>${G.ak[0]}</td><td></td><td></td><td></td></tr><tr><td colspan="6" style="height:5px"></td></tr>${heroes(1)}<tr class="t1 army"><td>Thornmarch army</td><td></td><td>${G.ak[1]}</td><td></td><td></td><td></td></tr></table>`;
-  if (!$('tree').hidden && G.treeSig !== treeSig(m)) renderTree();
+{ // health and mana of whatever is selected; shops have neither
+    const v = sel === 'hero' ? m : sel === 'ent' ? get(selEnt) : selBk ? get(selBk.id) : null;
+    $('hpt').textContent = v ? `${Math.max(0, Math.ceil(v.hp))} / ${Math.round(v.mhp)}` : ''; if (v) $('hpt').style.color = hpCol(v.hp / v.mhp);
+    $('mpt').textContent = v && v.mmp ? `${Math.floor(v.mp)} / ${Math.round(v.mmp)}` : '';
+  }
+  if (!$('score').hidden) renderScore();
   if (tipFor) refreshTip();
   if (G.over && $('end').hidden) showEnd();
 }
@@ -1940,7 +1931,37 @@ try { muted = localStorage.getItem('vob-muted') === '1'; } catch (e) {}
 function setMute(m) { muted = m; R3.setMuted(m); $('muteBtn').textContent = m ? 'Sound off' : 'Sound'; $('muteBtn').setAttribute('aria-pressed', String(!m)); try { localStorage.setItem('vob-muted', m ? '1' : '0'); } catch (e) {} }
 $('muteBtn').addEventListener('click', () => { R3.unlock(); setMute(!muted); });
 setMute(muted);
-$('scoreBtn').addEventListener('click', () => { const s = $('score'); s.hidden = !s.hidden; $('scoreBtn').setAttribute('aria-pressed', String(!s.hidden)); });
+// the scoreboard shows while Tab is held; clicking the kills in the top bar keeps it open (for touch)
+function showScore(on) { const s = $('score'); s.hidden = !(on && G); s._h = ''; if (!s.hidden) renderScore(); }
+addEventListener('keyup', ev => { if (ev.key === 'Tab') showScore(false); });
+addEventListener('blur', () => showScore(false));
+$('kdBtn').addEventListener('click', () => showScore($('score').hidden));
+$('score').addEventListener('click', () => showScore(false));
+function renderScore() {
+  const T = myT(), m = me(); if (!m) return;
+  const ult = h => { const id = hdef(h).ult; return tierOf(h, id) ? ((h.cds[id] || 0) > 0 ? 'cd' : 'rdy') : ''; };
+  // both sides use the same cells; the right side lists them mirrored, so the two teams face each other
+  const row = (h, own) => {
+    const d = hdef(h), c = [
+      `<td class="por"><span class="pw${h.dead ? ' dead' : ''}"><img alt="" src="${imgs.hero[h.hid] || ''}">${h.dead ? `<b class="rs">${Math.ceil(h.respawn - G.t)}</b>` : ''}<b class="lv">${h.lvl}</b>${own ? `<i class="ul ${ult(h)}" title="Ultimate"></i>` : ''}</span></td>`,
+      `<td class="who"><b>${esc(h.name)}</b><small>${h.pn ? esc(h.pn) : h.id === G.me ? 'You' : d.title}</small></td>`,
+      `<td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>`,
+      `<td class="kda">${h.kills} <s>/</s> <em>${h.deaths}</em> <s>/</s> ${h.assists || 0}</td>`,
+      `<td class="cs" title="Soldiers killed">${h.ck}</td>`];
+    if (own) c.push(`<td class="gd">${Math.floor(h.gold)}</td>`); else c.push('<td class="gd">–</td>');
+    return `<tr class="${h.id === G.me ? 'me' : ''}">${(own ? c : c.reverse()).join('')}</tr>`;
+  };
+  const side = t => {
+    const own = t === T, hs = G.ents.filter(e => e.kind === 'hero' && e.team === t), sum = k => hs.reduce((a, h) => a + (h[k] || 0), 0);
+    const down = k => G.ents.filter(e => e.kind === k && e.team !== t && e.dead).length;
+    const hd = ['<th></th>', `<th class="who">Hero</th>`, '<th>Items</th>', '<th>K / D / A</th>', '<th>Soldiers</th>', '<th>Gold</th>'];
+    return `<div class="side t${t}${own ? '' : ' foe'}"><div class="sh"><h3>${FACTIONS[t].name}</h3><b class="tk" title="Hero kills">${sum('kills')}</b></div>
+      <div class="ob"><span>Towers razed <b>${down('tower')}</b></span><span>Barracks razed <b>${down('barracks')}</b></span><span>Army kills <b>${G.ak[t]}</b></span></div>
+      <table><tr>${(own ? hd : hd.reverse()).join('')}</tr>${hs.map(h => row(h, own)).join('')}</table></div>`;
+  };
+  const html = `<div class="mid"><span>Wave ${G.wave}</span><b>${mmss(G.t)}</b></div>${side(T)}${side(1 - T)}`, s = $('score');
+  if (s._h !== html) { s._h = html; s.innerHTML = html; }
+}
 $('portWell').addEventListener('click', () => setSel('hero'));
 $('heroBtn').addEventListener('click', () => { setSel('hero'); R3.unlock(); });
 $('quitBtn').addEventListener('click', () => { if (!G) return; if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
@@ -2028,7 +2049,10 @@ addEventListener('keydown', ev => {
   if (!G || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea')) return;
   const k = ev.key.toLowerCase();
   if (k === 'enter' && NET) { openChat(ev.shiftKey); ev.preventDefault(); return; }
+  if (k === 'tab') { if (!ev.repeat) showScore(true); ev.preventDefault(); return; }
+  if (k === 'escape' && !$('score').hidden) { showScore(false); ev.preventDefault(); return; }
   if (k === 'escape' && targ) { setTarg(null); ev.preventDefault(); return; }
+  if (k === 'escape' && learning) { setLearn(false); ev.preventDefault(); return; }
   if (k === 'escape' || k === 'f1') { if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') { if (NET) menuOpen = !menuOpen; else setPause(!G.paused); } ev.preventDefault(); return; }
   if (k === 'p' || k === 'f10') { setPause(!G.paused); ev.preventDefault(); return; }
   if (k === 'f9') { togglePanel('quests'); ev.preventDefault(); return; }
@@ -2036,7 +2060,9 @@ addEventListener('keydown', ev => {
   if (k === 'f12') { togglePanel('logp'); ev.preventDefault(); return; }
   if (G.paused) return;
   if (k >= '1' && k <= '6') { useInv(+k - 1); ev.preventDefault(); return; }
-  const c = card().find(c => c && c.key && c.key.toLowerCase() === k);
+  let c = card().find(c => c && c.key && c.key.toLowerCase() === k);
+  if (!c && k === 'o') { setLearn(true); ev.preventDefault(); return; }   // from a shop too
+  if (!c && learning) c = HERO_CARD.find(c => c.act && c.key.toLowerCase() === k);   // orders still work while choosing a skill
   if (!c) return;
   runCmd(c); ev.preventDefault();
 });

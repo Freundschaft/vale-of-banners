@@ -184,7 +184,7 @@ function varka(team) {
     [S.sph(2.9, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [2, -11.4, 0], 0, [1.9, 0.8, 1.1]],
     [S.box(7, 0.9, 4.6), 'strap', [1.6, -11.4, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.38, crouch: 0.5});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.42, crouch: 0.6});
 }
 
 /* ---------- Sunward pikeman (soldier) ---------- */
@@ -248,12 +248,12 @@ function pikeman() {
     [S.cyl(2.3, 2.2, 3.2, 8), 'boot', [0.3, -9.4, 0]],
     [S.sph(2.4, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [1.7, -11, 0], 0, [1.8, 0.75, 1.05]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 7, sh: 9.7, legZ: 2.7, top: 22, neck: [1.2, 12.4], lean: 0.2, crouch: 0.35});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 7, sh: 9.7, legZ: 2.7, top: 22, neck: [1.2, 12.4], lean: 0.2, crouch: 0.4});
 }
 
-// Joints: hips > legL/legR (thigh) > shinL/shinR (knee), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).
+// Joints: hips > legL/legR (thigh) > shinL/shinR (knee) > footL/footR (ankle), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).
 // Pieces are given in one list per limb; each goes to the joint its centre is on.
-const KNEE = -5.6, ELBOW = -5.2;
+const KNEE = -5.6, ANKLE = -10, FOOT = -10.5, ELBOW = -5.2;   // pieces centred below FOOT turn with the ankle
 function bipedGroup(at, o) {
   const tex = new T.CanvasTexture(at.canvas); tex.name = 'atlas'; tex.format = T.RGBFormat;   // RGB makes the exporter store a JPEG, a quarter of the size
   const mat = new T.MeshLambertMaterial({map: tex}); mat.name = 'atlas';
@@ -270,7 +270,8 @@ function bipedGroup(at, o) {
   const head = grp('head', torso, neck[0], neck[1], 0); head.add(mesh(o.torso.filter(isHead), 'head', neck[1], neck[0]));
   for (const [n, z, side] of [['legL', -o.legZ, 'L'], ['legR', o.legZ, 'R']]) {
     const l = grp(n, hips, 0, 0, z); l.add(mesh(o.leg.filter(q => yOf(q) > KNEE), n));
-    const s = grp('shin' + side, l, 0, KNEE, 0); s.add(mesh(o.leg.filter(q => yOf(q) <= KNEE), 'shin' + side, KNEE));
+    const s = grp('shin' + side, l, 0, KNEE, 0); s.add(mesh(o.leg.filter(q => yOf(q) <= KNEE && yOf(q) > FOOT), 'shin' + side, KNEE));
+    const f = grp('foot' + side, s, 0, ANKLE - KNEE, 0); f.add(mesh(o.leg.filter(q => yOf(q) <= FOOT), 'foot' + side, ANKLE));
   }
   for (const [n, z, list, side] of [['armL', -o.sw, o.armL, 'L'], ['armR', o.sw, o.armR, 'R']]) {
     const a = grp(n, torso, 0, o.sh, z); a.add(mesh(list.filter(q => yOf(q) > ELBOW), n));

@@ -112,8 +112,7 @@ function loadArt(onProg) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
-      const ud = gl.parser && gl.parser.json && gl.parser.json.scenes && gl.parser.json.scenes[0].nodes ? (sc.children[0] && sc.children[0].userData) : null;
-      sc.userData.top = (ud && ud.top) || (sc.children[0] && sc.children[0].userData.top) || 0;
+      if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData);   // top, lean, crouch
       ART[k] = sc; tick(); ok();
     }, undefined, () => { tick(); ok(); })));
   }
@@ -132,7 +131,7 @@ function loadArt(onProg) {
 function artBiped(key, style) {
   const src = ART[key]; if (!src) return null;
   const R = rig(), m = src.clone(true); R.inner.add(m);
-  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
+  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
   R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1;
   return R;
@@ -175,7 +174,7 @@ function animBiped(R, st) {
   const c = Math.cos(st.walk), idle = 1 - mv, br = Math.sin(now * 2.2 + st.seed);
   // the whole body moves: hips bob and roll with each step, the chest twists against the legs,
   // and standing still it breathes and shifts its weight
-  if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv - (R.crouch ? 11 * (1 - Math.cos(R.crouch * 0.5)) : 0); R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
+  if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv; R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
   R.torso.position.y = Math.abs(c) * 0.5 * mv + br * 0.25;
   R.torso.rotation.z = -(R.lean + 0.1 * mv) - br * 0.02 * idle;
   R.torso.rotation.y = s * 0.2 * mv;
@@ -209,18 +208,32 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   const idle = 1 - mv;
   // the knee folds while its leg swings forward, and stays a little soft when standing
   const crouch = R.crouch || 0.12;
-  R.shinL.rotation.z = -(crouch + 1.05 * Math.max(0, c) ** 1.5 * mv + 0.08 * idle);
-  R.shinR.rotation.z = -(crouch + 1.05 * Math.max(0, -c) ** 1.5 * mv + 0.08 * idle);
-  // the thigh tips forward as much as the shin folds back, so the feet stay under the body
-  if (!mv) { R.legL.rotation.z += crouch * 0.5; R.legR.rotation.z += crouch * 0.5; }
+  R.shinL.rotation.z = -(crouch * (1 + 0.6 * idle) + 1.05 * Math.max(0, c) ** 1.5 * mv);
+  R.shinR.rotation.z = -(crouch * (1 + 0.1 * idle) + 1.05 * Math.max(0, -c) ** 1.5 * mv);
+  // fighting stance: left foot forward, right foot back, feet apart; walking keeps the bent knees
+  R.legL.rotation.z += crouch * (0.5 + 0.8 * idle); R.legR.rotation.z += crouch * (0.5 - 0.35 * idle);
+  R.legL.rotation.x = crouch * (0.1 + 0.25 * idle); R.legR.rotation.x = -crouch * (0.1 + 0.25 * idle);
   // thighs reach further forward than back, like a real stride
   R.legL.rotation.z += 0.18 * mv; R.legR.rotation.z += 0.18 * mv;
+  if (R.footL) {
+    // ankles keep the soles level (the pushing foot still rolls a little), and the hips ride at the
+    // height the longer leg allows, so a foot is always on the ground however deep the crouch is
+    const zL = R.legL.rotation.z, zR = R.legR.rotation.z, kL = zL + R.shinL.rotation.z, kR = zR + R.shinR.rotation.z;
+    R.footL.rotation.z = -kL * (1 - 0.35 * mv); R.footR.rotation.z = -kR * (1 - 0.35 * mv);
+    const reach = Math.max(5.6 * Math.cos(zL) + 4.4 * Math.cos(kL), 5.6 * Math.cos(zR) + 4.4 * Math.cos(kR));
+    R.hips.position.y = R.hipY0 + reach * Math.cos(R.legL.rotation.x) - 10;
+  }
+  // arms hang from the leaning chest: bring them forward again and hold them off the body
+  const hold = R.crouch ? 1 : 0;
+  R.armL.rotation.z += R.lean * 0.9; R.armR.rotation.z += R.lean * 0.9;
+  R.armL.rotation.x += crouch * 0.4 * hold; R.armR.rotation.x -= crouch * 0.4 * hold;
+  const eB = 0.35 + 0.4 * hold * idle;
   // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up
-  let eL = 0.35 + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = 0.35 + 0.35 * Math.max(0, aR) + 0.25 * mv;
+  let eL = eB + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = eB + 0.35 * Math.max(0, aR) + 0.25 * mv;
   const p = st.atk;
   if (p >= 0) {
-    if (R.style === 'melee') eR = p < 0.45 ? 0.4 + 1.3 * ease(p / 0.45) : 1.7 - 1.6 * ease(cl((p - 0.45) / 0.2, 0, 1));
-    else if (R.style === 'thrust') eR = 0.9 - 0.8 * Math.sin(PI * cl(p * 1.4, 0, 1));
+    if (R.style === 'melee') eR = p < 0.45 ? eB + (1.7 - eB) * ease(p / 0.45) : 1.7 - 1.6 * ease(cl((p - 0.45) / 0.2, 0, 1));
+    else if (R.style === 'thrust') eR = eB - (eB - 0.1) * Math.sin(PI * cl(p * 1.4, 0, 1));
   }
   if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = Math.max(eR, 0.2 + 0.4 * (1 - k)); }
   R.foreL.rotation.z = eL; R.foreR.rotation.z = eR;
@@ -1613,8 +1626,13 @@ function hudPortrait(cv, hid, team, st) {
   if (key !== pKey) { if (pRig) pScene.remove(pRig.root); pRig = heroRig(hid, team); pScene.add(pRig.root); pKey = key; }
   pRig.root.rotation.y = -0.45 + Math.sin(now * 0.6) * 0.12;
   const top = pRig.top * pRig.root.scale.y;
-  pCam.position.set(top * 1.18, top * 1.04, top * 0.47); pCam.lookAt(0, top * 0.93, 0);
   pRig.anim(pRig, {walk: now * 7, mv: st.moving ? 1 : 0, atk: st.atk, cast: st.cast, seed: 0});
+  if (pRig.head && pRig.foreL) {
+    // look the hero in the face, from the side away from the weapon hand; follow the head only loosely, so it still moves
+    pRig.root.rotation.y = 0.2 + Math.sin(now * 0.6) * 0.1; pRig.root.updateMatrixWorld(true);
+    pRig.head.getWorldPosition(_v); if (!pRig.face) pRig.face = _v.clone(); pRig.face.lerp(_v, 0.05);
+    const f = pRig.face; pCam.position.set(f.x + top * 1.15, f.y + top * 0.2, f.z - top * 0.42); pCam.lookAt(f.x, f.y + top * 0.03, f.z);
+  } else { pCam.position.set(top * 1.18, top * 1.04, top * 0.47); pCam.lookAt(0, top * 0.93, 0); }
   noFog(() => pR.render(pScene, pCam));
 }
 function snapshots(list, size) {
@@ -1624,7 +1642,7 @@ function snapshots(list, size) {
   const rim = new T.DirectionalLight(0x9fb8ff, 0.5); rim.position.set(-50, 40, -60); sc.add(rim);
   const cam = new T.PerspectiveCamera(26, 1, 1, 3000), out = {}, box = new T.Box3(), c = new T.Vector3(), sz = new T.Vector3();
   for (const [key, make, yaw, tight] of list) {
-    const R = make(); R.root.rotation.y = yaw ?? -0.5; sc.add(R.root);
+    const R = make(); R.root.rotation.y = R.foreL ? -1.2 /* jointed models hold the weapon forward: show the other side */ : yaw ?? -0.5; sc.add(R.root);
     if (R.anim) R.anim(R, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0});
     R.root.updateMatrixWorld(true); box.setFromObject(R.root); box.getCenter(c); box.getSize(sz);
     const span = Math.max(sz.y, 0.75 * Math.max(sz.x, sz.z)) * (tight || 1);
@@ -1663,9 +1681,21 @@ function heroImages(list) {
   return out;
 }
 
+// art check: one hero or soldier in a given animation state, seen from a given side (yaw 0 = its right-hand profile)
+function poseImage(kind, id, team, st, yaw, size, pitch) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const r = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true}); r.setSize(size, size, false);
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.8)); const l = new T.DirectionalLight(0xffe0b0, 0.9); l.position.set(40, 60, 60); sc.add(l);
+  const cam = new T.PerspectiveCamera(24, 1, 1, 2000), R = kind === 'hero' ? heroRig(id, team) : unitRig(id, team);
+  R.root.rotation.y = yaw; sc.add(R.root); sc.add(new T.GridHelper(120, 12, 0x333333, 0x777777));
+  R.anim(R, Object.assign({walk: 0, mv: 0, atk: -1, cast: -1, seed: 0}, st));
+  const top = R.top * R.root.scale.y, d = top * 4.2, a = pitch || 0.12; cam.position.set(0, top * 0.5 + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, top * 0.5, 0);
+  noFog(() => r.render(sc, cam)); const u = cv.toDataURL(); r.dispose(); r.forceContextLoss(); return {url: u, lean: R.lean, crouch: R.crouch, top: R.top};
+}
+
 /* ======================= api ======================= */
 window.R3 = {
-  init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait,
+  init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS,
   setHover(id) { hoverId = id || 0; },

@@ -712,7 +712,19 @@ function shopModel(kind, team) {
   return g;
 }
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
-let ringSel, ringPick, towerRings = [], recallRings = [];
+let ringSel, ringPick, towerRings = [], recallRings = [], auraDiscs = [], auraTex = null;
+// aura colours: Rally Horn (damage), Bark Skin (armour), Hymn (healing), Strider war drums (soldiers' damage)
+const AURA_COL = {horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a};
+function makeAuraTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), m = 128;
+  g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(m, m, 118, 0, 7); g.stroke();
+  g.lineWidth = 2.5; g.beginPath(); g.arc(m, m, 100, 0, 7); g.stroke();
+  // little rune marks between the two circles
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.save(); g.translate(m + Math.cos(a) * 109, m + Math.sin(a) * 109); g.rotate(a + Math.PI / 2); g.lineWidth = 2.5; g.beginPath();
+    const k = i % 3; if (k === 0) { g.moveTo(-5, -5); g.lineTo(0, 5); g.lineTo(5, -5); } else if (k === 1) { g.moveTo(0, -6); g.lineTo(0, 6); g.moveTo(-5, 0); g.lineTo(5, 0); } else { g.arc(0, 0, 4, 0, 7); } g.stroke(); g.restore(); }
+  const gr = g.createRadialGradient(m, m, 20, m, m, 118); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.8, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(255,255,255,.25)'); g.fillStyle = gr; g.beginPath(); g.arc(m, m, 118, 0, 7); g.fill();
+  const t = new T.CanvasTexture(c); return t;
+}
 function buildShops() {
   for (const t of [0, 1]) for (const k in C.SHOPS[t]) {
     const p = C.SHOPS[t][k], m = shopModel(k, t);
@@ -721,6 +733,8 @@ function buildShops() {
   }
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
+  auraTex = makeAuraTex();
+  for (let i = 0; i < 24; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: auraTex, transparent: true, depthWrite: false, color: 0xffffff})); m.rotation.x = -PI / 2; m.renderOrder = 4; m.visible = false; scene.add(m); auraDiscs.push(m); }
   for (let i = 0; i < 10; i++) { const a = ringMesh(0x9fd8ff, 0.8, 1, 0.8), b = ringMesh(0xe8f6ff, 0.93, 1, 0.9); a.visible = b.visible = false; recallRings.push([a, b]); }
   for (let i = 0; i < 3; i++) { const r = ringMesh(0xff4a3a, 0.985, 1, 0.55); r.geometry.dispose(); r.geometry = new T.RingGeometry(0.985, 1, 128); r.material.depthTest = false; r.visible = false; towerRings.push(r); }
   ringHovShop = ringMesh(0xffffff, 50, 53, 0.5); ringHovShop.visible = false;
@@ -1150,7 +1164,7 @@ function frame(G, meId, dt, nowSec) {
     fogTex.needsUpdate = true;
   }
   if (G) frameGame(G, me, dt);
-  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings, ...recallRings)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
+  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings, ...recallRings, auraDiscs)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
   renderer.render(scene, camera);
 }
@@ -1289,6 +1303,23 @@ function frameGame(G, me, dt) {
     if (Math.random() < 0.5) emit(e.x + (Math.random() - 0.5) * 40, gh + 4, e.y + (Math.random() - 0.5) * 40, 1, {col: '#bfe6ff', up: 60, spread: 6, life: 0.7, size: 6, grow: 0.5});
   }
   for (let i = rr; i < recallRings.length; i++) recallRings[i][0].visible = recallRings[i][1].visible = false;
+  // auras: a turning rune circle under whoever carries one, and a few sparks on the units it strengthens
+  let ad = 0;
+  for (const e of G.ents) {
+    if (e.dead || isHidden(e)) continue;
+    const kinds = e.kind === 'hero' ? (e.auraK ? e.auraK.split(' ') : []) : e.aura ? ['drums'] : [];
+    kinds.forEach((k, j) => {
+      if (ad >= auraDiscs.length) return;
+      const m = auraDiscs[ad++], r = (e.kind === 'hero' ? 62 : 44) + j * 14;
+      m.visible = true; m.position.set(e.x, H(e.x, e.y) + 2 + j * 0.3, e.y); m.scale.set(r * 2, r * 2, 1); m.rotation.z = now * (j ? -0.5 : 0.6);
+      m.material.color.setHex(AURA_COL[k] || 0xffffff); m.material.opacity = 0.8 + 0.15 * Math.sin(now * 3 + e.id);
+    });
+    if ((e.auraDmg || e.auraAr || e.auraReg) && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && Math.random() < 0.04) {
+      const col = e.auraReg ? '#ffe07a' : e.auraAr ? '#9fe07a' : '#ffa060';
+      emit(e.x + (Math.random() - 0.5) * 16, H(e.x, e.y) + 6, e.y + (Math.random() - 0.5) * 16, 1, {col, up: 34, spread: 4, life: 0.8, size: 5, grow: 0.4});
+    }
+  }
+  for (let i = ad; i < auraDiscs.length; i++) auraDiscs[i].visible = false;
   const hv = hoverId && G.ents.find(e => e.id === hoverId && !e.dead);
   ringHover.visible = !!hv; if (hv) { const s = hv.kind === 'castle' ? 3.6 : hv.kind === 'hero' ? 1.2 : (hv.r || 12) / 12 + (['tower', 'barracks'].includes(hv.kind) ? 0.8 : 0); ringHover.position.set(hv.x, H(hv.x, hv.y) + 2.2, hv.y); ringHover.scale.setScalar(s); }
   // wave horn

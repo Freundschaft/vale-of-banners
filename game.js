@@ -584,7 +584,7 @@ function hurt(t, amt, src, atk) {
     t.recall = 0; t.hurtT = G.t;
     // remember which enemy heroes hurt this hero (summons count for their owner), for assists
     const by = src && (src.kind === 'hero' ? src : src.kind === 'summon' ? get(src.owner) : null);
-    if (by && by.team !== t.team) { if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; }
+    if (by && by.team !== t.team) { if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; by.aggroT = G.t; }
   }
   if (atk && t.sp === 'thorns' && src && !src.dead && src.id !== undefined && dist(t, src) < 160) hurt(src, d * 0.3, t, false);
   if (atk && t.kind === 'hero' && src && !src.dead && dist(t, src) < 220) {
@@ -1265,9 +1265,10 @@ function update(dt) {
     }
   }
   for (const h of G.ents) {
-    if (h.kind !== 'hero' || h.dead) continue;
-    const horn = lvlOf(h, 'horn');
-    if (!horn && !['hymn', 'bark'].includes(h.innate)) continue;
+    if (h.kind !== 'hero') continue;
+    const horn = h.dead ? 0 : lvlOf(h, 'horn');
+    h.auraK = h.dead ? '' : [horn ? 'horn' : '', ['hymn', 'bark'].includes(h.innate) ? h.innate : ''].filter(Boolean).join(' ');   // for the renderer
+    if (h.dead || (!horn && !['hymn', 'bark'].includes(h.innate))) continue;
     for (const e of G.ents) {
       if (e.dead || e.team !== h.team || isBld(e) || dist(e, h) > 480) continue;
       if (horn) e.auraDmg = Math.max(e.auraDmg, 0.05 + 0.03 * horn);
@@ -1339,9 +1340,17 @@ function creepUpdate(e, dt) {
   e.acqT -= dt;
   if (e.acqT <= 0) {
     e.acqT = 0.3 + rand() * 0.1;
-    const n = nearestEnemy(e, Math.max(320, e.rng + 60), e.sp === 'bldonly' ? isBld : undefined);
+    const ign = e.ignT > G.t ? e.ign : 0;
+    const n = nearestEnemy(e, Math.max(320, e.rng + 60), o => o.id !== ign && (e.sp !== 'bldonly' || isBld(o)));
     if (n && (!t || dist(e, n) < dist(e, t) - 60)) t = n;
   }
+  // soldiers give up a chase: once they have run 450 from where it began without reaching the target,
+  // they turn back to their lane and leave that target alone for 3 seconds
+  if (t && e.kind === 'creep') {
+    if (e.chX === undefined || e.chT !== t.id) { e.chX = e.x; e.chY = e.y; e.chT = t.id; }
+    if (!inRange(e, t) && dhypot(e.x - e.chX, e.y - e.chY) > 450) { e.ign = t.id; e.ignT = G.t + 3; t = null; }
+  }
+  if (!t) e.chX = undefined;
   e.tgt = t ? t.id : 0;
   if (e.sp === 'mend') {
     e.healT -= dt;
@@ -1369,6 +1378,8 @@ function creepUpdate(e, dt) {
 }
 
 function turretUpdate(e) {
+  // a tower always turns on an enemy hero who hurts one of its side's heroes within its range
+  for (const h of G.ents) if (h.kind === 'hero' && !h.dead && h.team !== e.team && h.aggroT !== undefined && G.t - h.aggroT < 1.5 && inRange(e, h) && canSee(e.team, h) && G.ents.some(a => a.kind === 'hero' && a.team === e.team && !a.dead && a.dmgBy && a.dmgBy[h.id] !== undefined && G.t - a.dmgBy[h.id] < 1.5 && inRange(e, a))) { e.tgt = h.id; break; }
   let t = get(e.tgt);
   if (!t || t.dead || !inRange(e, t) || !canSee(e.team, t)) {
     t = nearestEnemy(e, e.rng + 20, o => o.kind !== 'hero') || nearestEnemy(e, e.rng + 20);

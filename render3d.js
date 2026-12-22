@@ -9,7 +9,7 @@ let C = null, H = () => 0;
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
 let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, waterTex, fountainGlow = [];
 const target = new T.Vector3(1800, 0, 1000);
-let zoom = 1.3, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
+let zoom = 1.4, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
 let hoverId = 0, pickId = 0, heroSel = true;
 const ringScale = t => t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0);
@@ -1114,11 +1114,11 @@ function frame(G, meId, dt, nowSec) {
   if (me) myTeam = me.team;
   // camera
   if (me) {
-    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = (me.dead ? F.y : me.y) + 95 * zoom;
+    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = me.dead ? F.y : me.y;
     const k = 1 - Math.pow(0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
   } else { idleT += dt; target.x = 1800 + Math.sin(idleT * 0.05) * 900; target.z = 1050 + Math.sin(idleT * 0.07) * 250; }
-  target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH + 60); target.y = 0;
+  target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH - 60); target.y = 0;
   placeCamera();
   // water + flags + fountain glows
   waterTex.offset.y -= dt * 0.12; waterTex.offset.x = Math.sin(now * 0.4) * 0.05;

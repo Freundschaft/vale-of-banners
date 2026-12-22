@@ -16,12 +16,19 @@ Players connect directly to the host with WebRTC (PeerJS). The PeerJS cloud serv
 
 ## Art
 
-Most models are still built from shapes in code (`render3d.js`). The detailed ones (so far Varka, the Sunward pikeman, the Sunward tower and the painted ground textures) are made ahead of time and loaded from `assets/`:
+All models and ground textures are made ahead of time by our own scripts and loaded from `assets/`. If a file there is missing, the game falls back to simple models built in code (`render3d.js`).
 
 1. `python tools/art/serve.py` (serves the game folder on port 8750 and lets the build page write into `assets/`)
 2. Open http://127.0.0.1:8750/tools/art/build.html to look at the models, then press **Save all to assets/**.
 
-`tools/art/paint.js` paints the textures (all procedural, our own), `tools/art/models.js` builds the models. If a file in `assets/` is missing, the game falls back to the code-built model.
+In `tools/art/`:
+
+- `paint.js`: paints the textures (all procedural, our own)
+- `models.js`: shared shapes, Varka, the pikeman, the Sunward tower
+- `roster.js`: the other heroes and the shared texture sheet
+- `soldiers.js`: soldiers, beasts, summons, the merchant (`units.glb`)
+- `buildings.js`: castles, barracks, shops, fountains, trees, rocks (`buildings.glb`)
+- `ui.js`: frame and panel textures
 
 ## Code
 
@@ -31,3 +38,9 @@ No build step: open `index.html` through any static web server.
 - `render3d.js`: three.js drawing, `icons.js`: icons
 - `net.js`: lockstep networking (host collects commands into turns, checks every copy stays identical, repairs a drifted copy, rejoin by snapshot)
 - `lobby.js`: the online lobby
+
+After changing files, raise the `?v=` numbers and `VALE_V` in `index.html` so browsers fetch the new versions.
+
+## Keys worth knowing
+
+Hold **Tab** for the scoreboard. **O** opens skill learning in the command card.

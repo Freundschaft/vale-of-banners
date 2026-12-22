@@ -24,6 +24,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="models.js"></script>
 <script src="roster.js"></script>
 <script src="soldiers.js"></script>
+<script src="buildings.js"></script>
 <script src="ui.js"></script>
 <script>
 'use strict';
@@ -44,6 +45,7 @@ function pack(models) {
   return s;
 }
 BUILD['models/units.glb'] = () => pack(UNITS);
+BUILD['models/buildings.glb'] = () => pack(window.ValeBuildings);
 const GROUND = ['grass', 'dirt', 'cobble', 'rock'];
 
 const cv = document.getElementById('v');
@@ -54,7 +56,7 @@ const cam = new T.PerspectiveCamera(35, 1, 1, 5000);
 const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshLambertMaterial({color: 0x6f8a45})); ground.rotation.x = -Math.PI / 2; sc.add(ground);
 let shown = null, spin = 0;
 const sel = document.getElementById('pick');
-const VIEW = Object.assign({}, BUILD, UNITS); delete VIEW['models/units.glb'];
+const VIEW = Object.assign({}, BUILD, UNITS, window.ValeBuildings); delete VIEW['models/units.glb']; delete VIEW['models/buildings.glb'];
 for (const k of Object.keys(VIEW)) sel.add(new Option(k, k));
 sel.onchange = () => show(sel.value);
 function show(k) {

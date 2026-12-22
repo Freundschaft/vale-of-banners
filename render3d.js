@@ -90,7 +90,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb'};
+const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
@@ -158,6 +158,13 @@ function poseBox(o) {
 function freeRig(R) { R.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
 function artGlow(R, at, list) { for (const [j, x, y, z, r, c] of list || []) if (at[j]) glowAt(at[j], x, y, z, r, c); }
 // a pre-built model that is not a biped (mounts, flyers, machines, beasts)
+function artBld(key, team) {
+  const src = ART[key]; if (!src) return null;
+  const g = src.clone(true), d = src.userData;
+  for (const f of d.flags || []) flag(g, ...f);
+  for (const [k, x, y, z, r, c] of d.fx || []) { const m = glowAt(g, x, y, z, r, c); if (k !== 'glow') shopGlows.push({m, [k]: 1, team, y}); }
+  return g;
+}
 function artTree(key) {
   const src = ART[key]; if (!src) return null;
   const R = rig(), m = artClone(key), n = {}; R.inner.add(m); m.traverse(o => { if (o.userData.j) n[o.userData.j] = o; });
@@ -171,7 +178,7 @@ function artTree(key) {
   return R;
 }
 const RIDE = {lancerR: 'thrust', boarR: 'throw', striderR: 'slam'};
-const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam'};
+const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam', trader: 'staff'};
 const artUnit = id => ART_STYLE[id] ? artBiped(id, ART_STYLE[id]) : artTree(id);
 function loadArt(onProg) {
   const jobs = Object.keys(ART_FILES).length + GROUND_TEX.length; let done = 0;
@@ -181,7 +188,7 @@ function loadArt(onProg) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
-      if (k === 'units') unpack(sc);
+      if (k === 'units' || k === 'buildings') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
       tick(); ok();
     }, undefined, () => { tick(); ok(); })));
@@ -195,7 +202,7 @@ function loadArt(onProg) {
     t.mean = new T.Vector3(r / 256 / 255, gg / 256 / 255, b / 256 / 255);
     GTEX[k] = t; tick(); ok();
   }, undefined, () => { tick(); ok(); })));
-  return Promise.all(ps).then(() => { if (started) applyGroundDetail(); });
+  return Promise.all(ps).then(() => { if (started) { applyGroundDetail(); placeStatics(); dressNature(); } });
 }
 // a pre-built biped: the same named joints as the code-built ones, so the same animation drives it
 function artBiped(key, style) {
@@ -826,17 +833,17 @@ function rubble(scale) {
 }
 function buildingRig(e) {
   const R = rig(); R.top = e.kind === 'castle' ? 120 : e.kind === 'tower' ? 92 : 50; R.bld = 1;
-  const art = e.kind === 'tower' && ART['tower' + e.team];
-  if (art) R.top = art.userData.top || 100;
-  const m = art ? art.clone(true) : e.kind === 'castle' ? (e.team ? castleThorn() : castleSun()) : e.kind === 'tower' ? (e.team ? towerThorn() : towerSun()) : (BKM[e.bk] || (e.team ? barracksThorn : barracksSun))();
-  if (e.team === 1 && e.kind !== 'castle') m.rotation.y = PI;
+  const key = e.kind === 'barracks' ? e.bk : e.kind + e.team, art = artBld(key, e.team);
+  if (art) R.top = ART[key].userData.top || 100;
+  const m = art || (e.kind === 'castle' ? (e.team ? castleThorn() : castleSun()) : e.kind === 'tower' ? (e.team ? towerThorn() : towerSun()) : (BKM[e.bk] || (e.team ? barracksThorn : barracksSun))());
+  if (e.team === 1 && (art || e.kind !== 'castle')) m.rotation.y = PI;
   R.whole = m; R.inner.add(m);
   R.rubble = rubble(e.kind === 'castle' ? 4 : e.kind === 'tower' ? 1.8 : 2); R.rubble.visible = false; R.inner.add(R.rubble);
   return R;
 }
 function fountain(team) {
-  const g = new T.Group(), c = TEAMC[team];
-  g.add(mesh(geo('fount', () => P([['cyl', [66, 72, 8, 18], '#b5ad9e', [0, 4, 0]], ['tor', [63, 5, 6, 24], '#d2c7ae', [0, 9, 0], [PI / 2, 0, 0]], ['cyl', [8, 11, 26, 8], '#d2c7ae', [0, 13, 0]], ['cyl', [19, 11, 6, 12], '#d2c7ae', [0, 28, 0]], ['tor', [18, 2, 5, 16], '#b5ad9e', [0, 31, 0], [PI / 2, 0, 0]]]))));
+  const g = new T.Group(), c = TEAMC[team], art = artBld('fount' + team, team);
+  g.add(art || mesh(geo('fount', () => P([['cyl', [66, 72, 8, 18], '#b5ad9e', [0, 4, 0]], ['tor', [63, 5, 6, 24], '#d2c7ae', [0, 9, 0], [PI / 2, 0, 0]], ['cyl', [8, 11, 26, 8], '#d2c7ae', [0, 13, 0]], ['cyl', [19, 11, 6, 12], '#d2c7ae', [0, 28, 0]], ['tor', [18, 2, 5, 16], '#b5ad9e', [0, 31, 0], [PI / 2, 0, 0]]]))));
   const w = new T.Mesh(new T.CylinderGeometry(59, 59, 2, 28), new T.MeshPhongMaterial({color: 0x5fb8d0, emissive: 0x1a5a6a, shininess: 90, transparent: true, opacity: 0.88}));
   w.position.y = 8; g.add(w);
   const w2 = new T.Mesh(new T.CylinderGeometry(16, 16, 1.5, 16), w.material); w2.position.y = 31; g.add(w2);
@@ -846,6 +853,8 @@ function fountain(team) {
 }
 function merchant() {
   const R = rig(); R.top = 40;
+  const cart = artBld('cart', 0), man = cart && artUnit('trader'), donkey = man && artUnit('donkey');
+  if (donkey) { R.top = 52; R.donkey = donkey; R.man = man; donkey.root.position.set(44, 0, 0); man.root.position.set(6, 0, 24); man.root.rotation.y = -PI / 2; R.inner.add(cart, donkey.root, man.root); return R; }
   const items = [['box', [40, 10, 22], SUN.wood, [0, 12, 0]], ['box', [42, 2, 24], SUN.woodD, [0, 17, 0]], ['box', [14, 2, 3], SUN.woodD, [26, 9, 0]], ['box', [8, 8, 8], '#a07a4a', [-12, 22, 4]], ['box', [6, 6, 6], '#8a6a3a', [-4, 21, -5]], ['cyl', [3.4, 3.4, 8, 8], '#6b4a2b', [8, 22, 4]]];
   for (let i = 0; i < 6; i++) items.push(['box', [7, 1.2, 28], i % 2 ? '#f1e4c6' : '#e4572e', [-17.5 + i * 7, 38 - Math.abs(i - 2.5) * 1.6, 0]]);
   for (const [x, z] of [[-19, -11], [19, -11], [-19, 11], [19, 11]]) items.push(['cyl', [0.8, 0.8, 22, 4], SUN.woodD, [x, 27, z]]);
@@ -864,7 +873,8 @@ const SHOP_PAL = [
   {wall: '#6b4a33', stone: '#5a4636', stoneD: '#4a3426', roof: THO.hide, roofD: THO.redD, trim: THO.bone, wood: THO.bark, woodD: THO.barkD, cloth: '#a8324a', glow: '#ff9a6a', orb: THO.hex},
 ];
 function shopModel(kind, team) {
-  const c = SHOP_PAL[team], g = new T.Group(), key = 'shop' + kind + team;
+  const c = SHOP_PAL[team], g = new T.Group(), key = 'shop' + kind + team, art = artBld(key, team);
+  if (art) return art;
   let items;
   if (kind === 'camp') {
     items = [['cyl', [52, 56, 4, 12], c.stoneD, [0, 2, 0]],
@@ -915,11 +925,6 @@ function makeAuraTex() {
   const t = new T.CanvasTexture(c); return t;
 }
 function buildShops() {
-  for (const t of [0, 1]) for (const k in C.SHOPS[t]) {
-    const p = C.SHOPS[t][k], m = shopModel(k, t);
-    m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2;
-    scene.add(m); shopPosT[t][k] = p;
-  }
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
   auraTex = makeAuraTex();
@@ -1042,6 +1047,56 @@ function buildTerrainCanvas() {
   for (let i = 0; i < 1400; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 95 || Math.abs(x - C.riverX(y)) < 150 || pondD(x, y) < 1.3) continue; const e = x > C.riverX(y); g.fillStyle = e ? ['#c0602a', '#d9a03a', '#8a3a2a', '#b07a3a'][i % 4] : ['#f2e27a', '#ffffff', '#d98ad6', '#e86a5a'][i % 4]; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
   return c;
 }
+// trees, rocks and ruins: simple shapes until the pre-built models have loaded, then the real ones
+const NATURE = {old: [], live: [], at: ''}, natFr = new T.Frustum(), natM = new T.Matrix4(), natS = new T.Sphere();
+// keep only the trees and rocks near the view in the draw lists; redone when the camera has moved a little
+function cullNature() {
+  if (!NATURE.live.length) return;
+  const c = camera.position, at = [c.x, c.y, c.z].map(v => Math.round(v / 24)).join() + camera.aspect; if (at === NATURE.at) return; NATURE.at = at;
+  camera.updateMatrixWorld(); natFr.setFromProjectionMatrix(natM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const seen = new Map();
+  for (const {m, list, mats, cols} of NATURE.live) {
+    if (!seen.has(list)) seen.set(list, list.flatMap((t, i) => { natS.center.set(t.x, H(t.x, t.y) + 30, t.y); natS.radius = 60 + 70 * t.s; return natFr.intersectsSphere(natS) ? [i] : []; }));
+    const ids = seen.get(list), A = m.instanceMatrix.array, B = m.instanceColor.array;
+    ids.forEach((id, k) => { for (let j = 0; j < 16; j++) A[k * 16 + j] = mats[id * 16 + j]; for (let j = 0; j < 3; j++) B[k * 3 + j] = cols[id * 3 + j]; });
+    m.count = ids.length; m.visible = !!ids.length; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+  }
+}
+function dressNature() {
+  if (!ART.tree0) return;
+  for (const m of NATURE.old) scene.remove(m); NATURE.old.length = 0; NATURE.live.length = 0; NATURE.at = '';
+  const col = new T.Color(), N = NATURE;
+  // one instanced mesh per material of the model; tint(material, tree) colours the pale materials
+  const plant = (key, list, tint, fn) => { if (!list.length) return;
+    for (const src of ART[key].children) {
+      const m = new T.InstancedMesh(src.geometry, src.material, list.length);
+      list.forEach((t, i) => { if (fn) fn(t); else _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(t.s, t.s, t.s)); m.setMatrixAt(i, _m); m.setColorAt(i, col.set(tint(src.name.replace(/_\d+$/, ''), t))); });
+      m.castShadow = true; m.frustumCulled = false; scene.add(m); N.old.push(m);
+      N.live.push({m, list, mats: m.instanceMatrix.array.slice(), cols: m.instanceColor.array.slice()});
+    } };
+  const green = ['#6f9a45', '#7fae4c', '#8aa844', '#64924a', '#9ab24a'], autumn = ['#d0702f', '#e0a43a', '#b34a2c', '#c4983a', '#a8743a'], fir = ['#4f8a55', '#5a9a5c', '#478050'], firE = ['#5c7a4c', '#6b7f48', '#4f6f4a'];
+  const wood = t => t.e ? '#a08a7c' : '#ffffff', pick = (a, t) => a[Math.floor((t.c ?? 0.5) * 997) % a.length];
+  const half = k => N.leafy.filter((t, i) => i % 2 === k);
+  for (const k of [0, 1]) plant('tree' + k, half(k), (m, t) => m === 'leaves' ? pick(t.e ? autumn : green, t) : wood(t));
+  plant('pine', N.pines, (m, t) => m === 'needles' ? pick(t.e ? firE : fir, t) : wood(t));
+  plant('deadtree', N.dead, () => '#c8bcae');
+  for (const k of [0, 1]) plant('rock' + k, N.rocks.filter((t, i) => (i % 3 === 0) === !!k), (m, t) => t.s > 1.2 ? '#a8a39a' : '#bab4a8', t => _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r * 2, 0)), _s.set(t.s * 1.1, t.s, t.s)));
+  plant('shroom', N.shrooms, () => '#ffffff');
+  for (const r of RUINS) { const m = ART.ruin.clone(true); m.position.set(r.x, H(r.x, r.y), r.y); m.rotation.y = r.r; scene.add(m); }
+}
+// fountains, shops and the merchant; built again once the models are there
+let statics = [];
+function placeStatics() {
+  for (const m of statics) scene.remove(m); statics = []; shopGlows.length = 0; fountainGlow.length = 0;
+  const put = m => { scene.add(m); statics.push(m); };
+  for (const t of [0, 1]) {
+    const f = fountain(t), {x, y} = C.FOUNT[t]; let top = H(x, y);
+    if (ART['fount' + t]) for (let a = 0; a < 12; a++) top = Math.max(top, H(x + Math.cos(a / 6 * PI) * 66, y + Math.sin(a / 6 * PI) * 66) - 3);   // level, clear of the slope
+    f.position.set(x, top, y); put(f);
+    for (const k in C.SHOPS[t]) { const p = C.SHOPS[t][k], m = shopModel(k, t); m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2; put(m); shopPosT[t][k] = p; }
+  }
+  merchRig = merchant(); put(merchRig.root);
+}
 function buildTerrain() {
   terrainCanvas = buildTerrainCanvas();
   const tex = new T.CanvasTexture(terrainCanvas); tex.anisotropy = 8;
@@ -1075,8 +1130,9 @@ function buildTerrain() {
     const m = new T.InstancedMesh(g, fogPatch(new T.MeshLambertMaterial({color: 0xffffff})), list.length);
     const col = new T.Color();
     list.forEach((t, i) => { fn(t, _m); m.setMatrixAt(i, _m); if (colorFn) m.setColorAt(i, col.set(colorFn(t))); });
-    m.castShadow = shadow; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); return m;
+    m.castShadow = shadow; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); NATURE.old.push(m); return m;
   };
+  Object.assign(NATURE, {leafy, pines, dead, rocks, shrooms});
   const place = (t, dy, sx, sy) => _m.compose(_p.set(t.x, H(t.x, t.y) + dy * t.s, t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(sx * t.s, sy * t.s, sx * t.s));
   const trunk = new T.CylinderGeometry(2.6, 4, 24, 6); trunk.translate(0, 12, 0);
   inst(trunk, leafy.concat(pines), t => place(t, 0, 1, 1), true, t => t.e ? '#4a3426' : '#5a3d24');
@@ -1087,17 +1143,17 @@ function buildTerrain() {
   inst(blob, leafy, t => { _m.compose(_p.set(t.x + 7 * t.s, H(t.x, t.y) + 50 * t.s, t.y - 4 * t.s), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(15 * t.s, 13 * t.s, 15 * t.s)); }, true, t => lc(t, 1));
   // bare dead trees
   const deadG = P([['cyl', [1.6, 3.6, 34, 5], '#4a3a30', [0, 17, 0]], ['cyl', [0.6, 1.4, 16, 4], '#4a3a30', [8, 26, 0], [0, 0, -0.9]], ['cyl', [0.5, 1.2, 13, 4], '#4a3a30', [-5, 29, 1], [0, 0, 0.8]], ['cyl', [0.4, 1, 10, 4], '#4a3a30', [0, 33, 4], [0.9, 0, 0]]]);
-  if (dead.length) { const m = new T.InstancedMesh(deadG, V, dead.length); dead.forEach((t, i) => { place(t, 0, 1, 1); m.setMatrixAt(i, _m); }); m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+  if (dead.length) { const m = new T.InstancedMesh(deadG, V, dead.length); dead.forEach((t, i) => { place(t, 0, 1, 1); m.setMatrixAt(i, _m); }); m.castShadow = true; m.frustumCulled = false; scene.add(m); NATURE.old.push(m); }
   // mushrooms on the Thornmarch side
   const capG = P([['cyl', [1.2, 1.5, 6, 5], '#e8dcc0', [0, 3, 0]], ['sph', [4, 7, 4], '#b8323a', [0, 5.5, 0], 0, [1, 0.55, 1]], ['sph', [0.8, 4, 3], '#fff1c9', [2, 7.6, 1]]]);
-  if (shrooms.length) { const m = new T.InstancedMesh(capG, V, shrooms.length); shrooms.forEach((t, i) => { place(t, 0, 1, 1); m.setMatrixAt(i, _m); }); m.frustumCulled = false; scene.add(m); }
+  if (shrooms.length) { const m = new T.InstancedMesh(capG, V, shrooms.length); shrooms.forEach((t, i) => { place(t, 0, 1, 1); m.setMatrixAt(i, _m); }); m.frustumCulled = false; scene.add(m); NATURE.old.push(m); }
   // ruins
   for (const r of RUINS) {
     const s = C.MW > 0 ? 1 : 1, k = 'ruin';
     const items = [['box', [70, 3, 46], '#9d927c', [0, 1.5, 0]], ['cyl', [5, 5.5, 34, 8], '#c8bda5', [-26, 17, -16]], ['cyl', [5, 5.5, 20, 8], '#c8bda5', [-26, 10, 16]], ['cyl', [5, 5.5, 30, 8], '#b8ad95', [26, 15, -16]],
       ['cyl', [5, 5.5, 9, 8], '#b8ad95', [26, 4.5, 16]], ['box', [16, 8, 60], '#c8bda5', [-26, 38, 0]], ['box', [12, 12, 12], '#a89d88', [14, 6, 22], [0.3, 0.5, 0.2]], ['cyl', [5, 5, 22, 8], '#b8ad95', [8, 5, 0], [0, 0.4, PI / 2]],
       ['box', [22, 14, 6], '#a89d88', [0, 7, -24]], ['ico', [6, 0], '#5f8a3f', [-30, 36, -18]], ['ico', [5, 0], '#5f8a3f', [22, 2, 24]]];
-    const m = mesh(geo(k, () => P(items))); m.position.set(r.x, H(r.x, r.y) - 1, r.y); m.rotation.y = r.r; m.receiveShadow = true; scene.add(m);
+    const m = mesh(geo(k, () => P(items))); m.position.set(r.x, H(r.x, r.y) - 1, r.y); m.rotation.y = r.r; m.receiveShadow = true; scene.add(m); NATURE.old.push(m);
   }
   // ponds
   for (const pd of PONDS) { const pm = new T.Mesh(new T.CircleGeometry(pd.r * 1.02, 28), water.material); pm.rotation.x = -PI / 2; pm.position.set(pd.x, -7, pd.y); scene.add(pm);
@@ -1311,8 +1367,7 @@ function init(cfg) {
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
   buildTerrain();
-  for (const t of [0, 1]) { const f = fountain(t); f.position.set(C.FOUNT[t].x, H(C.FOUNT[t].x, C.FOUNT[t].y), C.FOUNT[t].y); scene.add(f); }
-  merchRig = merchant(); scene.add(merchRig.root);
+  placeStatics();
   buildShops();
   PA = makePoints(true); PN = makePoints(false);
   makeBars(); makeProj();
@@ -1379,7 +1434,7 @@ function frame(G, meId, dt, nowSec) {
   for (const sg of shopGlows) {
     let o = sg.m, shown = true; while (o.parent) { if (!o.visible) shown = false; o = o.parent; } if (o !== scene || !shown) continue;
     const wp = sg.m.getWorldPosition(_v);
-    if (sg.orb) { sg.m.position.y = 88 + Math.sin(now * 1.6) * 3; if (Math.random() < dt * 6) emit(wp.x, wp.y, wp.z, 1, {add: 1, col: SHOP_PAL[sg.team].orb, up: 8, spread: 18, life: 1.2, size: 7}); }
+    if (sg.orb) { sg.m.position.y = (sg.y || 88) + Math.sin(now * 1.6) * 3; if (Math.random() < dt * 6) emit(wp.x, wp.y, wp.z, 1, {add: 1, col: SHOP_PAL[sg.team].orb, up: 8, spread: 18, life: 1.2, size: 7}); }
     if (sg.smoke && Math.random() < dt * 3) emit(wp.x, wp.y + 4, wp.z, 1, {col: '#5a5550', up: 30, spread: 6, life: 2.2, size: 14, grow: 1.5});
   }
   if (selShop) {
@@ -1404,6 +1459,7 @@ function frame(G, meId, dt, nowSec) {
   if (G) frameGame(G, me, dt);
   else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings, ...recallRings, auraDiscs)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
+  cullNature();
   renderer.render(scene, camera);
 }
 
@@ -1743,8 +1799,8 @@ function iconImages(heroes, units, kinds) {
   if (!started) return {hero: {}, unit: {}, bld: {}};
   const list = heroes.map(h => ['h:' + h.id, () => heroRig(h.id, 0), -0.55])
     .concat(units.map(k => ['u:' + k, () => unitRig(k, 1), -0.5, ['pike', 'lancer', 'ward'].includes(k) ? 0.8 : 1]))
-    .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), -0.7, 0.92]))
-    .concat([0, 1].flatMap(team => [['b:tower' + team, () => buildingRig({kind: 'tower', team}), -0.7, 0.85], ['b:castle' + team, () => buildingRig({kind: 'castle', team}), -0.7, 0.85]]))
+    .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), team && ART[k] ? PI - 0.7 : -0.7, 0.92]))
+    .concat([0, 1].flatMap(team => [['b:tower' + team, () => buildingRig({kind: 'tower', team}), team && ART.tower1 ? PI - 0.7 : -0.7, 0.85], ['b:castle' + team, () => buildingRig({kind: 'castle', team}), team && ART.castle1 ? PI - 0.7 : -0.7, 0.85]]))
     .concat(['wisp', 'turret', 'guardian', 'warden'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
   const all = snapshots(list, 160), out = {hero: {}, unit: {}, bld: {}};
   for (const k in all) { const [t, id] = k.split(':'); out[t === 'h' ? 'hero' : t === 'u' ? 'unit' : 'bld'][id] = all[k]; }

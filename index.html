@@ -178,7 +178,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #tip .mana{color:#8fb6ff}
 #tip p{margin:0 0 4px;color:#e9dfc8}
 #tip .req{color:#ff9a9a}
-#tip .nx{color:#c9e6a0}
+#tip .nx{color:#c9e6a0}#tip .dm{color:var(--dim)}
+#tip .ln{display:flex;justify-content:space-between;gap:14px;color:var(--dim);line-height:1.45}#tip .ln b{color:#fff;text-align:right}#tip p+.ln,#tip .ln+p{margin-top:6px}#tip.up{right:auto;bottom:auto}
+#stats [data-tip],#sMore,#xpb,.ih,#hsub,.vit,#res>span,#plaque [data-tip]{cursor:var(--c-help)}
 #log{position:absolute;left:18px;bottom:calc(var(--conH) + 48px);max-width:min(520px,55%);display:flex;flex-direction:column;gap:2px;pointer-events:none;z-index:5}
 #log div{font-weight:700;font-size:15px;text-shadow:0 1px 2px #000,0 0 4px #000;transition:opacity .6s}
 /* scoreboard: held open with Tab, both teams face to face */
@@ -362,53 +364,53 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   <canvas id="cv" aria-label="Battlefield. Left-click selects, right-click moves or attacks."></canvas>
   <div id="labels"></div>
   <div id="log" aria-live="polite"></div>
-    <button id="heroBtn" type="button" title="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
+    <button id="heroBtn" type="button" data-tip="hero" aria-label="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
   <div id="hint" hidden></div>
   <div id="chan" hidden><span id="chanT">Recalling</span><i><b id="chanF"></b></i></div>
   <div id="selbox" hidden></div>
 
   <header id="top">
-    <button class="mbtn" id="questBtn" type="button" title="Quests (F9)">Quests</button>
-    <button class="mbtn" id="pauseBtn" type="button" title="Menu and pause (F10 or P)">Menu</button>
-    <button class="mbtn" id="allyBtn" type="button" title="Allies (F11)">Allies</button>
-    <button class="mbtn" id="logBtn" type="button" title="Message log (F12)">Log</button>
+    <button class="mbtn" id="questBtn" type="button" data-tip="quests">Quests</button>
+    <button class="mbtn" id="pauseBtn" type="button" data-tip="menu">Menu</button>
+    <button class="mbtn" id="allyBtn" type="button" data-tip="allies">Allies</button>
+    <button class="mbtn" id="logBtn" type="button" data-tip="log">Log</button>
     <div id="plaque"><div class="in">
-      <div class="cbar"><span>Sunward</span><div class="bar" id="c0"><i></i></div></div>
-      <div id="wave">Wave <span id="wn">0</span><b id="wt">0:20</b></div>
-      <div class="cbar r"><span>Thornmarch</span><div class="bar" id="c1"><i></i></div></div>
+      <div class="cbar" data-tip="castle0"><span>Sunward</span><div class="bar" id="c0"><i></i></div></div>
+      <div id="wave" data-tip="wave">Wave <span id="wn">0</span><b id="wt">0:20</b></div>
+      <div class="cbar r" data-tip="castle1"><span>Thornmarch</span><div class="bar" id="c1"><i></i></div></div>
     </div></div>
     <div id="res">
-      <span title="Gold"><img id="icGold" alt="Gold"><b id="gold">0</b></span>
-      <span title="Unspent skill points"><img id="icAp" alt="Skill points"><b id="apv">0</b></span>
-      <button id="kdBtn" class="kd" type="button" title="Kills / deaths / assists. Hold Tab for the scoreboard"><img id="icKd" alt="Kills, deaths and assists"><b id="kd">0 / 0 / 0</b></button>
-      <span id="todW" title="Time of day"><i id="todI"></i><b id="todt">8:00</b></span>
-      <span class="kd" title="Game time"><b id="clock">0:00</b></span>
+      <span data-tip="gold"><img id="icGold" alt="Gold"><b id="gold">0</b></span>
+      <span data-tip="ap"><img id="icAp" alt="Skill points"><b id="apv">0</b></span>
+      <button id="kdBtn" class="kd" type="button" data-tip="kda"><img id="icKd" alt="Kills, deaths and assists"><b id="kd">0 / 0 / 0</b></button>
+      <span id="todW" data-tip="tod"><i id="todI"></i><b id="todt">8:00</b></span>
+      <span class="kd" data-tip="clock"><b id="clock">0:00</b></span>
     </div>
   </header>
 
   <footer id="console">
-    <div id="mapwell" class="well"><canvas id="mini" aria-label="Minimap. Click to send your hero there."></canvas></div>
+    <div id="mapwell" class="well"><canvas id="mini" data-tip="map" aria-label="Minimap. Click to send your hero there."></canvas></div>
     <div id="center">
       <div id="portWrap">
-        <div id="portWell" class="well" title="Select your hero (F1)"><canvas id="port" aria-hidden="true"></canvas><img id="portImg" alt="" hidden></div>
-        <div class="vit" id="hpt">0 / 0</div>
-        <div class="vit" id="mpt">0 / 0</div>
+        <div id="portWell" class="well" data-tip="port"><canvas id="port" aria-hidden="true"></canvas><img id="portImg" alt="" hidden></div>
+        <div class="vit" id="hpt" data-tip="hp">0 / 0</div>
+        <div class="vit" id="mpt" data-tip="mp">0 / 0</div>
       </div>
       <div id="info" class="well">
-        <div class="ih"><span id="hname">Choose a hero</span><span id="htitle"></span></div>
-        <div id="hsub"></div>
-        <div class="xp" id="xpb"><i></i><span id="xpt"></span></div>
+        <div class="ih" data-tip="who"><span id="hname">Choose a hero</span><span id="htitle"></span></div>
+        <div id="hsub" data-tip="who"></div>
+        <div class="xp" id="xpb" data-tip="xp"><i></i><span id="xpt"></span></div>
         <div id="stats">
-          <div class="st"><img id="iDmg" alt=""><div><small>Damage</small><b id="sDmg">-</b></div></div>
-          <div class="st"><img id="iAr" alt=""><div><small>Armour</small><b id="sAr">-</b></div></div>
-          <div class="st"><img id="iInn" alt=""><div><small>Innate</small><b id="sInn">-</b></div></div>
+          <div class="st" data-tip="dmg"><img id="iDmg" alt=""><div><small>Damage</small><b id="sDmg">-</b></div></div>
+          <div class="st" data-tip="arm"><img id="iAr" alt=""><div><small>Armour</small><b id="sAr">-</b></div></div>
+          <div class="st" data-tip="inn"><img id="iInn" alt=""><div><small>Innate</small><b id="sInn">-</b></div></div>
           <div class="st at" id="attrs">
-            <div data-a="str"><img id="iStr" alt=""><span>Str</span><b id="aStr">-</b></div>
-            <div data-a="agi"><img id="iAgi" alt=""><span>Agi</span><b id="aAgi">-</b></div>
-            <div data-a="int"><img id="iInt" alt=""><span>Int</span><b id="aInt">-</b></div>
+            <div data-a="str" data-tip="str"><img id="iStr" alt=""><span>Str</span><b id="aStr">-</b></div>
+            <div data-a="agi" data-tip="agi"><img id="iAgi" alt=""><span>Agi</span><b id="aAgi">-</b></div>
+            <div data-a="int" data-tip="int"><img id="iInt" alt=""><span>Int</span><b id="aInt">-</b></div>
           </div>
         </div>
-        <div id="sMore"></div>
+        <div id="sMore" data-tip="more"></div>
       </div>
     </div>
     <div id="invWrap"><div class="ilabel">Inventory</div><div id="inv" class="well" role="toolbar" aria-label="Inventory"></div></div>
@@ -504,13 +506,13 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122217';</script>
-<script src="icons.js?v=2026122217"></script>
-<script src="render3d.js?v=2026122217"></script>
-<script src="game.js?v=2026122217"></script>
+<script>window.VALE_V = '2026122218';</script>
+<script src="icons.js?v=2026122218"></script>
+<script src="render3d.js?v=2026122218"></script>
+<script src="game.js?v=2026122218"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="net.js?v=2026122217"></script>
-<script src="gamelist.js?v=2026122217"></script>
-<script src="lobby.js?v=2026122217"></script>
+<script src="net.js?v=2026122218"></script>
+<script src="gamelist.js?v=2026122218"></script>
+<script src="lobby.js?v=2026122218"></script>
 </body>
 </html>

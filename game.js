@@ -146,8 +146,8 @@ const HEROES = [
   {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.8, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 480, dmg: 30, ai: 1.3, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], ult: 'chain', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
   {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 860, dmg: 26, ai: 1.7, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], ult: 'wardens', idesc: 'Stone Wall: takes 15% less damage from everything.'},
   {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 760, dmg: 28, ai: 1.6, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'heavy', 'stone', 'leech'], ult: 'second', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
-  {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], ult: 'chain', idesc: 'Hymn: allies within 450 regenerate 6 health per second, +1 per level.'},
-  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 520, dmg: 25, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], ult: 'wardens', idesc: 'Barkward: allies within 450 gain 3 armour.'},
+  {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], ult: 'chain', idesc: 'Hymn: allies within 480 regenerate 6 health per second, +1 per level.'},
+  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 520, dmg: 25, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], ult: 'wardens', idesc: 'Barkward: allies within 480 gain 3 armour.'},
   {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 3.0, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 470, dmg: 29, ai: 1.2, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], ult: 'eclipse', idesc: 'Slippery: 20% chance to dodge attacks.'},
   {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 560, dmg: 33, ai: 1.3, rng: 70, ms: 231, ar: 2, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], ult: 'second', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
   {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.9], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], ult: 'grove', idesc: 'Kinship: your summons have 25% more health and deal 15% more damage.'},
@@ -1469,7 +1469,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 R3.init({MW, MH, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, laneDist, riverX, TREES, PONDS, RUINS, H: terrainH});
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iDmg').src = IC('wpn'); $('iAr').src = IC('plt'); $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
-for (const d of $('attrs').children) d.title = `${ATTR[d.dataset.a]}. ${ATTR_D[d.dataset.a]} The primary attribute also adds +1 damage per point.`;
 
 /* ----- fog of war: the player's side sees around its units and buildings ----- */
 const fogGrid = new Uint8Array(FW * FH);
@@ -1812,16 +1811,89 @@ function invTip(i) {
   const d = ITEMS[it.id];
   return `<div class="tt">${d.n}${d.use ? ` (<span class="gold">${i + 1}</span>)` : ''}${d.stack ? ` <span class="gold">[${it.c}]</span>` : ''}</div><p>${d.d}</p><p style="color:var(--dim)">Right-click to sell for ${Math.floor(d.cost * 0.5) * (it.c || 1)} gold at your base.</p>`;
 }
+/* ----- tooltips for the numbers in the interface: elements marked data-tip="name" ----- */
+const N1 = v => String(Math.round(v * 10) / 10), N2 = v => String(Math.round(v * 100) / 100);
+const tHead = (t, v) => `<div class="tt">${t}${v !== undefined && v !== '' ? ` <span class="gold">${v}</span>` : ''}</div>`;
+const tRows = rows => rows.filter(Boolean).map(([k, v]) => `<div class="ln"><span>${k}</span><b>${v}</b></div>`).join('');
+const tDim = t => `<p class="dm">${t}</p>`;
+const learnedLines = (m, ids) => ids.filter(id => lvlOf(m, id)).map(id => `<p class="nx">${esc(SK[id].n)}: ${esc(SK[id].d(lvlOf(m, id)))}</p>`).join('');
+function attrTip(m, k) {
+  const d = hdef(m), i = ['str', 'agi', 'int'].indexOf(k), v = m[k], b = m.abon ? m.abon[i] : 0, up = v - d.at[i];
+  const gives = k === 'str' ? [['Health from levels and items', '+' + 22 * up], ['Health regeneration', N1(0.065 * v) + ' per second']]
+    : k === 'agi' ? [['Armour from levels and items', '+' + N1(0.15 * up)], ['Attack speed from levels and items', '+' + up + '%']]
+    : [['Mana from levels and items', '+' + 14 * up], ['Mana regeneration', N1(0.045 * v) + ' per second']];
+  if (d.pri === k) gives.push(['Damage from levels and items', '+' + up]);
+  return tHead(ATTR[k], v) + (d.pri === k ? `<p class="gold">${esc(d.name)}'s main attribute: each point also adds 1 damage.</p>` : '') + `<p>${ATTR_D[k]}</p>`
+    + tRows([['Start', d.at[i]], ['Per level', '+' + d.gr[i]], b && ['From items', '+' + b], ...gives]);
+}
+const castleTip = t => { const c = G.ents.find(e => e.kind === 'castle' && e.team === t); return tHead(`${FACTIONS[t].name} castle`, c ? Math.round(100 * Math.max(0, c.hp) / c.mhp) + '%' : '') + tRows([c && ['Health', `${Math.max(0, Math.ceil(c.hp))} / ${Math.round(c.mhp)}`]])
+  + `<p>${t === myT() ? 'Your castle. If it falls, you lose the battle.' : 'The enemy castle. Destroy it to win.'}</p>`; };
+const TIPS = {
+  dmg(m) {
+    const d = hdef(m), a = dmgOf(m), it = m.idmg || 0;
+    return tHead('Damage', `${Math.round(a * 0.9)} - ${Math.round(a * 1.1)}`) + `<p>What one normal attack deals, before the target's armour.</p>`
+      + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.witherT > G.t && ['Withered', '-30%'],
+        ['Attacks every', m.ai0.toFixed(2) + 's'], ['Damage per second', Math.round(a / m.ai0)], ['Against buildings', d.innate === 'tinker' ? '81%' : '60%']])
+      + learnedLines(m, ['keen', 'heavy', 'leech']);
+  },
+  arm(m) {
+    const a = armorOf(m), it = m.iar || 0, au = m.auraAr || 0, st = lvlOf(m, 'stone') ? 1 + 0.8 * lvlOf(m, 'stone') : 0;
+    return tHead('Armour', N1(a)) + `<p>${a >= 0 ? `You take <b>${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}% less damage</b> from attacks and skills.` : 'Below zero: you take 20% more damage.'}</p>`
+      + tRows([['Hero and agility', N1(m.ar0 - it - st)], st && [SK.stone.n, '+' + N1(st)], it && ['Items', '+' + N1(it)], au && ['Ally aura', '+' + N1(au)]]) + (m.innate === 'wall' ? '<p class="nx">Stone Wall takes off another 15% after armour.</p>' : '') + learnedLines(m, ['thorn']);
+  },
+  inn(m) { const [n, t] = hdef(m).idesc.split(': '); return tHead(esc(n)) + '<div class="meta"><span>Innate</span><span>Always active</span></div>' + `<p>${esc(t[0].toUpperCase() + t.slice(1))}</p>`
+    + (m.innate === 'hymn' ? tRows([['At your level', `${6 + m.lvl} health per second`]]) : '') + tDim(`Only ${esc(hdef(m).name)} has this. It needs no skill points.`); },
+  str: m => attrTip(m, 'str'), agi: m => attrTip(m, 'agi'), int: m => attrTip(m, 'int'),
+  more(m) { const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(m.ms)], ['Attacks every', m.ai0.toFixed(2) + 's']])
+    + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
+  xp(m) { const n = xpNeed(m.lvl), mx = m.lvl >= 20; return tHead('Experience', `[Level ${m.lvl}]`) + (mx ? '<p>You have reached the highest level.</p>' : tRows([['Now', `${Math.floor(m.xp)} / ${n}`], ['To the next level', Math.ceil(n - m.xp)]]))
+    + '<p>Earned whenever an enemy dies within 800 of you, shared between the allied heroes there. Each level raises your attributes and gives a skill point.</p>'; },
+  who(m) {
+    if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
+      if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>`; }
+      if (e.kind === 'creep' && UT[e.ut]) return tHead(UT[e.ut].n) + `<p>${UT[e.ut].d}</p>${SP_TXT[UT[e.ut].sp] ? `<p class="nx">${SP_TXT[UT[e.ut].sp]}</p>` : ''}` + (e.team !== myT() && e.bty ? tRows([['Gold for the last hit', `${Math.round(e.bty * 0.8)} - ${Math.round(e.bty * 1.2)}`]]) : '');
+      if (e.kind === 'tower') return tHead(entName(e)) + `<p>Shoots at enemies in range, and turns on heroes who attack an allied hero near it. Destroying it gives every hero on the other side 150 gold.</p>`;
+      if (e.kind === 'barracks') return tHead(entName(e)) + `<p>${BK_DEF[e.bk].d} While it stands, its soldiers march down this lane. Destroying it gives every hero on the other side 100 gold.</p>`;
+      return e.kind === 'castle' ? castleTip(e.team) : tHead(entName(e)) + '<p>Summoned by a hero. It fades after a while.</p>'; }
+    if (sel !== 'hero') return tHead($('hname').textContent) + `<p>${sel === 'merch' ? 'Sells relics and tomes, and moves to another spot every 90 seconds.' : isBkSel() ? BK_DEF[bkKind()].d : SHOP_DEF[sel].d}</p>` + tDim('Esc goes back to your hero.');
+    const d = hdef(m); return tHead(`${esc(d.name)} ${esc(d.title)}`, `[Level ${m.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p>` + tDim('Highest level: 20.');
+  },
+  port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + (sel === 'ent' ? tDim('Click here or press F1 to go back to your hero.') : ''),
+  hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap ? ' You have a skill point to spend: press O.' : ''}</p>`,
+  hp(m) { if (sel !== 'hero') return tHead('Health') + '<p>Health of what you have selected.</p>';
+    return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`]])
+      + `<p>Strength raises both. Your fountain heals you quickly.</p>` + tDim(`If you die now, you return after ${Math.round(6 + m.lvl * 1.5)}s and lose up to ${15 * m.lvl} gold.`); },
+  mp(m) { if (sel !== 'hero') return tHead('Mana') + '<p>Mana of what you have selected.</p>';
+    return tHead('Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`) + tRows([['Regeneration', `${N1(m.mreg + (m.imreg || 0))} per second`]]) + '<p>Spent on skills. Intelligence raises both. Your fountain refills it quickly.</p>'; },
+  gold: m => tHead('Gold', Math.floor(m.gold)) + '<p>Buys soldiers, army upgrades, items and relics. Click a building in your base to spend it.</p>' + tRows([['Last hit on a soldier', 'its bounty, 20 and up'], ['Soldier killed by your army', '+1'], ['Enemy tower destroyed', '+150'], ['Enemy barracks destroyed', '+100'], ['Enemy hero killed', '40 + 15 per level']]),
+  ap: m => tHead('Skill points', m.ap) + `<p>${m.ap ? 'Press O to spend them.' : 'You get one each time you level up.'} Each point raises one skill by a level.</p>`,
+  kda: m => tHead('Kills / deaths / assists') + tRows([['Enemy heroes killed', m.kills], ['Deaths', m.deaths], ['Assists', m.assists || 0], ['Soldiers killed', m.ck]]) + '<p>You get an assist when you hurt a hero in the 10 seconds before it dies. Hold Tab for the scoreboard.</p>',
+  tod: () => tHead('Time of day', $('todt').textContent) + `<p>${isNight(G.t) ? 'Night: everyone sees less far until 6:00.' : 'Day: night falls at 18:00, and everyone sees less far then.'}</p>` + tRows([['Hero sight by day', SIGHT.hero[0]], ['Hero sight by night', SIGHT.hero[1]]]),
+  clock: () => tHead('Game time', mmss(G.t)) + '<p>How long this battle has lasted.</p>',
+  wave: () => tHead('Wave', G.wave) + tRows([['Next wave in', mmss(Math.ceil(G.waveT))]]) + `<p>Every ${WAVE_EVERY} seconds both sides send their soldiers down all three lanes. Recruit more at your barracks and they join every wave.</p>`,
+  castle0: () => castleTip(0), castle1: () => castleTip(1),
+  map: () => tHead('Minimap') + '<p>Click to send your hero there.</p>' + tRows([['White dot', 'your hero'], ['Yellow', 'Sunward Crown'], ['Red', 'Thornmarch'], ['Violet dot', 'wandering merchant'], ['White outline', 'what you see now']]),
+  quests: () => tHead('Quests', 'F9') + '<p>What to do to win, and the controls.</p>', menu: () => tHead('Menu', 'F10') + `<p>${NET ? 'Pause, sound and leaving the game.' : 'Pauses the battle. P does the same.'}</p>`,
+  allies: () => tHead('Allies', 'F11') + '<p>The heroes fighting on your side.</p>', log: () => tHead('Message log', 'F12') + '<p>Everything that was announced so far.</p>',
+};
 function showTip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = html; t.hidden = false; }
 function tipOf(el) {
   if (el.classList.contains('cbtn')) return cmdTip(el);
   if (el.dataset.inv) return invTip(+el.dataset.inv);
+  if (el.dataset.tip) return TIPS[el.dataset.tip](me());
   return '';
 }
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
-  const el = e.target.closest && e.target.closest('.cbtn,[data-inv]');
-  tipFor = el || null; showTip(el && me() ? tipOf(el) : '');
+  const el = e.target.closest && e.target.closest('.cbtn,[data-inv],[data-tip]');
+  tipFor = el || null; showTip(el && me() ? tipOf(el) : ''); placeTip(el);
 });
+// next to what it explains for things in the top bar; otherwise in the usual corner above the command card
+function placeTip(el) {
+  const t = $('tip'), up = el && el.dataset.tip && el.closest('#top,#heroBtn'); t.classList.toggle('up', !!up);
+  if (!up) { t.style.left = t.style.top = ''; return; }
+  const b = el.getBoundingClientRect(), side = el.id === 'heroBtn';
+  t.style.left = (side ? b.right + 10 : clamp(b.left + b.width / 2 - 165, 10, innerWidth - 352)) + 'px'; t.style.top = (side ? b.top : Math.max(b.bottom, 40) + 10) + 'px';
+}
 const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipOf(tipFor)); else if (tipFor) { tipFor = null; showTip(''); } };
 
 /* ----- learning skills ----- */
@@ -1899,8 +1971,8 @@ function hud() {
       const i = ['str', 'agi', 'int'].indexOf(k), b = m.abon ? m.abon[i] : 0;
       $(id).innerHTML = `${m[k] - b}${b ? ` <span class="bon">+${b}</span>` : ''}`; $(id).parentElement.classList.toggle('pri', d.pri === k);
     }
-    const [inn, innD] = d.idesc.split(': ');
-    $('sInn').textContent = inn; $('sInn').parentElement.parentElement.title = innD;
+    const [inn] = d.idesc.split(': ');
+    $('sInn').textContent = inn;
     if ($('iInn')._k !== d.innate) { $('iInn')._k = d.innate; $('iInn').src = IC(INNATE_ICON[d.innate]); }
     $('sMore').textContent = `${ATTR[d.pri]} hero · ${d.ranged ? 'ranged' : 'melee'} · range ${m.rng} · speed ${Math.round(m.ms)} · attacks every ${m.ai0.toFixed(2)}s${m.relic ? ' · ' + SK[m.relic].n : ''}`;
   }
@@ -1908,7 +1980,7 @@ function hud() {
   $('heroBtnL').textContent = m.lvl; $('heroBtnP').hidden = !m.ap;
   $('heroBtnHp').style.width = (100 * m.hp / m.mhp) + '%'; $('heroBtnHp').style.background = hpCol(m.hp / m.mhp); $('heroBtnMp').style.width = (100 * m.mp / m.mmp) + '%';
   const hr = hourOf(G.t); $('todt').textContent = `${Math.floor(hr)}:${String(Math.floor((hr % 1) * 60)).padStart(2, '0')}`;
-  $('todI').classList.toggle('night', isNight(G.t)); $('todW').title = isNight(G.t) ? 'Night: sight is shorter until 6:00' : 'Day: night falls at 18:00';
+  $('todI').classList.toggle('night', isNight(G.t));
   renderPanels();
 { // health and mana of whatever is selected; shops have neither
     const v = sel === 'hero' ? m : sel === 'ent' ? get(selEnt) : selBk ? get(selBk.id) : null;

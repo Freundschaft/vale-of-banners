@@ -134,7 +134,7 @@ function artBiped(key, style) {
   const R = rig(), m = src.clone(true); R.inner.add(m);
   for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
-  R.anim = animBiped; R.style = style || 'melee'; R.lean = 0; R.top = src.userData.top || 22; R.art = 1;
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1;
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
@@ -208,8 +208,11 @@ function animBiped(R, st) {
 function animJoints(R, st, s, c, mv, aL, aR) {
   const idle = 1 - mv;
   // the knee folds while its leg swings forward, and stays a little soft when standing
-  R.shinL.rotation.z = -(0.12 + 1.05 * Math.max(0, c) ** 1.5 * mv + 0.08 * idle);
-  R.shinR.rotation.z = -(0.12 + 1.05 * Math.max(0, -c) ** 1.5 * mv + 0.08 * idle);
+  const crouch = R.crouch || 0.12;
+  R.shinL.rotation.z = -(crouch + 1.05 * Math.max(0, c) ** 1.5 * mv + 0.08 * idle);
+  R.shinR.rotation.z = -(crouch + 1.05 * Math.max(0, -c) ** 1.5 * mv + 0.08 * idle);
+  // the thigh tips forward as much as the shin folds back, so the feet stay under the body
+  if (!mv) { R.legL.rotation.z += crouch * 0.5; R.legR.rotation.z += crouch * 0.5; }
   // thighs reach further forward than back, like a real stride
   R.legL.rotation.z += 0.18 * mv; R.legR.rotation.z += 0.18 * mv;
   // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up

@@ -29,12 +29,14 @@ function merge(list) {
   out.computeBoundingSphere(); return out;
 }
 // shapes
+// classic RTS units are low-poly and faceted: segment counts are capped and normals are flat
+const LO = (n, m) => Math.min(n, m);
 const S = {
   box: (w, h, d) => new T.BoxGeometry(w, h, d),
-  cyl: (rt, rb, h, n) => new T.CylinderGeometry(rt, rb, h, n || 12),
-  sph: (r, ws, hs, ps, pl, ts, tl) => new T.SphereGeometry(r, ws || 14, hs || 10, ps, pl, ts, tl),
-  cone: (r, h, n) => new T.ConeGeometry(r, h, n || 10),
-  tor: (r, t, rs, ts, arc) => new T.TorusGeometry(r, t, rs || 6, ts || 16, arc),
+  cyl: (rt, rb, h, n) => new T.CylinderGeometry(rt, rb, h, LO(n || 8, 8)),
+  sph: (r, ws, hs, ps, pl, ts, tl) => new T.SphereGeometry(r, LO(ws || 8, 8), LO(hs || 6, 6), ps, pl, ts, tl),
+  cone: (r, h, n) => new T.ConeGeometry(r, h, LO(n || 6, 6)),
+  tor: (r, t, rs, ts, arc) => new T.TorusGeometry(r, t, LO(rs || 4, 4), LO(ts || 10, 10), arc),
   // profile points from top to bottom; turned around so the faces point outward
   lathe: (pts, n) => new T.LatheGeometry(pts.slice().sort((a, b) => a[1] - b[1]).map(([x, y]) => new T.Vector2(x, y)), n || 14),
   tube: (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 12, r, n || 6, false),
@@ -48,7 +50,7 @@ const S = {
     g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - b.min.x) / (b.max.x - b.min.x), (p.getY(i) - b.min.y) / (b.max.y - b.min.y)); return g; },
 };
 // build a part list: [shape geometry, tile name, pos, rot, scale, uvRepeat]
-function parts(tiles, list) { return merge(list.map(([g, t, pos, rot, scl, rep]) => place(inTile(g, tiles[t], rep), pos, rot, scl))); }
+function parts(tiles, list) { return merge(list.map(([g, t, pos, rot, scl, rep]) => { const q = place(inTile(g, tiles[t], rep), pos, rot, scl); q.computeVertexNormals(); return q; })); }
 
 /* ---------- heads ---------- */
 // Big, modelled faces, the way classic RTS units are made: at game distance a painted face disappears,
@@ -118,67 +120,71 @@ function varka(team) {
     ['strap', 'leather', {c: '#3f2a1c', stitch: [0.5]}],
     ['team', 'cloth', {c: tm.c, folds: 3}],
   ], 11 + team);
-  const t = at.tiles, b = 1.15;
+  const t = at.tiles;
+  // Proportions after classic RTS heroes: a small head set low and forward between huge shoulders,
+  // a V-shaped chest over a narrow waist, long thick arms with big fists, short heavy legs, big boots.
   const torso = ([
     // waist and belt
-    [S.cyl(3.9, 3.6, 3.4, 14), 'leather', [0, 1.4, 0], 0, [0.85 * b, 1, 1.1 * b]],
-    [S.tor(3.9, 0.75, 6, 18), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85 * b, 1.1 * b, 1]],
-    [S.box(1.2, 2.2, 2.6), 'gold', [3.5 * b, 1.6, 0]],
-    // barrel chest, leaning forward a little
-    [S.cyl(5.3, 4, 9.5, 14), 'leather', [0.3, 7.6, 0], [0, 0, -0.06], [0.82 * b, 1, 1.12 * b]],
-    [S.sph(5.2, 14, 8, 0, PI * 2, 0, PI / 2), 'leather', [0.2, 12.2, 0], 0, [0.82 * b, 0.45, 1.12 * b]],
-    // crossed chest straps with a skull-like bone boss
-    [S.box(1, 12, 1.4), 'strap', [3.9, 7.5, 0], [0.75, 0, 0.12]],
-    [S.box(1, 12, 1.4), 'strap', [3.9, 7.5, 0], [-0.75, 0, 0.12]],
-    [S.sph(1.4, 10, 8), 'bone', [4.6, 7.8, 0]],
+    [S.cyl(3.6, 3.3, 3.2, 8), 'leather', [0, 1.3, 0], 0, [0.9, 1, 1.15]],
+    [S.tor(3.6, 0.8, 4, 10), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.9, 1.15, 1]],
+    [S.box(1.4, 2.6, 3), 'gold', [3.4, 1.6, 0]],
+    // V chest: narrow at the belt, very wide at the shoulders, pitched forward
+    [S.cyl(6.6, 3.6, 9.5, 8), 'leather', [0.4, 7.4, 0], [0, 0, -0.12], [0.78, 1, 1.25]],
+    [S.sph(6.6, 8, 6, 0, PI * 2, 0, PI / 2), 'leather', [0.9, 12.1, 0], [0, 0, -0.12], [0.78, 0.42, 1.25]],
+    // chest straps and a bone boss
+    [S.box(1.2, 12, 1.6), 'strap', [4.6, 7.5, 0], [0.75, 0, 0.1]],
+    [S.box(1.2, 12, 1.6), 'strap', [4.6, 7.5, 0], [-0.75, 0, 0.1]],
+    [S.sph(1.7, 6, 5), 'bone', [5.3, 7.8, 0]],
     // fur collar
-    [S.tor(4.0, 1.15, 7, 18), 'fur', [-0.3, 12.2, 0], [PI / 2, 0, 0], [0.9 * b, 1.1 * b, 1]],
-    // head, helmet, horns, nose guard
-    ...head({x: 1.1, y: 16.6, r: 4.1, beard: true, brow: 1.3}),
-    // helmet sits above the brow, so the face stays open
-    [S.lathe([[0.1, 3.6], [1.8, 3.4], [3.4, 2.5], [4.3, 1.1], [4.5, 0], [4.6, -0.3]], 18), 'helm', [0.7, 19, 0], [0, 0, 0.12], [1, 0.95, 1]],
-    [S.tor(4.55, 0.5, 5, 20), 'gold', [0.7, 18.9, 0], [PI / 2, 0, 0.12]],
-    [S.horn([[0, 0, 0], [0.4, 1.4, 2.4], [1.6, 4.4, 4.2], [3.4, 7, 4.4]], 1.25), 'bone', [0.5, 20.6, 3.4]],
-    [S.horn([[0, 0, 0], [0.4, 1.4, -2.4], [1.6, 4.4, -4.2], [3.4, 7, -4.4]], 1.25), 'bone', [0.5, 20.6, -3.4]],
-    // bone and fur shoulder pads with spikes
-    [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, 6.6], 0, [1.1, 0.8, 1]],
-    [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, -6.6], 0, [1.1, 0.8, 1]],
-    [S.sph(2.9, 12, 8, 0, PI * 2, 0, PI / 2), 'bone', [0, 11.4, 6.8], 0, [1.1, 0.7, 1]],
-    [S.sph(2.9, 12, 8, 0, PI * 2, 0, PI / 2), 'bone', [0, 11.4, -6.8], 0, [1.1, 0.7, 1]],
-    [S.cone(0.8, 3.6, 7), 'bone', [0.4, 13.4, 7.6], [0.35, 0, 0]], [S.cone(0.8, 3.6, 7), 'bone', [-1.3, 13, 7.4], [0.4, 0, 0.3]],
-    [S.cone(0.8, 3.6, 7), 'bone', [0.4, 13.4, -7.6], [-0.35, 0, 0]], [S.cone(0.8, 3.6, 7), 'bone', [-1.3, 13, -7.4], [-0.4, 0, 0.3]],
-    // cape: an open half-cylinder hanging from the shoulders, flaring toward the hem
-    [S.cyl(5.6, 7.2, 14, 14, 1), 'cape', [-0.8, 5.2, 0], [0, PI, 0], [0.55, 1, 1.1]],
+    [S.tor(4.4, 1.6, 4, 10), 'fur', [0.6, 12.6, 0], [PI / 2, 0, -0.12], [1, 1.2, 1]],
+    // head: small, low and forward
+    ...head({x: 2.6, y: 14.6, r: 3.0, beard: true, brow: 1.5}),
+    // helmet with big horns
+    [S.lathe([[0.1, 3.6], [1.8, 3.4], [3.4, 2.5], [4.3, 1.1], [4.5, 0], [4.6, -0.3]], 8), 'helm', [2.2, 16.3, 0], [0, 0, 0.12], [0.75, 0.72, 0.75]],
+    [S.tor(3.45, 0.45, 4, 10), 'gold', [2.2, 16.2, 0], [PI / 2, 0, 0.12]],
+    [S.horn([[0, 0, 0], [0.4, 1.6, 2.8], [2, 5, 4.8], [4.4, 8, 5]], 1.3), 'bone', [2, 17.2, 2.6]],
+    [S.horn([[0, 0, 0], [0.4, 1.6, -2.8], [2, 5, -4.8], [4.4, 8, -5]], 1.3), 'bone', [2, 17.2, -2.6]],
+    // huge fur and bone shoulder pads with spikes
+    [S.sph(4.8, 8, 6, 0, PI * 2, 0, PI / 1.7), 'fur', [0.4, 11, 7.8], [0.2, 0, 0], [1.15, 0.85, 1]],
+    [S.sph(4.8, 8, 6, 0, PI * 2, 0, PI / 1.7), 'fur', [0.4, 11, -7.8], [-0.2, 0, 0], [1.15, 0.85, 1]],
+    [S.sph(4.1, 8, 6, 0, PI * 2, 0, PI / 2), 'bone', [0.4, 12.2, 8.2], [0.25, 0, 0], [1.15, 0.75, 1]],
+    [S.sph(4.1, 8, 6, 0, PI * 2, 0, PI / 2), 'bone', [0.4, 12.2, -8.2], [-0.25, 0, 0], [1.15, 0.75, 1]],
+    [S.cone(1.1, 5, 5), 'bone', [1.2, 15, 9.4], [0.45, 0, -0.1]], [S.cone(1.1, 5, 5), 'bone', [-1.4, 14.6, 9.2], [0.5, 0, 0.35]],
+    [S.cone(1.1, 5, 5), 'bone', [1.2, 15, -9.4], [-0.45, 0, -0.1]], [S.cone(1.1, 5, 5), 'bone', [-1.4, 14.6, -9.2], [-0.5, 0, 0.35]],
+    // cape
+    [S.cyl(6.6, 8, 14, 8, 1), 'cape', [-1.4, 5.2, 0], [0, PI, 0], [0.55, 1, 1.2]],
     // loincloth front and back
-    [S.box(0.5, 6, 4.2), 'team', [3.2, -1.8, 0], [0, 0, 0.12]],
-    [S.box(0.5, 6, 4.4), 'trousers', [-3.4, -1.8, 0], [0, 0, -0.12]],
-  ].map(p => p[0].type === 'CylinderGeometry' && p[1] === 'cape' ? [new T.CylinderGeometry(5.6, 7.2, 14, 14, 1, true, PI * 0.15, PI * 0.7), ...p.slice(1)] : p));
+    [S.box(0.5, 6.4, 4.4), 'team', [3.2, -1.9, 0], [0, 0, 0.12]],
+    [S.box(0.5, 6.4, 4.6), 'trousers', [-3.4, -1.9, 0], [0, 0, -0.12]],
+  ].map(p => p[0].type === 'CylinderGeometry' && p[1] === 'cape' ? [new T.CylinderGeometry(6.6, 8, 14, 8, 1, true, PI * 0.15, PI * 0.7), ...p.slice(1)] : p));
   const arm = (right) => ([
-    [S.sph(2.1, 12, 10), 'skin', [0, -0.6, 0]],
-    [S.cyl(1.9, 1.6, 5, 12), 'skin', [0, -3.4, 0]],
-    [S.cyl(1.75, 1.45, 4.4, 12), 'skin', [0, -7, 0]],
-    [S.cyl(1.95, 1.75, 3, 12), 'strap', [0, -7.6, 0]],
-    [S.tor(1.9, 0.35, 5, 14), 'iron', [0, -6.2, 0], [PI / 2, 0, 0]],
-    [S.sph(1.85, 12, 10), 'skin', [0.3, -9.6, 0], 0, [1.1, 1, 1]],
+    [S.sph(2.6, 8, 6), 'skin', [0, -0.8, 0]],
+    [S.cyl(2.5, 2.1, 5, 8), 'skin', [0, -3.4, 0]],
+    // big forearm with a bracer, then a big fist
+    [S.cyl(2.7, 2.2, 6, 8), 'skin', [0.2, -8.4, 0]],
+    [S.cyl(2.9, 2.5, 3.6, 8), 'strap', [0.2, -9.4, 0]],
+    [S.tor(2.8, 0.45, 4, 10), 'iron', [0.2, -7.8, 0], [PI / 2, 0, 0]],
+    [S.box(3.8, 3.4, 3.4), 'skin', [0.8, -12.6, 0]],
   ].concat(right ? [
-    // the cleaver: a long haft with rope grip and a broad, notched blade
-    [S.cyl(0.62, 0.62, 25, 8), 'wood', [8, -9.6, 0], [0, 0, -PI / 2]],
-    [S.cyl(0.8, 0.8, 5, 8), 'rope', [1, -9.6, 0], [0, 0, -PI / 2]],
-    [S.sph(1, 8, 6), 'iron', [-4.4, -9.6, 0]],
-    [S.slab([[0, 0], [11, 0], [13, 2.5], [12.5, 9], [10, 12.5], [6, 11], [4, 12.4], [0, 9]], 0.9, 0.25), 'blade', [14, -13.4, 0], 0, [0.75, 0.75, 1]],
-    [S.box(1.4, 2.6, 1.4), 'iron', [14.3, -8.6, 0]],
+    // the cleaver: oversized, as hero weapons are
+    [S.cyl(0.8, 0.8, 30, 6), 'wood', [9, -12.6, 0], [0, 0, -PI / 2]],
+    [S.cyl(1, 1, 5, 6), 'rope', [1, -12.6, 0], [0, 0, -PI / 2]],
+    [S.sph(1.3, 6, 5), 'iron', [-6, -12.6, 0]],
+    [S.slab([[0, 0], [11, 0], [13, 2.5], [12.5, 9], [10, 12.5], [6, 11], [4, 12.4], [0, 9]], 1.2, 0.3), 'blade', [16.5, -18, 0], 0, [1.05, 1.05, 1]],
+    [S.box(1.8, 3.2, 1.8), 'iron', [17, -11.2, 0]],
   ] : [
-    [S.cyl(2.2, 2.0, 3.6, 12), 'iron', [0, -7.4, 0]],
+    [S.cyl(3, 2.7, 4, 8), 'iron', [0.2, -9.2, 0]],
   ]));
   const leg = ([
-    [S.cyl(2.3, 1.9, 6.5, 12), 'trousers', [0, -3, 0]],
-    [S.cyl(1.9, 1.7, 4, 12), 'trousers', [0, -7, 0]],
-    [S.cyl(2.2, 2.1, 3.4, 12), 'boot', [0.2, -9.6, 0]],
-    [S.tor(2.1, 0.8, 6, 14), 'fur', [0.2, -8, 0], [PI / 2, 0, 0]],
-    [S.sph(2.2, 12, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.4, -11.2, 0], 0, [1.6, 0.8, 1]],
-    [S.box(5.4, 0.8, 3.8), 'strap', [0.9, -11.3, 0]],
+    [S.cyl(2.8, 2.3, 6.2, 8), 'trousers', [0, -2.8, 0]],
+    [S.cyl(2.3, 2.1, 4, 8), 'trousers', [0, -7, 0]],
+    // big boots with fur cuffs
+    [S.cyl(2.8, 2.6, 3.6, 8), 'boot', [0.3, -9.6, 0]],
+    [S.tor(2.7, 1, 4, 10), 'fur', [0.3, -7.9, 0], [PI / 2, 0, 0]],
+    [S.sph(2.9, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [2, -11.4, 0], 0, [1.9, 0.8, 1.1]],
+    [S.box(7, 0.9, 4.6), 'strap', [1.6, -11.4, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 30, neck: [0.6, 13.2]});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 8.6, sh: 10, legZ: 3.1, top: 27, neck: [1.8, 12.8], lean: 0.14, crouch: 0.28});
 }
 
 /* ---------- Sunward pikeman (soldier) ---------- */
@@ -202,47 +208,47 @@ function pikeman() {
   ], 21);
   const t = at.tiles;
   const torso = ([
-    [S.cyl(3.6, 3.4, 3, 12), 'mail', [0, 1.3, 0], 0, [0.85, 1, 1.15]],
-    [S.tor(3.6, 0.55, 6, 16), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85, 1.15, 1]],
-    [S.cyl(4.4, 3.7, 9, 12), 'mail', [0, 7, 0], 0, [0.8, 1, 1.12]],
-    // tabard front and back over the mail
-    [S.box(0.4, 11.5, 5.6), 'tabard', [3.3, 4.6, 0], [0, 0, 0.04]],
-    [S.box(0.4, 11.5, 5.6), 'tabard', [-3.4, 4.6, 0], [0, 0, -0.04]],
-    [S.sph(4.3, 12, 8, 0, PI * 2, 0, PI / 2), 'mail', [0, 11.4, 0], 0, [0.8, 0.4, 1.12]],
-    // gorget, head, kettle helmet with brim
-    [S.cyl(2.4, 2.8, 1.6, 12), 'steel', [0.2, 12.2, 0]],
-    ...head({x: 0.7, y: 15, r: 3.5, brow: 1}),
-    [S.lathe([[0.1, 3.6], [1.7, 3.4], [3, 2.5], [3.7, 1], [3.8, 0]], 16), 'steel', [0.3, 16.7, 0], [0, 0, 0.1]],
-    [S.cyl(5.6, 5.6, 0.5, 20), 'steel', [0.3, 16.8, 0], [0, 0, 0.1]],
-    [S.tor(5.6, 0.3, 4, 20), 'gold', [0.3, 16.8, 0], [PI / 2, 0, 0.1]],
-    [S.cone(0.5, 2, 6), 'gold', [0.1, 21, 0]],
-    // shoulder plates
-    [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, 5.4], [0.25, 0, 0], [1.1, 0.75, 1]],
-    [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, -5.4], [-0.25, 0, 0], [1.1, 0.75, 1]],
+    [S.cyl(3.4, 3.2, 3, 8), 'mail', [0, 1.3, 0], 0, [0.88, 1, 1.15]],
+    [S.tor(3.4, 0.6, 4, 10), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.88, 1.15, 1]],
+    // V chest in mail under the tabard
+    [S.cyl(5.4, 3.5, 9, 8), 'mail', [0.2, 7, 0], [0, 0, -0.08], [0.8, 1, 1.2]],
+    [S.box(0.5, 11.5, 6.4), 'tabard', [3.7, 4.6, 0], [0, 0, 0.1]],
+    [S.box(0.5, 11.5, 6.4), 'tabard', [-3.6, 4.6, 0], [0, 0, -0.04]],
+    [S.sph(5.4, 8, 6, 0, PI * 2, 0, PI / 2), 'mail', [0.5, 11.4, 0], [0, 0, -0.08], [0.8, 0.4, 1.2]],
+    // gorget, a small head set forward, kettle helmet with a wide brim
+    [S.cyl(2.6, 3, 1.6, 8), 'steel', [1, 12.3, 0]],
+    ...head({x: 2, y: 14.3, r: 2.7, brow: 1.2}),
+    [S.lathe([[0.1, 3.6], [1.7, 3.4], [3, 2.5], [3.7, 1], [3.8, 0]], 8), 'steel', [1.7, 15.6, 0], [0, 0, 0.1], [0.82, 0.8, 0.82]],
+    [S.cyl(5.4, 5.4, 0.6, 10), 'steel', [1.7, 15.7, 0], [0, 0, 0.1]],
+    [S.tor(5.4, 0.35, 4, 10), 'gold', [1.7, 15.7, 0], [PI / 2, 0, 0.1]],
+    [S.cone(0.6, 2.4, 5), 'gold', [1.4, 19, 0]],
+    // big shoulder plates
+    [S.sph(3.8, 8, 6, 0, PI * 2, 0, PI / 2), 'steel', [0.3, 10.8, 6.4], [0.3, 0, 0], [1.15, 0.8, 1]],
+    [S.sph(3.8, 8, 6, 0, PI * 2, 0, PI / 2), 'steel', [0.3, 10.8, -6.4], [-0.3, 0, 0], [1.15, 0.8, 1]],
   ]);
   const arm = (right) => ([
-    [S.cyl(1.55, 1.35, 4.6, 10), 'mail', [0, -2.8, 0]],
-    [S.cyl(1.45, 1.25, 4, 10), 'steel', [0, -6.6, 0]],
-    [S.sph(1.45, 10, 8), 'strap', [0.2, -9.2, 0]],
+    [S.cyl(1.9, 1.7, 4.6, 8), 'mail', [0, -2.8, 0]],
+    [S.cyl(2.1, 1.8, 5.4, 8), 'steel', [0.1, -8, 0]],
+    [S.box(2.8, 2.6, 2.6), 'strap', [0.5, -11.4, 0]],
   ].concat(right ? [
-    [S.cyl(0.42, 0.42, 46, 6), 'wood', [12, -9.2, 0], [0, 0, -PI / 2]],
-    [S.slab([[0, -1.3], [5.5, 0], [0, 1.3]], 0.4), 'blade', [35, -9.2, 0]],
-    [S.box(1.2, 1.6, 1.6), 'steel', [34.6, -9.2, 0]],
-    [S.tor(0.6, 0.25, 4, 8), 'gold', [33.8, -9.2, 0], [0, PI / 2, 0]],
+    [S.cyl(0.5, 0.5, 50, 5), 'wood', [13, -11.4, 0], [0, 0, -PI / 2]],
+    [S.slab([[0, -1.6], [7, 0], [0, 1.6]], 0.5), 'blade', [38, -11.4, 0]],
+    [S.box(1.4, 2, 2), 'steel', [37.6, -11.4, 0]],
+    [S.tor(0.7, 0.3, 4, 8), 'gold', [36.6, -11.4, 0], [0, PI / 2, 0]],
   ] : [
-    // a round buckler on the forearm
-    [S.cyl(5, 5, 0.8, 20), 'shield', [2.1, -6.6, -1.2], [0, 0, PI / 2]],
-    [S.tor(5, 0.4, 4, 20), 'gold', [2.1, -6.6, -1.2], [0, PI / 2, 0]],
-    [S.sph(1.2, 10, 6, 0, PI * 2, 0, PI / 2), 'gold', [2.6, -6.6, -1.2], [0, 0, -PI / 2]],
+    // a big round shield on the forearm
+    [S.cyl(6.2, 6.2, 0.9, 12), 'shield', [2.5, -8, -1.6], [0, 0, PI / 2]],
+    [S.tor(6.2, 0.5, 4, 12), 'gold', [2.5, -8, -1.6], [0, PI / 2, 0]],
+    [S.sph(1.5, 8, 5, 0, PI * 2, 0, PI / 2), 'gold', [3.1, -8, -1.6], [0, 0, -PI / 2]],
   ]));
   const leg = ([
-    [S.cyl(1.9, 1.6, 6, 10), 'trousers', [0, -3, 0]],
-    [S.cyl(1.6, 1.5, 3.4, 10), 'trousers', [0, -6.6, 0]],
-    [S.cyl(1.8, 1.8, 3, 10), 'boot', [0.2, -9.2, 0]],
-    [S.sph(1.9, 10, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.2, -10.8, 0], 0, [1.6, 0.7, 1]],
-    [S.cyl(1.9, 1.9, 1.6, 10), 'steel', [0.1, -5, 0]],
+    [S.cyl(2.3, 1.9, 6, 8), 'trousers', [0, -3, 0]],
+    [S.cyl(1.9, 1.8, 3.6, 8), 'trousers', [0, -6.8, 0]],
+    [S.cyl(2.3, 2.3, 1.8, 8), 'steel', [0.1, -5.2, 0]],
+    [S.cyl(2.3, 2.2, 3.2, 8), 'boot', [0.3, -9.4, 0]],
+    [S.sph(2.4, 8, 6, 0, PI * 2, 0, PI / 2), 'boot', [1.7, -11, 0], 0, [1.8, 0.75, 1.05]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 24, neck: [0.5, 12.6]});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 7, sh: 9.7, legZ: 2.7, top: 22, neck: [1.2, 12.4], lean: 0.1, crouch: 0.22});
 }
 
 // Joints: hips > legL/legR (thigh) > shinL/shinR (knee), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).
@@ -258,7 +264,7 @@ function bipedGroup(at, o) {
   const root = new T.Group(); root.name = 'unit';
   const hips = grp('hips', root, 0, o.hipY, 0);
   const torso = grp('torso', hips);
-  const isHead = q => q[6] === 'head' || yOf(q) >= 16.5;
+  const isHead = q => q[6] === 'head' || yOf(q) >= 15.5;
   torso.add(mesh(o.torso.filter(q => !isHead(q)), 'torso'));
   const neck = o.neck || [0.5, 13];
   const head = grp('head', torso, neck[0], neck[1], 0); head.add(mesh(o.torso.filter(isHead), 'head', neck[1], neck[0]));
@@ -270,7 +276,7 @@ function bipedGroup(at, o) {
     const a = grp(n, torso, 0, o.sh, z); a.add(mesh(list.filter(q => yOf(q) > ELBOW), n));
     const f = grp('fore' + side, a, 0, ELBOW, 0); f.add(mesh(list.filter(q => yOf(q) <= ELBOW), 'fore' + side, ELBOW));
   }
-  root.userData = {top: o.top};
+  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0};
   return root;
 }
 

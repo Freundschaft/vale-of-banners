@@ -79,7 +79,7 @@ function head(o) {
     [S.box(r * 0.5, r * 0.5, r * 0.9), 'skin', [x + r * 0.58, y - r * 0.68, 0], [0, 0, 0.25]],
     [S.box(r * 0.1, r * 0.08, r * 0.55), 'mouth', [x + r * 0.92, y - r * 0.5, 0], [0, 0, 0.2]],
   );
-  return P;
+  return P.map(q => { q = q.slice(); while (q.length < 6) q.push(undefined); q[6] = 'head'; return q; });
 }
 
 /* ---------- emblems painted on cloth ---------- */
@@ -119,7 +119,7 @@ function varka(team) {
     ['team', 'cloth', {c: tm.c, folds: 3}],
   ], 11 + team);
   const t = at.tiles, b = 1.15;
-  const torso = parts(t, [
+  const torso = ([
     // waist and belt
     [S.cyl(3.9, 3.6, 3.4, 14), 'leather', [0, 1.4, 0], 0, [0.85 * b, 1, 1.1 * b]],
     [S.tor(3.9, 0.75, 6, 18), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85 * b, 1.1 * b, 1]],
@@ -153,7 +153,7 @@ function varka(team) {
     [S.box(0.5, 6, 4.2), 'team', [3.2, -1.8, 0], [0, 0, 0.12]],
     [S.box(0.5, 6, 4.4), 'trousers', [-3.4, -1.8, 0], [0, 0, -0.12]],
   ].map(p => p[0].type === 'CylinderGeometry' && p[1] === 'cape' ? [new T.CylinderGeometry(5.6, 7.2, 14, 14, 1, true, PI * 0.15, PI * 0.7), ...p.slice(1)] : p));
-  const arm = (right) => parts(t, [
+  const arm = (right) => ([
     [S.sph(2.1, 12, 10), 'skin', [0, -0.6, 0]],
     [S.cyl(1.9, 1.6, 5, 12), 'skin', [0, -3.4, 0]],
     [S.cyl(1.75, 1.45, 4.4, 12), 'skin', [0, -7, 0]],
@@ -170,7 +170,7 @@ function varka(team) {
   ] : [
     [S.cyl(2.2, 2.0, 3.6, 12), 'iron', [0, -7.4, 0]],
   ]));
-  const leg = parts(t, [
+  const leg = ([
     [S.cyl(2.3, 1.9, 6.5, 12), 'trousers', [0, -3, 0]],
     [S.cyl(1.9, 1.7, 4, 12), 'trousers', [0, -7, 0]],
     [S.cyl(2.2, 2.1, 3.4, 12), 'boot', [0.2, -9.6, 0]],
@@ -178,7 +178,7 @@ function varka(team) {
     [S.sph(2.2, 12, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.4, -11.2, 0], 0, [1.6, 0.8, 1]],
     [S.box(5.4, 0.8, 3.8), 'strap', [0.9, -11.3, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 30});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 30, neck: [0.6, 13.2]});
 }
 
 /* ---------- Sunward pikeman (soldier) ---------- */
@@ -201,7 +201,7 @@ function pikeman() {
     ['blade', 'blade', {c: '#dfe4ea'}],
   ], 21);
   const t = at.tiles;
-  const torso = parts(t, [
+  const torso = ([
     [S.cyl(3.6, 3.4, 3, 12), 'mail', [0, 1.3, 0], 0, [0.85, 1, 1.15]],
     [S.tor(3.6, 0.55, 6, 16), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85, 1.15, 1]],
     [S.cyl(4.4, 3.7, 9, 12), 'mail', [0, 7, 0], 0, [0.8, 1, 1.12]],
@@ -220,7 +220,7 @@ function pikeman() {
     [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, 5.4], [0.25, 0, 0], [1.1, 0.75, 1]],
     [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, -5.4], [-0.25, 0, 0], [1.1, 0.75, 1]],
   ]);
-  const arm = (right) => parts(t, [
+  const arm = (right) => ([
     [S.cyl(1.55, 1.35, 4.6, 10), 'mail', [0, -2.8, 0]],
     [S.cyl(1.45, 1.25, 4, 10), 'steel', [0, -6.6, 0]],
     [S.sph(1.45, 10, 8), 'strap', [0.2, -9.2, 0]],
@@ -235,25 +235,41 @@ function pikeman() {
     [S.tor(5, 0.4, 4, 20), 'gold', [2.1, -6.6, -1.2], [0, PI / 2, 0]],
     [S.sph(1.2, 10, 6, 0, PI * 2, 0, PI / 2), 'gold', [2.6, -6.6, -1.2], [0, 0, -PI / 2]],
   ]));
-  const leg = parts(t, [
+  const leg = ([
     [S.cyl(1.9, 1.6, 6, 10), 'trousers', [0, -3, 0]],
     [S.cyl(1.6, 1.5, 3.4, 10), 'trousers', [0, -6.6, 0]],
     [S.cyl(1.8, 1.8, 3, 10), 'boot', [0.2, -9.2, 0]],
     [S.sph(1.9, 10, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.2, -10.8, 0], 0, [1.6, 0.7, 1]],
     [S.cyl(1.9, 1.9, 1.6, 10), 'steel', [0.1, -5, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 24});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 24, neck: [0.5, 12.6]});
 }
 
+// Joints: hips > legL/legR (thigh) > shinL/shinR (knee), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).
+// Pieces are given in one list per limb; each goes to the joint its centre is on.
+const KNEE = -5.6, ELBOW = -5.2;
 function bipedGroup(at, o) {
   const tex = new T.CanvasTexture(at.canvas); tex.name = 'atlas'; tex.format = T.RGBFormat;   // RGB makes the exporter store a JPEG, a quarter of the size
   const mat = new T.MeshLambertMaterial({map: tex}); mat.name = 'atlas';
-  const mk = (g, name) => { const m = new T.Mesh(g, mat); m.name = name + 'Mesh'; return m; };
+  const t = at.tiles;
+  const mesh = (list, name, dy, dx) => { const m = new T.Mesh(parts(t, list.map(q => { const r = q.slice(); const pp = (r[2] || [0, 0, 0]); r[2] = [pp[0] - (dx || 0), pp[1] - (dy || 0), pp[2]]; return r; })), mat); m.name = name + 'Mesh'; return m; };
+  const grp = (name, parent, x, y, z) => { const g = new T.Group(); g.name = name; g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; };
+  const yOf = q => (q[2] || [0, 0, 0])[1];
   const root = new T.Group(); root.name = 'unit';
-  const hips = new T.Group(); hips.name = 'hips'; hips.position.y = o.hipY; root.add(hips);
-  const torso = new T.Group(); torso.name = 'torso'; torso.add(mk(o.torso, 'torso')); hips.add(torso);
-  for (const [n, z] of [['legL', -o.legZ], ['legR', o.legZ]]) { const l = new T.Group(); l.name = n; l.position.z = z; l.add(mk(o.leg, n)); hips.add(l); }
-  for (const [n, z, g] of [['armL', -o.sw, o.armL], ['armR', o.sw, o.armR]]) { const a = new T.Group(); a.name = n; a.position.set(0, o.sh, z); a.add(mk(g, n)); torso.add(a); }
+  const hips = grp('hips', root, 0, o.hipY, 0);
+  const torso = grp('torso', hips);
+  const isHead = q => q[6] === 'head' || yOf(q) >= 16.5;
+  torso.add(mesh(o.torso.filter(q => !isHead(q)), 'torso'));
+  const neck = o.neck || [0.5, 13];
+  const head = grp('head', torso, neck[0], neck[1], 0); head.add(mesh(o.torso.filter(isHead), 'head', neck[1], neck[0]));
+  for (const [n, z, side] of [['legL', -o.legZ, 'L'], ['legR', o.legZ, 'R']]) {
+    const l = grp(n, hips, 0, 0, z); l.add(mesh(o.leg.filter(q => yOf(q) > KNEE), n));
+    const s = grp('shin' + side, l, 0, KNEE, 0); s.add(mesh(o.leg.filter(q => yOf(q) <= KNEE), 'shin' + side, KNEE));
+  }
+  for (const [n, z, list, side] of [['armL', -o.sw, o.armL, 'L'], ['armR', o.sw, o.armR, 'R']]) {
+    const a = grp(n, torso, 0, o.sh, z); a.add(mesh(list.filter(q => yOf(q) > ELBOW), n));
+    const f = grp('fore' + side, a, 0, ELBOW, 0); f.add(mesh(list.filter(q => yOf(q) <= ELBOW), 'fore' + side, ELBOW));
+  }
   root.userData = {top: o.top};
   return root;
 }

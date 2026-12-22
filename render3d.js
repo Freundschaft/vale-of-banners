@@ -132,7 +132,7 @@ function loadArt(onProg) {
 function artBiped(key, style) {
   const src = ART[key]; if (!src) return null;
   const R = rig(), m = src.clone(true); R.inner.add(m);
-  for (const n of ['hips', 'torso', 'legL', 'legR', 'armL', 'armR']) R[n] = m.getObjectByName(n);
+  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
   R.anim = animBiped; R.style = style || 'melee'; R.lean = 0; R.top = src.userData.top || 22; R.art = 1;
   return R;
@@ -202,6 +202,30 @@ function animBiped(R, st) {
   if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); aL = Math.max(aL, 2.7 * c); aR = Math.max(aR, 2.7 * c); xL += 0.45 * c; xR -= 0.45 * c; }
   R.armL.rotation.set(xL, 0, aL); R.armR.rotation.set(xR, 0, aR);
   R.armR.position.x = pushR;
+  if (R.shinL) animJoints(R, st, s, c, mv, aL, aR);
+}
+// models with knees, elbows and a neck: bend them so limbs never swing as straight sticks
+function animJoints(R, st, s, c, mv, aL, aR) {
+  const idle = 1 - mv;
+  // the knee folds while its leg swings forward, and stays a little soft when standing
+  R.shinL.rotation.z = -(0.12 + 1.05 * Math.max(0, c) ** 1.5 * mv + 0.08 * idle);
+  R.shinR.rotation.z = -(0.12 + 1.05 * Math.max(0, -c) ** 1.5 * mv + 0.08 * idle);
+  // thighs reach further forward than back, like a real stride
+  R.legL.rotation.z += 0.18 * mv; R.legR.rotation.z += 0.18 * mv;
+  // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up
+  let eL = 0.35 + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = 0.35 + 0.35 * Math.max(0, aR) + 0.25 * mv;
+  const p = st.atk;
+  if (p >= 0) {
+    if (R.style === 'melee') eR = p < 0.45 ? 0.4 + 1.3 * ease(p / 0.45) : 1.7 - 1.6 * ease(cl((p - 0.45) / 0.2, 0, 1));
+    else if (R.style === 'thrust') eR = 0.9 - 0.8 * Math.sin(PI * cl(p * 1.4, 0, 1));
+  }
+  if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = Math.max(eR, 0.2 + 0.4 * (1 - k)); }
+  R.foreL.rotation.z = eL; R.foreR.rotation.z = eR;
+  // the head steadies against the body and looks around a little when idle
+  if (R.head) {
+    R.head.rotation.z = -R.torso.rotation.z * 0.6 + 0.06 * Math.sin(now * 0.9 + st.seed) * idle;
+    R.head.rotation.y = -R.torso.rotation.y * 0.7 + 0.25 * Math.sin(now * 0.35 + st.seed * 3) * idle;
+  }
 }
 
 function mount(key, o, riderSpec) {

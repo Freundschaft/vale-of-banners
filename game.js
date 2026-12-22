@@ -1594,7 +1594,7 @@ function setSel(k, ent) {
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
   $('info').classList.toggle('shopmode', shop);
-  $('portImg').hidden = !shop;
+  $('portImg').hidden = !shop; $('port').style.visibility = shop ? 'hidden' : '';   // the hero's portrait would show through the picture
   if (sel === 'ent') $('portImg').src = entImg(ent);
   else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : SHOP_DEF[sel].icon);
   if (shop && sel !== 'ent') $('tree').hidden = true;

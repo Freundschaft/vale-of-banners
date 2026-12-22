@@ -254,9 +254,13 @@ function pikeman() {
 // Joints: hips > legL/legR (thigh) > shinL/shinR (knee) > footL/footR (ankle), hips > torso > head (neck), torso > armL/armR (shoulder) > foreL/foreR (elbow).
 // Pieces are given in one list per limb; each goes to the joint its centre is on.
 const KNEE = -5.6, ANKLE = -10, FOOT = -10.5, ELBOW = -5.2;   // pieces centred below FOOT turn with the ankle
-function bipedGroup(at, o) {
+function atlasMat(at) {
+  if (at.mat) return at.mat;
   const tex = new T.CanvasTexture(at.canvas); tex.name = 'atlas'; tex.format = T.RGBFormat;   // RGB makes the exporter store a JPEG, a quarter of the size
-  const mat = new T.MeshLambertMaterial({map: tex}); mat.name = 'atlas';
+  at.mat = new T.MeshLambertMaterial({map: tex}); at.mat.name = 'atlas'; return at.mat;
+}
+function bipedGroup(at, o) {
+  const mat = atlasMat(at);
   const t = at.tiles;
   const mesh = (list, name, dy, dx) => { const m = new T.Mesh(parts(t, list.map(q => { const r = q.slice(); const pp = (r[2] || [0, 0, 0]); r[2] = [pp[0] - (dx || 0), pp[1] - (dy || 0), pp[2]]; return r; })), mat); m.name = name + 'Mesh'; return m; };
   const grp = (name, parent, x, y, z) => { const g = new T.Group(); g.name = name; g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; };
@@ -264,11 +268,12 @@ function bipedGroup(at, o) {
   const root = new T.Group(); root.name = 'unit';
   const hips = grp('hips', root, 0, o.hipY, 0);
   const torso = grp('torso', hips);
-  const isHead = q => q[6] === 'head' || yOf(q) >= 15.5;
-  torso.add(mesh(o.torso.filter(q => !isHead(q)), 'torso'));
+  const isHead = q => q[6] ? q[6] === 'head' : yOf(q) >= 15.5;   // a tag ('head', 'torso', 'hips') wins over the height
+  const low = o.torso.filter(q => q[6] === 'hips'); if (low.length) hips.add(mesh(low, 'hips'));
+  torso.add(mesh(o.torso.filter(q => !isHead(q) && q[6] !== 'hips'), 'torso'));
   const neck = o.neck || [0.5, 13];
   const head = grp('head', torso, neck[0], neck[1], 0); head.add(mesh(o.torso.filter(isHead), 'head', neck[1], neck[0]));
-  for (const [n, z, side] of [['legL', -o.legZ, 'L'], ['legR', o.legZ, 'R']]) {
+  if (o.leg) for (const [n, z, side] of [['legL', -o.legZ, 'L'], ['legR', o.legZ, 'R']]) {
     const l = grp(n, hips, 0, 0, z); l.add(mesh(o.leg.filter(q => yOf(q) > KNEE), n));
     const s = grp('shin' + side, l, 0, KNEE, 0); s.add(mesh(o.leg.filter(q => yOf(q) <= KNEE && yOf(q) > FOOT), 'shin' + side, KNEE));
     const f = grp('foot' + side, s, 0, ANKLE - KNEE, 0); f.add(mesh(o.leg.filter(q => yOf(q) <= FOOT), 'foot' + side, ANKLE));
@@ -344,4 +349,5 @@ function towerSun() {
 }
 
 root.ValeModels = {varka, pikeman, towerSun};
+root.ValeKit = {S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
 })(typeof window !== 'undefined' ? window : globalThis);

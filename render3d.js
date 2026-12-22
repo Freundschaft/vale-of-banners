@@ -90,7 +90,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb'};
+const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
@@ -104,6 +104,75 @@ function artMaterial(old) {
   }
   return artMats.get(key);
 }
+// a file with many models on one atlas: normals are rebuilt (flat), joints get their names back,
+// and a hero's enemy version is the same mesh reading the next row of the atlas
+function unpack(sc) {
+  sc.traverse(o => { if (o.isMesh && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.userData.j) o.name = o.userData.j; });
+  for (const m of sc.children.slice()) {
+    const k = m.userData.key; if (!k) continue;
+    if (!m.userData.teams) { ART[k] = m; continue; }
+    ART[k + 0] = m; const e = ART[k + 1] = m.clone(true); e.userData = m.userData;
+    e.traverse(o => { if (!o.isMesh) return; const g = o.geometry, uv = g.attributes.uv; let a = null;
+      for (let i = 0; i < uv.count; i++) if (uv.getX(i) < 0.5 && uv.getY(i) > 0.875) { a = a || uv.array.slice(); a[i * 2 + 1] -= 0.125; }
+      if (a) { o.geometry = g.clone(); o.geometry.setAttribute('uv', new T.BufferAttribute(a, 2)); } });
+  }
+}
+// One draw per unit: the pieces of a model are fused into a single mesh whose vertices each follow one joint
+// (rigid skinning), so a soldier with fourteen moving parts costs the graphics card one draw instead of fourteen.
+const FUSED = new Map(), skinMats = new Map(), IDENT = new T.Matrix4();
+function skinMat(m) { if (!skinMats.has(m)) skinMats.set(m, fogPatch(new T.MeshLambertMaterial({map: m.map, color: m.color, side: m.side, skinning: true}))); return skinMats.get(m); }
+function fuse(src) {
+  const bare = src.clone(true), joints = [], pieces = []; let mat = null;
+  bare.traverse(o => { if (!o.isMesh) joints.push(o); });
+  bare.traverse(o => { if (o.isMesh) { pieces.push([o, joints.indexOf(o.parent)]); mat = mat || o.material; } });
+  let n = 0; for (const [o] of pieces) n += (o.geometry.index || o.geometry.attributes.position).count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let k = 0;
+  for (const [o, j] of pieces) {
+    o.updateMatrix(); let g = o.geometry.clone().applyMatrix4(o.matrix); if (g.index) g = g.toNonIndexed(); const c = g.attributes.position.count;
+    for (let i = 0; i < c; i++, k++) {
+      for (let a = 0; a < 3; a++) { pos[k * 3 + a] = g.attributes.position.array[i * 3 + a]; }
+      nor[k * 3] = g.attributes.normal.getX(i); nor[k * 3 + 1] = g.attributes.normal.getY(i); nor[k * 3 + 2] = g.attributes.normal.getZ(i);
+      uv[k * 2] = g.attributes.uv.getX(i); uv[k * 2 + 1] = g.attributes.uv.getY(i); si[k * 4] = j; sw[k * 4] = 1;
+    }
+    o.parent.remove(o);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); g.computeBoundingSphere();
+  return {bare, geo: g, mat: skinMat(mat)};
+}
+function artClone(key) {
+  const src = ART[key]; if (!FUSED.has(key)) FUSED.set(key, fuse(src));
+  const f = FUSED.get(key), m = f.bare.clone(true), joints = []; m.traverse(o => joints.push(o));
+  const s = new T.SkinnedMesh(f.geo, f.mat); s.castShadow = true; s.frustumCulled = false;
+  s.bind(new T.Skeleton(joints, joints.map(() => IDENT)), IDENT); m.add(s); return m;
+}
+// the box around a model as it is posed (a fused mesh's own box knows nothing of its joints)
+function poseBox(o) {
+  const b = new T.Box3(), v = new T.Vector3(); o.updateWorldMatrix(true, true);
+  o.traverse(m => {
+    if (m.isSkinnedMesh) { const p = m.geometry.attributes.position, j = m.geometry.attributes.skinIndex; for (let i = 0; i < p.count; i += 2) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.skeleton.bones[j.getX(i)].matrixWorld)); }
+    else if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); }
+  });
+  return b;
+}
+function freeRig(R) { R.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+function artGlow(R, at, list) { for (const [j, x, y, z, r, c] of list || []) if (at[j]) glowAt(at[j], x, y, z, r, c); }
+// a pre-built model that is not a biped (mounts, flyers, machines, beasts)
+function artTree(key) {
+  const src = ART[key]; if (!src) return null;
+  const R = rig(), m = artClone(key), n = {}; R.inner.add(m); m.traverse(o => { if (o.userData.j) n[o.userData.j] = o; });
+  const d = src.userData; R.top = d.top || 24; R.art = 1; R.n = n; artGlow(R, n, d.glow);
+  if (n.l0) { R.legs = [n.l0, n.l1, n.l2, n.l3]; R.knees = [n.k0, n.k1, n.k2, n.k3]; }
+  if (n.n0) { R.anim = animBeast; R.body = n.body; R.necks = [n.n0, n.n1, n.n2].filter(Boolean); R.necks.forEach((o, i) => { o.userData.ry = (d.necks || [0])[i]; o.rotation.y = o.userData.ry; }); R.tail = n.tail; if (n.wL) R.wings = [n.wL, n.wR]; R.tips = n.tL && [n.tL, n.tR]; }
+  else if (n.wL) { R.anim = animFlyer; R.fly = 52; R.body = n.body; R.wL = n.wL; R.wR = n.wR; R.tips = [n.tL, n.tR]; if (d.fast) R.fast = d.fast; }
+  else if (n.gun) { R.anim = animSiege; R.wr = 5; R.cart = n.cart; R.gun = n.gun; R.wheels = [n.w0, n.w1, n.w2, n.w3]; if (d.crew) { R.crew = unitRig(d.crew, 1); R.crew.root.position.set(-21, 0, 0); R.crew.root.scale.setScalar(0.8); R.inner.add(R.crew.root); } }
+  else if (n.base) { R.anim = animPlant; R.base = n.base; R.head = n.head; R.jaw = n.jaw; R.y0 = n.base.position.y; }
+  else { R.anim = animMount; R.body = n.body; if (d.rider) { R.rider = artBiped(d.rider, RIDE[d.rider]); if (R.rider) { R.rider.root.position.set(-1, d.saddle - 11, 0); R.body.add(R.rider.root); } } }
+  return R;
+}
+const RIDE = {lancerR: 'thrust', boarR: 'throw', striderR: 'slam'};
+const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam'};
+const artUnit = id => ART_STYLE[id] ? artBiped(id, ART_STYLE[id]) : artTree(id);
 function loadArt(onProg) {
   const jobs = Object.keys(ART_FILES).length + GROUND_TEX.length; let done = 0;
   const tick = () => { done++; if (onProg) onProg(done, jobs); };
@@ -112,8 +181,9 @@ function loadArt(onProg) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
-      if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData);   // top, lean, crouch
-      ART[k] = sc; tick(); ok();
+      if (k === 'units') unpack(sc);
+      else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
+      tick(); ok();
     }, undefined, () => { tick(); ok(); })));
   }
   const TL = new T.TextureLoader();
@@ -130,10 +200,10 @@ function loadArt(onProg) {
 // a pre-built biped: the same named joints as the code-built ones, so the same animation drives it
 function artBiped(key, style) {
   const src = ART[key]; if (!src) return null;
-  const R = rig(), m = src.clone(true); R.inner.add(m);
+  const R = rig(), m = artClone(key); R.inner.add(m);
   for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
-  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1;
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; artGlow(R, R, src.userData.glow);
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
@@ -192,22 +262,24 @@ function animBiped(R, st) {
     }
     else if (st2 === 'thrust') { const k = Math.sin(PI * cl(p * 1.4, 0, 1)); aR = 0.35 + 0.3 * Math.sin(PI * p); pushR = 5 * k; R.torso.rotation.z = -(R.lean + 0.18 * k); R.torso.rotation.y = -0.25 * k; }
     else if (st2 === 'throw') { aR = p < 0.5 ? 2.9 * ease(p / 0.5) : 2.9 - 2.4 * ease(cl((p - 0.5) / 0.2, 0, 1)); }
-    else if (st2 === 'bow') { aL = 1.5; aR = 1.45; pushR = p < 0.6 ? -4 * ease(p / 0.6) : -4 + 4 * ease(cl((p - 0.6) / 0.15, 0, 1)); }
+    else if (st2 === 'bow') { aL = 1.5; aR = 1.45; if (!R.art) pushR = p < 0.6 ? -4 * ease(p / 0.6) : -4 + 4 * ease(cl((p - 0.6) / 0.15, 0, 1)); }
     else if (st2 === 'xbow') { aL = 1.45; aR = 1.4; pushR = -1.5 * Math.sin(PI * cl(p * 2, 0, 1)); }
     else if (st2 === 'slam') { const a = p < 0.5 ? 2.7 * ease(p / 0.5) : 2.7 - 3.0 * ease(cl((p - 0.5) / 0.2, 0, 1)); aL = a; aR = a; }
     else if (st2 === 'staff') { aR = p < 0.5 ? 1.9 * ease(p / 0.5) : 1.9 - 0.9 * ease((p - 0.5) / 0.5); }
     else if (st2 === 'dual') { aR = p < 0.45 ? 2.3 * ease(p / 0.45) : 2.3 - 2.7 * ease(cl((p - 0.45) / 0.2, 0, 1)); const q = cl(p - 0.15, 0, 1); aL = q < 0.4 ? 2.1 * ease(q / 0.4) : 2.1 - 2.5 * ease(cl((q - 0.4) / 0.2, 0, 1)); }
   } else if (R.style === 'bow' || R.style === 'xbow') { aL = Math.max(aL, 0.5); }
-  if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); aL = Math.max(aL, 2.7 * c); aR = Math.max(aR, 2.7 * c); xL += 0.45 * c; xR -= 0.45 * c; }
+  if (R.art && R.style === 'staff') aR = p >= 0 ? 0.9 * Math.sin(PI * p) : aR * 0.3;   // a staff is carried upright, not swung
+  if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); const shoot = R.style === 'bow' || R.style === 'xbow'; aL = Math.max(aL, (R.art && shoot ? 1.4 : 2.7) * c); aR = Math.max(aR, (R.art && R.style === 'staff' ? 1 : R.art && shoot ? 1.35 : 2.7) * c); xL += 0.45 * c; xR -= 0.45 * c; }
   R.armL.rotation.set(xL, 0, aL); R.armR.rotation.set(xR, 0, aR);
   R.armR.position.x = pushR;
-  if (R.shinL) animJoints(R, st, s, c, mv, aL, aR);
+  if (R.foreL) animJoints(R, st, s, c, mv, aL, aR);
 }
 // models with knees, elbows and a neck: bend them so limbs never swing as straight sticks
 function animJoints(R, st, s, c, mv, aL, aR) {
   const idle = 1 - mv;
   // the knee folds while its leg swings forward, and stays a little soft when standing
   const crouch = R.crouch || 0.12;
+  if (R.shinL) {
   R.shinL.rotation.z = -(crouch * (1 + 0.6 * idle) + 1.05 * Math.max(0, c) ** 1.5 * mv);
   R.shinR.rotation.z = -(crouch * (1 + 0.1 * idle) + 1.05 * Math.max(0, -c) ** 1.5 * mv);
   // fighting stance: left foot forward, right foot back, feet apart; walking keeps the bent knees
@@ -223,6 +295,7 @@ function animJoints(R, st, s, c, mv, aL, aR) {
     const reach = Math.max(5.6 * Math.cos(zL) + 4.4 * Math.cos(kL), 5.6 * Math.cos(zR) + 4.4 * Math.cos(kR));
     R.hips.position.y = R.hipY0 + reach * Math.cos(R.legL.rotation.x) - 10;
   }
+  }
   // arms hang from the leaning chest: bring them forward again and hold them off the body
   const hold = R.crouch ? 1 : 0;
   R.armL.rotation.z += R.lean * 0.9; R.armR.rotation.z += R.lean * 0.9;
@@ -230,12 +303,17 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   const eB = 0.35 + 0.4 * hold * idle;
   // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up
   let eL = eB + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = eB + 0.35 * Math.max(0, aR) + 0.25 * mv;
+  if (R.style === 'xbow') eR += 0.5;   // carried level, not dragged
   const p = st.atk;
   if (p >= 0) {
     if (R.style === 'melee') eR = p < 0.45 ? eB + (1.7 - eB) * ease(p / 0.45) : 1.7 - 1.6 * ease(cl((p - 0.45) / 0.2, 0, 1));
     else if (R.style === 'thrust') eR = eB - (eB - 0.1) * Math.sin(PI * cl(p * 1.4, 0, 1));
+    else if (R.style === 'bow') { eL = 0.08; eR = 0.2 + 1.9 * (p < 0.6 ? ease(p / 0.6) : 1 - ease(cl((p - 0.6) / 0.12, 0, 1))); }
+    else if (R.style === 'xbow') { eL = 0.2; eR = 0.12; }
+    else if (R.style === 'slam' || R.style === 'dual') { eL = Math.min(eL, 0.55); eR = Math.min(eR, 0.55); }
+    else if (R.style === 'staff') eR = p < 0.4 ? eB + 0.35 * ease(p / 0.4) : p < 0.6 ? eB + 0.35 - (eB + 0.3) * ease((p - 0.4) / 0.2) : 0.05 + (eB - 0.05) * ease((p - 0.6) / 0.4);
   }
-  if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = Math.max(eR, 0.2 + 0.4 * (1 - k)); }
+  if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = R.style === 'staff' || R.style === 'xbow' ? eB * (1 - k) + 0.05 : Math.max(eR, 0.2 + 0.4 * (1 - k)); }
   R.foreL.rotation.z = eL; R.foreR.rotation.z = eR;
   // the head steadies against the body and looks around a little when idle
   if (R.head) {
@@ -255,7 +333,8 @@ function mount(key, o, riderSpec) {
 }
 function animMount(R, st) {
   const ph = [0, PI, PI, 0], g = st.mv;
-  R.legs.forEach((l, i) => l.rotation.z = Math.sin(st.walk * 0.8 + ph[i]) * 0.8 * g);
+  R.legs.forEach((l, i) => l.rotation.z = Math.sin(st.walk * 0.8 + ph[i]) * (R.knees ? 0.6 : 0.8) * g);
+  if (R.knees) R.knees.forEach((k, i) => k.rotation.z = -1.1 * Math.max(0, Math.cos(st.walk * 0.8 + ph[i])) * g);
   R.body.position.y = R.body.userData.y0 ?? (R.body.userData.y0 = R.body.position.y);
   R.body.position.y = R.body.userData.y0 + Math.abs(Math.sin(st.walk * 0.8)) * 1.5 * g;
   R.body.rotation.z = Math.sin(st.walk * 0.8) * 0.05 * g + (st.atk >= 0 ? -0.08 * Math.sin(PI * st.atk) : 0);
@@ -273,6 +352,7 @@ function flyer(key, o) {
 function animFlyer(R, st) {
   const f = Math.sin(now * (R.fast || 9) + st.seed);
   R.wL.rotation.x = f * 0.7; R.wR.rotation.x = -f * 0.7;
+  if (R.tips) { const t = Math.sin(now * (R.fast || 9) + st.seed - 0.9) * 0.55; R.tips[0].rotation.x = t; R.tips[1].rotation.x = -t; }   // the wing tips lag behind
   R.inner.position.y = R.fly + Math.sin(now * 2 + st.seed) * 3 - f * 1.2;
   R.body.rotation.z = st.atk >= 0 ? -0.5 * Math.sin(PI * st.atk) : 0.05 * st.mv;
 }
@@ -300,7 +380,7 @@ function plantRig(key, o) {
   return R;
 }
 function animPlant(R, st) {
-  R.base.position.y = Math.abs(Math.sin(st.walk)) * 2.2 * st.mv;
+  R.base.position.y = (R.y0 || 0) + Math.abs(Math.sin(st.walk)) * 2.2 * st.mv;
   R.base.rotation.z = Math.sin(now * 1.7 + st.seed) * 0.05;
   const p = st.atk;
   R.head.rotation.z = p >= 0 ? (p < 0.5 ? 0.5 * ease(p / 0.5) : 0.5 - 0.9 * ease(cl((p - 0.5) / 0.2, 0, 1))) : Math.sin(now * 2 + st.seed) * 0.08;
@@ -393,6 +473,8 @@ function animBeast(R, st) {
   const g = st.mv;
   R.legs.forEach((l, i) => l.rotation.z = Math.sin(st.walk * 0.55 + [0, PI, PI, 0][i]) * 0.55 * g);
   R.body.position.y = (R.body.userData.y0 ?? (R.body.userData.y0 = R.body.position.y)) + Math.abs(Math.sin(st.walk * 0.55)) * 1.2 * g;
+  if (R.knees) R.knees.forEach((k, i) => k.rotation.z = -0.8 * Math.max(0, Math.cos(st.walk * 0.55 + [0, PI, PI, 0][i])) * g);
+  if (R.tips) { const t = 0.75 + 0.15 * Math.sin(now * 2.6 + st.seed - 0.8); R.tips[0].rotation.x = -t * 0.6; R.tips[1].rotation.x = t * 0.6; }
   const biter = Math.floor(st.seed * 7) % R.necks.length;
   R.necks.forEach((n, i) => {
     const ph = st.seed + i * 1.7;
@@ -596,11 +678,11 @@ const TURRET = () => plantRig('turret', {
   head: [['box', [12, 3.2, 3.6], '#6b4a2b', [3, 2, 0]], ['tor', [6, 0.6, 4, 10, PI], '#4a4a50', [8, 2, 0], [PI / 2, 0, -PI / 2]], ['box', [4, 4, 4.4], '#b5893a', [-2, 2, 0]]],
   jaw: [['cyl', [0.4, 0.4, 9, 4], '#e1e5ea', [4, 4.6, 0], [0, 0, PI / 2]]]});
 function unitRig(id, iconSize) {
-  if (id === 'warden') return WARDEN();
-  if (id === 'guardian') { const R = GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
-  if (id === 'wisp') return WISP();
-  if (id === 'turret') return TURRET();
-  const R = (id === 'pike' && artBiped('pike', 'thrust')) || (LOOK[id] || MODELS[id] || MODELS.pike)();
+  if (id === 'warden') return artUnit(id) || WARDEN();
+  if (id === 'guardian') { const R = artUnit(id) || GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
+  if (id === 'wisp') return artUnit(id) || WISP();
+  if (id === 'turret') return artUnit(id) || TURRET();
+  const R = artUnit(id) || (LOOK[id] || MODELS[id] || MODELS.pike)();
   if (!iconSize) R.root.scale.multiplyScalar((USCALE[id] || 1) * VSCALE);
   return R;
 }
@@ -1255,9 +1337,9 @@ function resize() {
 const seenFx = new WeakSet();
 let lastWave = 0, lastMeGold = 0;
 function resetViews() {
-  for (const v of views.values()) scene.remove(v.rig.root);
+  for (const v of views.values()) { scene.remove(v.rig.root); freeRig(v.rig); }
   views.clear();
-  for (const g of ghosts) scene.remove(g.rig.root);
+  for (const g of ghosts) { scene.remove(g.rig.root); freeRig(g.rig); }
   ghosts.length = 0;
 }
 function makeView(e) {
@@ -1374,6 +1456,10 @@ function frameGame(G, me, dt) {
     }
     const hid = isHidden(e);
     R.root.visible = !hid;
+    // units in the fog or well outside the picture leave the scene: no animation, no matrices, no draw calls
+    _v.set(e.x, gh + 15, e.y).project(camera);
+    const off = hid || Math.abs(_v.x) > 1.3 || Math.abs(_v.y) > 1.45 || _v.z > 1;
+    if (off === !!R.root.parent) { if (off) scene.remove(R.root); else scene.add(R.root); }
     // movement & facing
     const dx = e.x - v.lx, dy = e.y - v.ly, d = Math.hypot(dx, dy); v.lx = e.x; v.ly = e.y;
     const spd = dt > 0 ? d / dt : 0;
@@ -1408,12 +1494,12 @@ function frameGame(G, me, dt) {
     const atkDur = Math.min(0.55, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8);
     const pa = e.atkT !== undefined ? (G.t - e.atkT) / atkDur : 9;
     const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
+    if (off) continue;
     R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll});
     if (e.stunT > 0 && Math.random() < dt * 8) emit(e.x, gh + R.top * sc + 8, e.y, 1, {add: 1, col: '#ffe680', up: 5, spread: 25, life: 0.5, size: 6});
     if (e.slowT > 0 && Math.random() < dt * 5) emit(e.x, gh + 6, e.y, 1, {add: 1, col: '#bfe6ff', up: 12, spread: 15, life: 0.8, size: 7});
     // bars
     const top = R.top * sc + (R.fly || 0) + 8;
-    if (hid) continue;
     if (e.kind === 'hero') {
       bar(e.x, gh + top + 6, e.y, 46, e.hp / e.mhp, e.team !== myTeam ? '#e0566c' : '#f2c14e', 5);
       bar(e.x, gh + top, e.y, 46, e.mp / e.mmp, '#5a8fd8', 3);
@@ -1423,7 +1509,7 @@ function frameGame(G, me, dt) {
   for (let i = hr; i < heroRings.length; i++) heroRings[i].visible = false;
   // vanished units -> ghosts
   for (const [id, v] of views) if (!ids.has(id)) { views.delete(id); v.deadAt = now; ghosts.push(v); sfx('die', v.lx, v.ly, 0.5); emit(v.lx, H(v.lx, v.ly) + 8, v.ly, 6, {col: '#8a7a5a', up: 20, spread: 30, life: 0.8, size: 14, grow: 1}); }
-  for (let i = ghosts.length - 1; i >= 0; i--) { const v = ghosts[i]; if (!dying(v, now - v.deadAt)) { scene.remove(v.rig.root); ghosts.splice(i, 1); } }
+  for (let i = ghosts.length - 1; i >= 0; i--) { const v = ghosts[i]; if (!dying(v, now - v.deadAt)) { scene.remove(v.rig.root); freeRig(v.rig); ghosts.splice(i, 1); } }
   barBg.count = barFg.count = bi; barBg.instanceMatrix.needsUpdate = barFg.instanceMatrix.needsUpdate = true; if (barFg.instanceColor) barFg.instanceColor.needsUpdate = true;
   // rings: me, target, hover
   if (me && !me.dead) {
@@ -1644,7 +1730,7 @@ function snapshots(list, size) {
   for (const [key, make, yaw, tight] of list) {
     const R = make(); R.root.rotation.y = R.foreL ? -1.2 /* jointed models hold the weapon forward: show the other side */ : yaw ?? -0.5; sc.add(R.root);
     if (R.anim) R.anim(R, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0});
-    R.root.updateMatrixWorld(true); box.setFromObject(R.root); box.getCenter(c); box.getSize(sz);
+    R.root.updateMatrixWorld(true); box.copy(poseBox(R.root)); box.getCenter(c); box.getSize(sz);
     const span = Math.max(sz.y, 0.75 * Math.max(sz.x, sz.z)) * (tight || 1);
     const dir = new T.Vector3(0.9, 0.38, 0.75).normalize();
     cam.position.copy(c).addScaledVector(dir, span / 0.46 * 1.02); cam.lookAt(c);
@@ -1688,8 +1774,8 @@ function poseImage(kind, id, team, st, yaw, size, pitch) {
   const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.8)); const l = new T.DirectionalLight(0xffe0b0, 0.9); l.position.set(40, 60, 60); sc.add(l);
   const cam = new T.PerspectiveCamera(24, 1, 1, 2000), R = kind === 'hero' ? heroRig(id, team) : unitRig(id, team);
   R.root.rotation.y = yaw; sc.add(R.root); sc.add(new T.GridHelper(120, 12, 0x333333, 0x777777));
-  R.anim(R, Object.assign({walk: 0, mv: 0, atk: -1, cast: -1, seed: 0}, st));
-  const top = R.top * R.root.scale.y, d = top * 4.2, a = pitch || 0.12; cam.position.set(0, top * 0.5 + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, top * 0.5, 0);
+  R.anim(R, Object.assign({walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0}, st));
+  const top = R.top * R.root.scale.y, d = top * 4.2, a = pitch || 0.12; const y = top * 0.5 + (R.fly || 0); cam.position.set(0, y + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, y, 0);
   noFog(() => r.render(sc, cam)); const u = cv.toDataURL(); r.dispose(); r.forceContextLoss(); return {url: u, lean: R.lean, crouch: R.crouch, top: R.top};
 }
 
@@ -1697,7 +1783,7 @@ function poseImage(kind, id, team, st, yaw, size, pitch) {
 window.R3 = {
   init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
-  get terrainCanvas() { return terrainCanvas; }, PAD, TS,
+  get terrainCanvas() { return terrainCanvas; }, PAD, TS, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf,

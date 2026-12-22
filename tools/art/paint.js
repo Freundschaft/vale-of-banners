@@ -173,6 +173,14 @@ const MAT = {
     if (o.hair) { const hc = hex(o.hair); g.fillStyle = rgba(hc); g.fillRect(x, y, w, h * (o.hairTo || 0.3)); const sub = Painter(g, x, y, w, h * (o.hairTo || 0.3), 5); sub.strokes(shade(hc, 0.3), 80, 0.3, 1.2, Math.PI / 2, 0.4, 0.6); }
     P.edges(0.15, 0.2);
   },
+  // an eyeball: white with a big dark iris facing +x (u = 0.5 on a three.js sphere) and a catch-light
+  eye(P, o) {
+    const {g, x, y, w, h} = P; P.fill(o.white || '#f1ebe0');
+    g.fillStyle = o.iris || '#3a2a1c'; g.beginPath(); g.ellipse(x + w * 0.5, y + h * 0.5, w * 0.11, h * 0.2, 0, 0, 7); g.fill();
+    g.fillStyle = '#0c0806'; g.beginPath(); g.ellipse(x + w * 0.5, y + h * 0.5, w * 0.05, h * 0.1, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + w * 0.47, y + h * 0.43, w * 0.025, 0, 7); g.fill();
+    const gr = g.createLinearGradient(0, y, 0, y + h * 0.5); gr.addColorStop(0, 'rgba(60,30,20,.55)'); gr.addColorStop(1, 'rgba(60,30,20,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h * 0.5);
+  },
   gold(P, o) { MAT.metal(P, {c: o.c || '#e2b23e'}); P.specks('#fff4c0', 20, 1, 0.5); },
   rope(P, o) { const base = hex(o.c || '#a8895a'); P.fill(shade(base, -0.2)); P.strokes(shade(base, 0.3), 80, 0.12, 2, 0.8, 0.1, 0.8, 0.2); P.strokes(shade(base, -0.45), 60, 0.12, 1.2, 0.8, 0.1, 0.8, 0.2); },
   window(P) { const {g, x, y, w, h} = P; P.fill('#1a1612'); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(255,190,90,.0)'); gr.addColorStop(1, 'rgba(255,170,70,.35)'); g.fillStyle = gr; g.fillRect(x, y, w, h); g.strokeStyle = '#5a4030'; g.lineWidth = Math.max(2, w * 0.08); g.strokeRect(x, y, w, h); },

@@ -50,6 +50,38 @@ const S = {
 // build a part list: [shape geometry, tile name, pos, rot, scale, uvRepeat]
 function parts(tiles, list) { return merge(list.map(([g, t, pos, rot, scl, rep]) => place(inTile(g, tiles[t], rep), pos, rot, scl))); }
 
+/* ---------- heads ---------- */
+// Big, modelled faces, the way classic RTS units are made: at game distance a painted face disappears,
+// but a heavy brow, a nose, eyes and a jutting beard or chin still read from the overhead camera.
+// The head faces +x. o: {x, y, r, beard: bool, brow: heaviness, ears}
+function head(o) {
+  const {x, y, r} = o, br = o.brow || 1;
+  const P = [
+    [S.sph(r, 18, 14), 'face', [x, y, 0], 0, [1, 1.06, 0.92]],
+    // brow ridge and eyes under it
+    [S.box(r * 0.55, r * 0.3 * br, r * 1.45), 'skin', [x + r * 0.72, y + r * 0.34, 0], [0, 0, -0.35]],
+    [S.sph(r * 0.24, 10, 8), 'eye', [x + r * 0.8, y + r * 0.08, r * 0.36], [0, -0.35, 0]],
+    [S.sph(r * 0.24, 10, 8), 'eye', [x + r * 0.8, y + r * 0.08, -r * 0.36], [0, 0.35, 0]],
+    // nose: a wedge
+    [S.cone(r * 0.2, r * 0.55, 6), 'skin', [x + r * 1.02, y - r * 0.12, 0], [0, 0, -PI / 2 - 0.5]],
+    // cheekbones and ears
+    [S.sph(r * 0.34, 8, 6), 'skin', [x + r * 0.62, y - r * 0.22, r * 0.5]], [S.sph(r * 0.34, 8, 6), 'skin', [x + r * 0.62, y - r * 0.22, -r * 0.5]],
+    [S.sph(r * 0.28, 8, 6), 'skin', [x - r * 0.05, y, r * 0.93], 0, [0.6, 1, 0.5]], [S.sph(r * 0.28, 8, 6), 'skin', [x - r * 0.05, y, -r * 0.93], 0, [0.6, 1, 0.5]],
+  ];
+  if (o.beard) P.push(
+    // a big forked beard and a moustache over it
+    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.85, y - r * 1.0, r * 0.25], [PI, 0, -0.45], [0.7, 1, 1]],
+    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.85, y - r * 1.0, -r * 0.25], [PI, 0, -0.45], [0.7, 1, 1]],
+    [S.sph(r * 0.78, 12, 8), 'beard', [x + r * 0.68, y - r * 0.5, 0], 0, [0.8, 0.75, 1.05]],
+    [S.tor(r * 0.42, r * 0.16, 5, 10, PI), 'beard', [x + r * 0.95, y - r * 0.32, 0], [0, PI / 2, PI], [1, 1, 1]],
+  );
+  else P.push(
+    [S.box(r * 0.5, r * 0.5, r * 0.9), 'skin', [x + r * 0.58, y - r * 0.68, 0], [0, 0, 0.25]],
+    [S.box(r * 0.1, r * 0.08, r * 0.55), 'mouth', [x + r * 0.92, y - r * 0.5, 0], [0, 0, 0.2]],
+  );
+  return P;
+}
+
 /* ---------- emblems painted on cloth ---------- */
 function sunEmblem(g, cx, cy, r) {
   g.fillStyle = '#f2c14e'; g.strokeStyle = '#7a5a1c'; g.lineWidth = r * 0.08;
@@ -65,8 +97,11 @@ const TEAM = [{c: '#3a5f9e', trim: '#e2b23e', em: sunEmblem}, {c: '#9a2c3e', tri
 /* ---------- Varka the Cleaver (hero) ---------- */
 function varka(team) {
   const tm = TEAM[team];
-  const at = A.atlas(512, 4, [
+  const at = A.atlas(640, 5, [
     ['face', 'face', {skin: '#c98d5f', beard: '#c4542a', eyeY: 0.56, eyes: '#3a2a20'}],
+    ['eye', 'eye', {iris: '#6a8a3a'}],
+    ['beard', 'fur', {c: '#c4542a'}],
+    ['mouth', 'leather', {c: '#4a2418'}],
     ['leather', 'leather', {c: '#6b4a33', stitch: [0.3, 0.7]}],
     ['fur', 'fur', {c: '#d9c8a8'}],
     ['helm', 'metal', {c: '#6a6c72', rivets: 5, trim: '#8a6a3a'}],
@@ -97,14 +132,14 @@ function varka(team) {
     [S.box(1, 12, 1.4), 'strap', [3.9, 7.5, 0], [-0.75, 0, 0.12]],
     [S.sph(1.4, 10, 8), 'bone', [4.6, 7.8, 0]],
     // fur collar
-    [S.tor(4.2, 1.6, 7, 18), 'fur', [0, 12.2, 0], [PI / 2, 0, 0], [0.9 * b, 1.1 * b, 1]],
+    [S.tor(4.0, 1.15, 7, 18), 'fur', [-0.3, 12.2, 0], [PI / 2, 0, 0], [0.9 * b, 1.1 * b, 1]],
     // head, helmet, horns, nose guard
-    [S.sph(3.3, 16, 12), 'face', [0.6, 14.4, 0], 0, [1, 1.08, 0.95]],
-    [S.lathe([[0.1, 4.3], [1.6, 4.1], [3, 3.2], [3.7, 1.6], [3.85, 0], [4, -0.4]], 16), 'helm', [0.2, 16.3, 0], 0, [1, 0.9, 1]],
-    [S.tor(3.95, 0.45, 5, 18), 'gold', [0.2, 16.1, 0], [PI / 2, 0, 0]],
-    [S.box(0.6, 2.2, 0.7), 'helm', [3.9, 15.6, 0]],
-    [S.horn([[0, 0, 0], [0.4, 1.4, 2.4], [1.6, 4.4, 4.2], [3.4, 7, 4.4]], 1.15), 'bone', [0.2, 17.4, 3]],
-    [S.horn([[0, 0, 0], [0.4, 1.4, -2.4], [1.6, 4.4, -4.2], [3.4, 7, -4.4]], 1.15), 'bone', [0.2, 17.4, -3]],
+    ...head({x: 1.1, y: 16.6, r: 4.1, beard: true, brow: 1.3}),
+    // helmet sits above the brow, so the face stays open
+    [S.lathe([[0.1, 3.6], [1.8, 3.4], [3.4, 2.5], [4.3, 1.1], [4.5, 0], [4.6, -0.3]], 18), 'helm', [0.7, 19, 0], [0, 0, 0.12], [1, 0.95, 1]],
+    [S.tor(4.55, 0.5, 5, 20), 'gold', [0.7, 18.9, 0], [PI / 2, 0, 0.12]],
+    [S.horn([[0, 0, 0], [0.4, 1.4, 2.4], [1.6, 4.4, 4.2], [3.4, 7, 4.4]], 1.25), 'bone', [0.5, 20.6, 3.4]],
+    [S.horn([[0, 0, 0], [0.4, 1.4, -2.4], [1.6, 4.4, -4.2], [3.4, 7, -4.4]], 1.25), 'bone', [0.5, 20.6, -3.4]],
     // bone and fur shoulder pads with spikes
     [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, 6.6], 0, [1.1, 0.8, 1]],
     [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, -6.6], 0, [1.1, 0.8, 1]],
@@ -143,13 +178,16 @@ function varka(team) {
     [S.sph(2.2, 12, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.4, -11.2, 0], 0, [1.6, 0.8, 1]],
     [S.box(5.4, 0.8, 3.8), 'strap', [0.9, -11.3, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 25});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 30});
 }
 
 /* ---------- Sunward pikeman (soldier) ---------- */
 function pikeman() {
-  const at = A.atlas(256, 4, [
+  const at = A.atlas(320, 4, [
     ['face', 'face', {skin: '#e3b48a', eyeY: 0.55, hair: '#6b4a2b', hairTo: 0.32}],
+    ['eye', 'eye', {iris: '#3a5a8a'}],
+    ['mouth', 'leather', {c: '#6a3020'}],
+    ['beard', 'fur', {c: '#6b4a2b'}],
     ['mail', 'metal', {c: '#aeb6bf'}],
     ['tabard', 'cloth', {c: '#3a5f9e', trim: '#e2b23e', trimAt: [0.86], emblem: sunEmblem, emY: 0.4}],
     ['steel', 'metal', {c: '#c3cad2', rivets: 4, trim: '#e2b23e'}],
@@ -173,11 +211,11 @@ function pikeman() {
     [S.sph(4.3, 12, 8, 0, PI * 2, 0, PI / 2), 'mail', [0, 11.4, 0], 0, [0.8, 0.4, 1.12]],
     // gorget, head, kettle helmet with brim
     [S.cyl(2.4, 2.8, 1.6, 12), 'steel', [0.2, 12.2, 0]],
-    [S.sph(2.9, 14, 10), 'face', [0.5, 14.3, 0], 0, [1, 1.05, 0.95]],
-    [S.lathe([[0.1, 3.4], [1.6, 3.2], [2.8, 2.4], [3.3, 1], [3.4, 0]], 14), 'steel', [0.4, 15, 0]],
-    [S.cyl(5, 5, 0.5, 18), 'steel', [0.4, 15.1, 0]],
-    [S.tor(5, 0.3, 4, 18), 'gold', [0.4, 15.1, 0], [PI / 2, 0, 0]],
-    [S.cone(0.5, 2, 6), 'gold', [0.4, 19.2, 0]],
+    ...head({x: 0.7, y: 15, r: 3.5, brow: 1}),
+    [S.lathe([[0.1, 3.6], [1.7, 3.4], [3, 2.5], [3.7, 1], [3.8, 0]], 16), 'steel', [0.3, 16.7, 0], [0, 0, 0.1]],
+    [S.cyl(5.6, 5.6, 0.5, 20), 'steel', [0.3, 16.8, 0], [0, 0, 0.1]],
+    [S.tor(5.6, 0.3, 4, 20), 'gold', [0.3, 16.8, 0], [PI / 2, 0, 0.1]],
+    [S.cone(0.5, 2, 6), 'gold', [0.1, 21, 0]],
     // shoulder plates
     [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, 5.4], [0.25, 0, 0], [1.1, 0.75, 1]],
     [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, -5.4], [-0.25, 0, 0], [1.1, 0.75, 1]],
@@ -204,7 +242,7 @@ function pikeman() {
     [S.sph(1.9, 10, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.2, -10.8, 0], 0, [1.6, 0.7, 1]],
     [S.cyl(1.9, 1.9, 1.6, 10), 'steel', [0.1, -5, 0]],
   ]);
-  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 22});
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 24});
 }
 
 function bipedGroup(at, o) {

@@ -45,15 +45,35 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 let CRS = 1; const crnd = (a, b) => a + ((CRS = (Math.imul(CRS, 1103515245) + 12345) >>> 0) / 4294967296) * (b - a);
 
 /* ---------- world ---------- */
-const MW = 3600, MH = 2000;
-const CASTLE = [{x: 330, y: 1000}, {x: 3270, y: 1000}];
-const FOUNT = [{x: 120, y: 1000}, {x: 3480, y: 1000}];
+// The map is drawn on a plan with its origin in the middle (x to the right, y up) and scaled down by MS.
+// Everything is symmetrical: the middle lane turned by half a turn, the outer lanes mirrored.
+const MW = 8500, MH = 6300, MS = 0.45, MCX = MW / 2, MCY = MH / 2;
+const P = (x, y) => [MCX + x * MS, MCY - y * MS], PO = (x, y) => ({x: MCX + x * MS, y: MCY - y * MS});
+const CASTLE = [PO(-7680, 0), PO(7680, 0)];
+const FOUNT = [PO(-8896, 0), PO(8896, 0)];
+const BASEC = [PO(-8100, 0), PO(8100, 0)], BASER = 700;   // the open ground of each base
+const OUTER = up => [[-7680, 0], [-7680, 1792], [-6144, 3328], [-3376, 3872], [-3072, 5900], [3072, 5900], [3376, 3872], [6144, 3328], [7680, 1792], [7680, 0]].map(([x, y]) => P(x, y * up));
 const LANES = [
-  [[330, 1000], [470, 330], [1800, 230], [3130, 330], [3270, 1000]],
-  [[330, 1000], [3270, 1000]],
-  [[330, 1000], [470, 1670], [1800, 1770], [3130, 1670], [3270, 1000]],
+  OUTER(1),   // up around the northern plaza
+  // the middle lane is an S: round the northern bend, down the central valley, out past the southern bend
+  [[-7680, 0], [-4352, 0], [-1900, 200], [-1500, 2450], [0, 2450], [0, -2450], [1500, -2450], [1900, -200], [4352, 0], [7680, 0]].map(([x, y]) => P(x, y)),
+  OUTER(-1),  // down across the southern bridge
 ];
-const MERCH_SPOTS = [{x: 1600, y: 640}, {x: 2000, y: 1360}, {x: 1180, y: 1000}, {x: 2420, y: 1000}, {x: 1200, y: 560}, {x: 2400, y: 1440}];
+// footpaths through the woods between the lanes; each is listed once and repeated turned by half a turn
+const TRAILS = [
+  [[-5000, 3550], [-2880, 1700], [-1750, 1300]],
+  [[-5000, -3550], [-3000, -2050], [-1536, -2048], [0, -1900]],
+  [[-3000, -2050], [-3150, 100]],
+  [[0, 2450], [0, 4224], [0, 5900]],
+  [[-3376, 3872], [-1800, 3650], [0, 4224]],
+  [[-3376, -3872], [-1800, -3650], [0, -4224]],
+].flatMap(T => [T.map(([x, y]) => P(x, y)), T.map(([x, y]) => P(-x, -y))]);
+// towers stand in pairs, one on each side of the road: [lane, x, y] for the left side
+const TOWERS = [
+  ...[1, -1].flatMap(u => [[u > 0 ? 0 : 2, -1536, 6190 * u], [u > 0 ? 0 : 2, -1536, 5610 * u], [u > 0 ? 0 : 2, -3640, 4390 * u], [u > 0 ? 0 : 2, -2960, 4290 * u], [u > 0 ? 0 : 2, -5230, 3830 * u], [u > 0 ? 0 : 2, -5130, 3200 * u]]),
+  [1, -1440, 1100], [1, -2030, 1200], [1, -3480, 390], [1, -3430, -260],
+];
+const MERCH_SPOTS = [[0, 4224], [0, -4224], [-2880, 1700], [2880, -1700], [-1536, -2048], [1536, 2048], [-3000, -2050], [3000, 2050]].map(([x, y]) => PO(x + 90, y + 170));
 const WAVE_EVERY = 45, MERCH_EVERY = 90;
 // a full day lasts 8 minutes; the game starts at 8:00. Night is 18:00 to 6:00.
 const DAY_LEN = 480;
@@ -61,7 +81,8 @@ const hourOf = t => ((t / DAY_LEN) * 24 + 8) % 24;
 const isNight = t => { const h = hourOf(t); return h < 6 || h >= 18; };
 // 1 = full daylight, 0 = deep night, with an hour of dusk and dawn
 const daylight = t => { const h = hourOf(t); return Math.min(1, Math.max(0, (h - 5) / 2)) * Math.min(1, Math.max(0, (19 - h) / 2)); };
-const SIGHT = {hero: [650, 480], creep: [560, 480], summon: [560, 480], tower: [600, 480], castle: [700, 600], barracks: [300, 280]};
+// distances for fighting and seeing are the original's x 0.6, all on the same scale: nothing outranges what it can see
+const SIGHT = {hero: [1080, 480], creep: [840, 480], summon: [840, 480], tower: [960, 480], castle: [1080, 720], barracks: [540, 360]};
 const sightOf = (e, night) => ((e.ut && UT[e.ut] && UT[e.ut].sight) || SIGHT[e.kind] || [0, 0])[night ? 1 : 0];
 
 // Each faction recruits at four kinds of barracks. Every lane has one of each kind;
@@ -77,30 +98,31 @@ const BK_DEF = {
   totem:    {team: 1, n: 'Elder Totem', d: 'Moss colossi and the Fen Hydra.'},
 };
 const BK_KINDS = [['yard', 'chapel', 'forge', 'roost'], ['warren', 'pens', 'hexlodge', 'totem']];
+const BK_SLOT = {forge: 0, chapel: 1, roost: 2, yard: 3, totem: 0, hexlodge: 1, pens: 2, warren: 3};
 // pj: how its attack looks (melee | ranged | flyer | healer | magic); sp: its trait, see SP_TXT
 const UT = {
-  pike:     {b: 'yard', n: 'Pikeman', hp: 340, dmg: 14, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
+  pike:     {b: 'yard', n: 'Pikeman', hp: 340, dmg: 15, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
   sling:    {b: 'yard', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
   lancer:   {b: 'yard', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
   priest:   {b: 'chapel', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
-  storm:    {b: 'chapel', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 410, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
+  storm:    {b: 'chapel', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
   ward:     {b: 'chapel', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
-  kite:     {b: 'forge', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', d: 'Clockwork interceptor built to clear the sky.'},
+  kite:     {b: 'forge', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', sight: [1080, 660], d: 'Clockwork interceptor built to clear the sky.'},
   bombard:  {b: 'forge', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
   golem:    {b: 'forge', n: 'Bastion Golem', hp: 1400, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
-  kestrel:  {b: 'roost', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', d: 'Rider on a great falcon who shoots through armour.'},
-  drake:    {b: 'roost', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.15, pj: 'melee', sp: 'breath', d: 'A great golden beast that breathes fire.'},
-  thornling:{b: 'warren', n: 'Thornling', hp: 160, dmg: 9, ai: 0.9, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
+  kestrel:  {b: 'roost', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', sight: [960, 540], d: 'Rider on a great falcon who shoots through armour.'},
+  drake:    {b: 'roost', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.25, pj: 'melee', sp: 'breath', sight: [960, 540], d: 'A great golden beast that breathes fire.'},
+  thornling:{b: 'warren', n: 'Thornling', hp: 160, dmg: 8, ai: 0.9, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
   spitter:  {b: 'warren', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
   ram:      {b: 'warren', n: 'Root Ram', hp: 900, dmg: 80, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
   boar:     {b: 'pens', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
   strider:  {b: 'pens', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
-  bat:      {b: 'pens', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 40, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', d: 'A shrieking cloud that drinks blood.'},
-  moth:     {b: 'pens', n: 'Gloom Moth', hp: 280, dmg: 21, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 38, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', d: 'Its dust makes everything it touches sluggish.'},
-  hex:      {b: 'hexlodge', n: 'Hexweaver', hp: 250, dmg: 20, ai: 1.5, rng: 410, ms: 190, ar: 0, bty: 34, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
-  rot:      {b: 'hexlodge', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 360, ms: 190, ar: 0, bty: 36, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
+  bat:      {b: 'pens', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 40, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', sight: [840, 840], d: 'A shrieking cloud that drinks blood.'},
+  moth:     {b: 'pens', n: 'Gloom Moth', hp: 280, dmg: 21, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 38, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', sight: [960, 540], d: 'Its dust makes everything it touches sluggish.'},
+  hex:      {b: 'hexlodge', n: 'Hexweaver', hp: 250, dmg: 20, ai: 1.5, rng: 450, ms: 190, ar: 0, bty: 34, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
+  rot:      {b: 'hexlodge', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 450, ms: 190, ar: 0, bty: 36, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
   colossus: {b: 'totem', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 75, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
-  hydra:    {b: 'totem', n: 'Fen Hydra', hp: 3000, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
+  hydra:    {b: 'totem', n: 'Fen Hydra', hp: 2700, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
 };
 const SP_TXT = {
   phalanx: 'Phalanx: +1 armour for each other Pikeman beside it, up to +3.',
@@ -113,18 +135,18 @@ const SP_TXT = {
   shell: 'Shells: 60% splash damage within 120. 2.5x damage to buildings.',
   taunt: 'Taunt: every 5 seconds, nearby enemy soldiers are forced to attack it.',
   pierce: 'Piercing shot: ignores armour.',
-  breath: 'Dawnfire: every 10 seconds it breathes fire around its target, hitting everything within 120. Its bite splashes 15%.',
+  breath: 'Dawnfire: every 10 seconds it breathes fire around its target, hitting everything within 120. Its bite splashes 25%.',
   pair: 'Pairs: each purchase sends two Thornlings per wave.',
   poison: 'Burning sap: the target takes extra damage over 4 seconds.',
   bldonly: 'Battering ram: attacks only buildings, for 2.5x damage.',
   snare: 'Bramble net: every 8 seconds its hit pins the target, slowing it by 90% for 2 seconds.',
-  drums: 'War drums: soldiers within 350 deal 15% more damage.',
+  drums: 'War drums: soldiers within 540 deal 15% more damage.',
   drain: 'Blood drinker: heals for 60% of the damage it deals.',
   dust: 'Gloom dust: slows its target by 30% for 1.5 seconds.',
   wither: 'Wither: its target deals 30% less damage for 4 seconds.',
   mend: 'Swamp mending: every 4 seconds, heals all wounded allies within 250 for 34.',
   thorns: 'Thorn hide: attackers in melee take 30% of the damage they deal.',
-  heads: 'Three heads: every attack bites up to three enemies.',
+  heads: 'Three heads: every attack bites its target and, at half strength, up to two more enemies.',
 };
 const UKEYS = Object.keys(UT);
 const UOF = [0, 1].map(t => UKEYS.filter(k => BK_DEF[UT[k].b].team === t));
@@ -159,11 +181,11 @@ const ROLE_DESC = {Reapers: 'clear waves fast', Bulwarks: 'hold the line', Mende
 
 // k: active | passive | ult (hero skill trees) ; relic | tome (sold by the merchant for gold)
 const SK = {
-  ember:  {n: 'Ember Lance', ab: 'EL', k: 'active', cd: 7, mp: 70, d: l => `Hurls a lance of fire 750 far, burning everything in its path for ${60 + 35 * l}.`},
+  ember:  {n: 'Ember Lance', ab: 'EL', k: 'active', cd: 7, mp: 70, d: l => `Hurls a lance of fire 480 far, burning everything in its path for ${60 + 35 * l}.`},
   shatter:{n: 'Shatterfall', ab: 'SF', k: 'active', cd: 10, mp: 95, d: l => `Drops stones on a spot: ${50 + 28 * l} damage in a wide circle and 30% slow for 2s.`},
-  mend:   {n: 'Mending Wave', ab: 'MW', k: 'active', cd: 14, mp: 100, d: l => `Heals you and allies within 350 for ${60 + 30 * l}.`},
-  lunge:  {n: 'Lunge', ab: 'LU', k: 'active', cd: 12, mp: 60, d: l => `Dash up to 450 toward the cursor and strike on landing for ${40 + 22 * l}.`},
-  whirl:  {n: 'Whirl', ab: 'WH', k: 'active', cd: 8, mp: 70, d: l => `Spin, hitting everything within 220 for ${40 + 26 * l}.`},
+  mend:   {n: 'Mending Wave', ab: 'MW', k: 'active', cd: 14, mp: 100, d: l => `Heals you and allies within 300 for ${60 + 30 * l}.`},
+  lunge:  {n: 'Lunge', ab: 'LU', k: 'active', cd: 12, mp: 60, d: l => `Dash up to 420 toward the cursor and strike on landing for ${40 + 22 * l}.`},
+  whirl:  {n: 'Whirl', ab: 'WH', k: 'active', cd: 8, mp: 70, d: l => `Spin, hitting everything within 190 for ${40 + 26 * l}.`},
   rime:   {n: 'Rime Burst', ab: 'RB', k: 'active', cd: 12, mp: 90, d: l => `Frost around you: ${30 + 18 * l} damage and 45% slow for 3s.`},
   heavy:  {n: 'Heavy Blow', ab: 'HB', k: 'passive', ex: 'keen', d: l => `${8 + 1.5 * l}% chance on attack to stun for 1s and deal ${20 + 8 * l} extra. Can't be combined with Keen Edge.`},
   keen:   {n: 'Keen Edge', ab: 'KE', k: 'passive', ex: 'heavy', d: l => `${10 + 1.5 * l}% chance to strike for ${(1.8 + 0.12 * l).toFixed(2)}× damage. Can't be combined with Heavy Blow.`},
@@ -171,7 +193,7 @@ const SK = {
   thorn:  {n: 'Thornhide', ab: 'TH', k: 'passive', d: l => `Attackers close by take ${8 + 3 * l}% of the damage back.`},
   fleet:  {n: 'Fleetfoot', ab: 'FF', k: 'passive', d: l => `+${4 + 2 * l}% movement speed and +${3 * l}% attack speed.`},
   split:  {n: 'Split Shot', ab: 'SS', k: 'passive', ro: 1, d: l => `Ranged heroes only. Attacks also hit ${1 + Math.floor(l / 4)} more enemies for ${50 + 3 * l}% damage.`},
-  horn:   {n: 'Rally Horn', ab: 'RH', k: 'passive', d: l => `Aura: soldiers and heroes within 500 deal ${5 + 3 * l}% more damage.`},
+  horn:   {n: 'Rally Horn', ab: 'RH', k: 'passive', d: l => `Aura: soldiers and heroes within 540 deal ${5 + 3 * l}% more damage.`},
   stone:  {n: 'Stoneskin', ab: 'ST', k: 'passive', d: l => `+${(1 + 0.8 * l).toFixed(1)} armour.`},
   wisp:   {n: 'Ember Wisps', ab: 'EW', k: 'active', cd: 16, mp: 90, d: l => `Calls ${l >= 3 ? 3 : 2} ember wisps for 20s. They fly beside you and throw fire for ${14 + 7 * l}; ${180 + 60 * l} health each.`},
   turret: {n: 'Bolt Turret', ab: 'BT', k: 'active', cd: 14, mp: 80, d: l => `Builds a turret at the cursor, up to 400 away, for 20s: ${400 + 120 * l} health, bolts for ${18 + 9 * l} at range 380.`},
@@ -188,9 +210,9 @@ const SK = {
 const MERCH_POOL = ['prospector', 'quarter', 'tome'];
 // shop buildings in each base (team 1 mirrored)
 const SHOP_DEF = {
-  armory: {n: 'Armory', key: 'U', icon: 'wpn', d: 'Upgrades weapons, plating and vitality for every soldier on your side.', x: 100, y: 790},
-  curio:  {n: 'Curio Shop', key: 'I', icon: 'curio', d: 'Items for your hero. Six inventory slots; draughts stack.', x: 170, y: 1300},
-  lodge:  {n: 'Wayfarer\'s Lodge', key: 'L', icon: 'lodge', d: 'Charms that raise your Strength, Agility and Intelligence.', x: 92, y: 1215},
+  armory: {n: 'Armory', key: 'U', icon: 'wpn', d: 'Upgrades weapons, plating and vitality for every soldier on your side.', x: 227, y: MCY - 210},
+  curio:  {n: 'Curio Shop', key: 'I', icon: 'curio', d: 'Items for your hero. Six inventory slots; draughts stack.', x: 297, y: MCY + 300},
+  lodge:  {n: 'Wayfarer\'s Lodge', key: 'L', icon: 'lodge', d: 'Charms that raise your Strength, Agility and Intelligence.', x: 219, y: MCY + 215},
 };
 const SHOPS = [0, 1].map(t => Object.fromEntries(Object.entries(SHOP_DEF).map(([k, s]) => [k, {x: t ? MW - s.x : s.x, y: s.y}])));
 // items: stats are added to the hero; use = consumable effect
@@ -227,36 +249,32 @@ const pick = a => a[Math.floor(rand() * a.length)];
 const xpNeed = l => 400 + 340 * (l - 1);
 const creepLvl = w => 1 + Math.floor(Math.max(0, w - 1) / 8);
 function lanePath(team, lane) { const p = LANES[lane].map(([x, y]) => ({x, y})); return team ? p.reverse() : p; }
-function along(pts, f) {
-  let tot = 0; const seg = [];
-  for (let i = 0; i < pts.length - 1; i++) { const d = dhypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(d); tot += d; }
-  let rem = tot * f;
-  for (let i = 0; i < seg.length; i++) {
-    if (rem <= seg[i]) { const t = rem / seg[i]; return {x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t, i}; }
-    rem -= seg[i];
-  }
-  const l = pts[pts.length - 1]; return {x: l[0], y: l[1], i: seg.length - 1};
-}
 
 
 /* ---------- world layout shared with the renderer: trees, ponds, ruins ---------- */
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return dhypot(ax + t * dx - px, ay + t * dy - py); }
 function laneDist(x, y) { let m = 1e9; for (const L of LANES) for (let i = 0; i < L.length - 1; i++) m = Math.min(m, segDist(x, y, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1])); return m; }
-const riverX = y => 1800 + 70 * dsin(y / 230) + 30 * dsin(y / 97);
-const PONDS = [{x: 1000, y: 660, r: 95}, {x: 2600, y: 1340, r: 95}, {x: 1080, y: 1345, r: 105}, {x: 2520, y: 655, r: 105}];
-const RUINS = [{x: 1450, y: 1420, r: 0.4}, {x: 2150, y: 580, r: 3.5}, {x: 760, y: 1500, r: 1.2}, {x: 2840, y: 500, r: 4.3}];
-const pondD = (x, y) => { let m = 9; for (const p of PONDS) m = Math.min(m, dhypot(x - p.x, y - p.y) / p.r); return m; };
+// the river comes down east of the central valley, crosses it in the middle, and leaves west of it
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const riverX = y => MCX + 400 * (1 - 2 * sstep(MCY - 800, MCY + 800, y)) + 40 * dsin((y - MCY) / 230) + 18 * dsin((y - MCY) / 97);
+const trailDist = (x, y) => { let m = 1e9; for (const L of TRAILS) for (let i = 0; i < L.length - 1; i++) m = Math.min(m, segDist(x, y, L[i][0], L[i][1], L[i + 1][0], L[i + 1][1])); return m; };
+// distance to any road: a footpath counts as a road 45 narrower than a lane
+const roadDist = (x, y) => Math.min(laneDist(x, y), trailDist(x, y) + 45);
+const twice = (x, y, r, k) => [{...PO(x, y), r}, {...PO(-x, -y), r: r + k}];   // the same thing on both halves of the map
+const PONDS = [...twice(-4300, 1500, 130, 0), ...twice(-4400, -1650, 120, 0), ...twice(-1900, -4950, 135, 0), ...twice(-1700, 4700, 115, 0), ...twice(-6100, 5300, 140, 0), ...twice(-5600, -5400, 120, 0)];
+const RUINS = [...twice(-2300, 2950, 0.4, 3.14), ...twice(-3900, -2900, 1.2, 3.14), ...twice(-5900, 1500, 2.2, 3.14), ...twice(-4700, 5200, 0.9, 3.14), ...twice(-1500, -900, 2.7, 3.14)];
+const baseDist = (x, y) => Math.min(dhypot(x - BASEC[0].x, y - BASEC[0].y), dhypot(x - BASEC[1].x, y - BASEC[1].y));
+const pondD = (x, y) => { let m = 9; for (const p of PONDS) m = Math.min(m, dhypot(x - p.x, y - p.y) / p.r); return m; };
 const eastK = (x, y) => sstep(-160, 160, x - riverX(y));
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // the same trees every game: k = leafy | pine | dead
 const TREES = (() => {
   const R = mulberry(7), out = [];
-  const ok = (x, y) => pondD(x, y) > 1.35 && !RUINS.some(r => dhypot(r.x - x, r.y - y) < 120) && laneDist(x, y) > 125 && Math.abs(x - riverX(y)) > 140
-    && dhypot(x - 225, y - 1000) > 440 && dhypot(x - MW + 225, y - 1000) > 440 && !MERCH_SPOTS.some(s => dhypot(s.x - x, s.y - y) < 130)
+  const ok = (x, y) => pondD(x, y) > 1.35 && !RUINS.some(r => dhypot(r.x - x, r.y - y) < 120) && roadDist(x, y) > 135 && Math.abs(x - riverX(y)) > 140
+    && baseDist(x, y) > BASER && !TOWERS.some(([, tx, ty]) => [1, -1].some(k => { const q = PO(tx * k, ty * k); return dhypot(q.x - x, q.y - y) < 90; })) && !MERCH_SPOTS.some(s => dhypot(s.x - x, s.y - y) < 130)
     && ![0, 1].some(t => [0, 1, 2].some(l => [0, 1, 2, 3].some(i => { const q = bkPos(t, l, i); return dhypot(q.x - x, q.y - y) < 85; })));
-  for (let i = 0; i < 9000 && out.length < 1500; i++) {
-    const x = R() * (MW + 700) - 350, y = R() * (MH + 700) - 350, off = x < 0 || y < 0 || x > MW || y > MH;
+  for (let i = 0; i < 70000 && out.length < 9000; i++) {
+    const x = R() * (MW + 600) - 300, y = R() * (MH + 600) - 300, off = x < 0 || y < 0 || x > MW || y > MH;
     if (!off && !ok(x, y)) continue;
     if (!off && R() < 0.25) continue;
     const t = {x, y, s: 0.8 + R() * 0.6, r: R() * 6, c: R(), e: eastK(x, y) > R()};
@@ -268,7 +286,7 @@ const TREES = (() => {
 
 /* ---------- terrain height: shared by the renderer and line of sight ---------- */
 function terrainH(x, y) {
-  const ld = laneDist(x, y), bd = Math.min(dhypot(x - 225, y - 1000), dhypot(x - MW + 225, y - 1000)), rv = Math.abs(x - riverX(y));
+  const ld = roadDist(x, y), bd = baseDist(x, y) - BASER + 440, rv = Math.abs(x - riverX(y));
   const n = dsin(x * 0.0042 + 1.3) * dcos(y * 0.0051 + 0.7) * 0.55 + dsin(x * 0.011 + y * 0.007) * 0.3 + dsin(x * 0.023 - y * 0.019 + 2) * 0.15;
   let h = (n * 0.5 + 0.62) * 58 * sstep(110, 380, ld) * sstep(380, 620, bd);
   // the wilds between the lanes sit on a raised shelf: from a lane you see its rim, not what lies beyond
@@ -325,6 +343,7 @@ function rebuildBlk() {
       for (let cx = Math.max(0, Math.floor((b.x - rr) / GCS)); cx <= Math.min(GW - 1, Math.floor((b.x + rr) / GCS)); cx++)
         if (dhypot((cx + 0.5) * GCS - b.x, (cy + 0.5) * GCS - b.y) < rr) BLK[cy * GW + cx] = 1;
   }
+  rebuildCoarse();
 }
 const gcell = (x, y) => clamp(Math.floor(y / GCS), 0, GHH - 1) * GW + clamp(Math.floor(x / GCS), 0, GW - 1);
 const blockedAt = (x, y) => BLK[gcell(x, y)] === 1;
@@ -338,16 +357,46 @@ function freeNear(x, y) {
   return {x, y};
 }
 const PG = new Float32Array(GW * GHH), PF = new Int32Array(GW * GHH), PSEEN = new Int32Array(GW * GHH); let pstamp = 0;
+// long walks are planned on a grid twice as coarse (a cell is open only if all of it is), then joined up at both ends
+const CW = Math.floor(GW / 2), CHH = Math.floor(GHH / 2), CBLK = new Uint8Array(CW * CHH);
+function rebuildCoarse() { for (let y = 0; y < CHH; y++) for (let x = 0; x < CW; x++) { const k = y * 2 * GW + x * 2; CBLK[y * CW + x] = BLK[k] | BLK[k + 1] | BLK[k + GW] | BLK[k + GW + 1]; } }
+function coarseNear(x, y) {
+  const cx = clamp(Math.floor(x / GCS / 2), 0, CW - 1), cy = clamp(Math.floor(y / GCS / 2), 0, CHH - 1);
+  for (let r = 0; r < 6; r++) { let best = null, bd = 1e9;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const nx = cx + dx, ny = cy + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || nx < 0 || ny < 0 || nx >= CW || ny >= CHH || CBLK[ny * CW + nx]) continue; const px = (nx + 0.5) * GCS * 2, py = (ny + 0.5) * GCS * 2, d = dhypot(px - x, py - y); if (d < bd) { bd = d; best = {x: px, y: py}; } }
+    if (best) return best; }
+  return null;
+}
 function findPath(sx, sy, tx, ty) {
+  if (dhypot(tx - sx, ty - sy) > 700) {
+    const a = coarseNear(sx, sy), b = coarseNear(tx, ty);
+    if (a && b) {
+      const p0 = clearLine(sx, sy, a.x, a.y) ? [a] : searchGrid(BLK, GW, GHH, GCS, 2500, sx, sy, a.x, a.y, 1), p2 = clearLine(b.x, b.y, tx, ty) ? [{x: tx, y: ty}] : searchGrid(BLK, GW, GHH, GCS, 2500, b.x, b.y, tx, ty, 1);
+      const p1 = p0 && p2 && searchGrid(CBLK, CW, CHH, GCS * 2, 40000, a.x, a.y, b.x, b.y);
+      if (p1) return pullTight(sx, sy, p0.concat(p1, p2));
+    }
+  }
+  const c = searchGrid(BLK, GW, GHH, GCS, 25000, sx, sy, tx, ty);
+  return c && pullTight(sx, sy, c);
+}
+// keep only the corners: skip every point we can see past
+function pullTight(sx, sy, cells) {
+  const out = []; let cx = sx, cy = sy, k = 0;
+  while (k < cells.length) { let far = k; for (let j = Math.min(cells.length - 1, k + 60); j > k; j--) if (clearLine(cx, cy, cells[j].x, cells[j].y)) { far = j; break; } out.push(cells[far]); cx = cells[far].x; cy = cells[far].y; k = far + 1; }
+  return out;
+}
+function searchGrid(BLK, GW, GHH, GCS, lim, sx, sy, tx, ty, strict) {
+  const gcell = (x, y) => clamp(Math.floor(y / GCS), 0, GHH - 1) * GW + clamp(Math.floor(x / GCS), 0, GW - 1);
   const s = gcell(sx, sy), g = gcell(tx, ty); if (s === g) return [{x: tx, y: ty}];
-  pstamp++; const heap = [], f = new Map();
+  pstamp++; const heap = [];
   const hcost = i => { const dx = Math.abs(i % GW - g % GW), dy = Math.abs(Math.floor(i / GW) - Math.floor(g / GW)); return (dx + dy + (1.414 - 2) * Math.min(dx, dy)) * GCS; };
   const push = (fv, i) => { heap.push([fv, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
   PSEEN[s] = pstamp; PG[s] = 0; PF[s] = -1; push(hcost(s), s);
-  let n = 0, found = false;
-  while (heap.length && n++ < 25000) {
-    const [, i] = pop(); if (i === g) { found = true; break; }
+  let n = 0, end = s, eh = hcost(s);
+  while (heap.length && n++ < lim) {
+    const [, i] = pop(); if (i === g) { end = g; break; }
+    const hi = hcost(i); if (hi < eh) { eh = hi; end = i; }   // cannot get there: remember the nearest spot
     const x = i % GW, y = (i - x) / GW;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GW || ny >= GHH) continue;
@@ -358,19 +407,17 @@ function findPath(sx, sy, tx, ty) {
       PSEEN[j] = pstamp; PG[j] = c; PF[j] = i; push(c + hcost(j), j);
     }
   }
-  if (!found) return null;
-  const cells = []; for (let i = g; i !== -1; i = PF[i]) cells.push({x: (i % GW + 0.5) * GCS, y: (Math.floor(i / GW) + 0.5) * GCS});
-  cells.reverse(); cells[cells.length - 1] = {x: tx, y: ty};
-  // keep only the corners: skip every point we can see past
-  const out = []; let cx = sx, cy = sy, k = 0;
-  while (k < cells.length) { let far = k; for (let j = cells.length - 1; j > k; j--) if (clearLine(cx, cy, cells[j].x, cells[j].y)) { far = j; break; } out.push(cells[far]); cx = cells[far].x; cy = cells[far].y; k = far + 1; }
-  return out;
+  if (end === s || (end !== g && strict)) return null;
+  const cells = []; for (let i = end; i !== -1; i = PF[i]) cells.push({x: (i % GW + 0.5) * GCS, y: (Math.floor(i / GW) + 0.5) * GCS});
+  cells.reverse(); if (end === g) cells[cells.length - 1] = {x: tx, y: ty};
+  return cells;
 }
 // walk a hero toward (x, y), going around obstacles; tol = how far the goal may drift before re-planning
 function walk(h, x, y, dt, tol) {
   const goal = freeNear(x, y);
-  const p = h.path;
-  if (!p || dhypot(goal.x - p.gx, goal.y - p.gy) > (tol || 1) || G.t - p.t > 4) {
+  const p = h.path, far = dhypot(goal.x - h.x, goal.y - h.y);
+  if (h.ai) tol = Math.max(tol || 1, far / 8);
+  if (!p || dhypot(goal.x - p.gx, goal.y - p.gy) > (tol || 1) || G.t - p.t > (far > 1200 ? 12 : 4)) {
     h.path = {gx: goal.x, gy: goal.y, t: G.t, pts: clearLine(h.x, h.y, goal.x, goal.y) ? [goal] : (findPath(h.x, h.y, goal.x, goal.y) || [goal])};
   }
   const pts = h.path.pts;
@@ -470,16 +517,16 @@ const me = () => G && get(G.me);
 
 function add(e) { e.id = G.nid++; e.hp = e.hp ?? e.mhp; e.acd = 0; e.stunT = 0; e.slowT = 0; e.slowA = 0; G.ents.push(e); idx.set(e.id, e); return e; }
 
-// barracks sit beside each lane just outside the castle, two on each side
+// barracks stand along the first stretch of each lane, on alternating sides; the plainest soldiers come from the outermost
 function bkPos(team, lane, i) {
-  const f = i < 2 ? 0.07 : 0.115, side = i % 2 ? -1 : 1, ff = team ? 1 - f : f;
-  const p = along(LANES[lane], ff), L = LANES[lane], a = L[p.i], b = L[p.i + 1];
-  const dx = b[0] - a[0], dy = b[1] - a[1], d = dhypot(dx, dy);
-  return {x: p.x - dy / d * side * 105, y: p.y + dx / d * side * 105};
+  const n = BK_SLOT[BK_KINDS[team][i]], k = team ? -1 : 1, side = n % 2 ? 1 : -1, off = 100 / MS;
+  if (lane === 1) return PO((-6656 + 768 * n) * k, side * off * k);
+  const u = lane ? -1 : 1, d = 512 * n, q = side * off * 0.7071;
+  return PO((-7680 + d + q) * k, (1792 + d - q) * u);
 }
 function newGame(heroId, seed, setup) {
   if (seed === undefined) seed = (Math.random() * 4294967296) >>> 0;
-  G = {gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
+  G = {map: MW, gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
     counts: [0, 1].map(t => Object.fromEntries(UOF[t].map((k, i) => [k, i === 0 ? 2 : i === 1 ? 1 : 0]))),
     bought: [0, 1].map(t => Object.fromEntries(UOF[t].map(k => [k, 0]))),
     arm: [0, 1].map(() => ({wpn: 0, plt: 0, vit: 0})),
@@ -488,9 +535,10 @@ function newGame(heroId, seed, setup) {
   for (const team of [0, 1]) {
     add({kind: 'castle', team, x: CASTLE[team].x, y: CASTLE[team].y, r: 70, mhp: 36000, dmg: 120, ai: 1.1, rng: 390, ar: 12});
     for (let lane = 0; lane < 3; lane++) {
-      for (const f of [0.17, 0.34]) {
-        const p = along(LANES[lane], team ? 1 - f : f);
-        add({kind: 'tower', team, lane, x: p.x, y: p.y, r: 30, mhp: 9000, dmg: 90, ai: 1.1, rng: 420, ar: 9});
+      for (const [l, x, y] of TOWERS) if (l === lane) {
+        // the middle lane is turned by half a turn for the other side, the outer lanes are mirrored
+        const p = team ? PO(-x, lane === 1 ? -y : y) : PO(x, y);
+        add({kind: 'tower', team, lane, x: p.x, y: p.y, r: 30, mhp: 5000, dmg: 90, ai: 1.1, rng: 420, ar: 9});
       }
       BK_KINDS[team].forEach((bk, i) => { const q = bkPos(team, lane, i); add({kind: 'barracks', bk, team, lane, x: q.x, y: q.y, r: 34, mhp: 3500, ar: 8}); });
     }
@@ -682,7 +730,7 @@ function die(t, src) {
   const kt = src ? src.team : 1 - t.team;
   const xp = t.kind === 'hero' ? 100 + 30 * t.lvl : (t.xp || 0);
   if (xp) {
-    const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team !== t.team && dist(h, t) < 800);
+    const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team !== t.team && dist(h, t) < 720);
     for (const h of hs) addXp(h, xp / hs.length);
   }
   const heroes = G.ents.filter(h => h.kind === 'hero' && h.team === kt);
@@ -724,7 +772,12 @@ function nearestEnemy(e, r, filt) {
   }
   return best;
 }
-function speedOf(e) { return e.ms * (e.slowT > 0 ? 1 - e.slowA : 1); }
+// Homeward Wind: near their own castle heroes travel much faster, but only while no enemy is that close to it.
+// It gets you back to the battle; it does not help you defend.
+const WIND_R = 1620, WIND_K = 1.8, WIND_MAX = 370;
+const windy = e => e.kind === 'hero' && !!(G.wind && G.wind[e.team]) && dist(e, CASTLE[e.team]) < WIND_R;
+function runSpeed(e) { return windy(e) ? Math.max(e.ms, Math.min(WIND_MAX, e.ms * WIND_K)) : e.ms; }
+function speedOf(e) { return runSpeed(e) * (e.slowT > 0 ? 1 - e.slowA : 1); }
 function moveTo(e, x, y, dt) {
   if (e.stunT > 0) return true;
   const dx = x - e.x, dy = y - e.y, d = dhypot(dx, dy);
@@ -767,7 +820,7 @@ function fire(e, t) {
       for (const o of G.ents) {
         if (n <= 0) break;
         if (o === t || o.dead || o.team === e.team || o.kind === 'npc' || dist(e, o) > e.rng + o.r + 30 || !canSee(e.team, o)) continue;
-        onHit(e, o, d); n--;
+        onHit(e, o, d * 0.5); n--;
       }
     }
   }
@@ -781,14 +834,15 @@ function spawnWave() {
   for (const team of [0, 1]) {
     const c = G.counts[team], A = G.arm[team];
     for (let lane = 0; lane < 3; lane++) {
-      const up_ = new Set(G.ents.filter(e => e.kind === 'barracks' && e.team === team && e.lane === lane && !e.dead).map(e => e.bk));
+      const up_ = new Map(G.ents.filter(e => e.kind === 'barracks' && e.team === team && e.lane === lane && !e.dead).map(e => [e.bk, e]));
       if (!up_.size) continue;
-      const path = lanePath(team, lane);
-      const sp = along(LANES[lane], team ? 0.9 : 0.1);
+      // every soldier steps out of the barracks that trains it, on the side facing the road
+      const L = LANES[lane], s0 = lane === 1 ? 0 : 1, at = b => { const g = team ? L.length - 2 - s0 : s0, a = L[g], c = L[g + 1], dx = c[0] - a[0], dy = c[1] - a[1], k = ((b.x - a[0]) * dx + (b.y - a[1]) * dy) / (dx * dx + dy * dy); return {x: a[0] + dx * k, y: a[1] + dy * k}; };
       let n = 0;
       for (const role of UOF[team]) {
         const R = UT[role];
         if (!up_.has(R.b)) continue;
+        const sp = at(up_.get(R.b));
         if (R.tier === 2 && G.wave % 2) continue;
         if (R.tier === 3 && G.wave % 3) continue;
         if (R.tier === 4 && G.wave % 4) continue;
@@ -796,7 +850,7 @@ function spawnWave() {
           const ang = n * 2.4, rr = 14 + 6 * Math.sqrt(n);
           add({kind: 'creep', team, lane, ut: role, role: R.pj, x: sp.x + dcos(ang) * rr, y: sp.y + dsin(ang) * rr, r: R.r,
             mhp: R.hp * (1 + 0.12 * A.vit) * (1 + 0.08 * up), dmg: R.dmg * (1 + 0.10 * A.wpn) * (1 + 0.08 * up), ai: R.ai * rnd(0.95, 1.05), rng: R.rng, ms: R.ms, ar: R.ar + 1.5 * A.plt + 0.5 * up,
-            bty: Math.round(R.bty * (1 + 0.05 * up)), xp: Math.round(R.xp * (1 + 0.06 * up)), clvl: CL, sp: R.sp, cleave: R.cleave, spellRes: R.spellRes, aura: R.aura, slowHit: R.slowHit, siege: R.siege, heal: R.heal, fly: R.fly, wp: 1, path: lane, healT: 1, acqT: 0, tgt: 0, fa: team ? Math.PI : 0});
+            bty: Math.round(R.bty * (1 + 0.05 * up)), xp: Math.round(R.xp * (1 + 0.06 * up)), clvl: CL, sp: R.sp, cleave: R.cleave, spellRes: R.spellRes, aura: R.aura, slowHit: R.slowHit, siege: R.siege, heal: R.heal, fly: R.fly, wp: s0 + 1, path: lane, healT: 1, acqT: 0, tgt: 0, fa: team ? Math.PI : 0});
         }
       }
     }
@@ -1022,39 +1076,39 @@ function cast(h, id, aim) {
   const col = h.team ? '#ff8f8f' : '#ffd88a';
   switch (id) {
     case 'ember':
-      G.proj.push({lance: 1, x: h.x, y: h.y, vx: dcos(ang) * 950, vy: dsin(ang) * 950, life: 750 / 950, team: h.team, sid: h.id, dmg: 60 + 35 * L, hit: []});
+      G.proj.push({lance: 1, x: h.x, y: h.y, vx: dcos(ang) * 950, vy: dsin(ang) * 950, life: 480 / 950, team: h.team, sid: h.id, dmg: 60 + 35 * L, hit: []});
       break;
     case 'shatter': {
-      const r = Math.min(dA, 650), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      G.pend.push({at: G.t + 0.4, x, y, r: 180, dmg: 50 + 28 * L, team: h.team, sid: h.id, slow: 0.3, st: 2, col: '#c8b48a'});
-      fx({k: 'mark', x, y, r: 180, col: '#c8b48a', life: 0.4});
+      const r = Math.min(dA, 480), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
+      G.pend.push({at: G.t + 0.4, x, y, r: 170, dmg: 50 + 28 * L, team: h.team, sid: h.id, slow: 0.3, st: 2, col: '#c8b48a'});
+      fx({k: 'mark', x, y, r: 170, col: '#c8b48a', life: 0.4});
       break;
     }
     case 'mend':
-      for (const e of G.ents) if (!e.dead && e.team === h.team && !isBld(e) && dist(e, h) < 350) heal(e, 60 + 30 * L);
-      fx({k: 'ring', x: h.x, y: h.y, r: 350, col: '#bff0a0', life: 0.6});
+      for (const e of G.ents) if (!e.dead && e.team === h.team && !isBld(e) && dist(e, h) < 300) heal(e, 60 + 30 * L);
+      fx({k: 'ring', x: h.x, y: h.y, r: 300, col: '#bff0a0', life: 0.6});
       break;
     case 'lunge': {
-      const r = Math.min(dA, 450);
+      const r = Math.min(dA, 420);
       h.dash = {x: h.x + dcos(ang) * r, y: h.y + dsin(ang) * r, dmg: 40 + 22 * L}; h.ord = null;
       break;
     }
     case 'whirl':
-      aoe(h.team, h.x, h.y, 220, 40 + 26 * L, h);
-      fx({k: 'ring', x: h.x, y: h.y, r: 220, col, life: 0.4});
+      aoe(h.team, h.x, h.y, 190, 40 + 26 * L, h);
+      fx({k: 'ring', x: h.x, y: h.y, r: 190, col, life: 0.4});
       break;
     case 'rime':
-      aoe(h.team, h.x, h.y, 260, 30 + 18 * L, h, 0.45, 3);
-      fx({k: 'ring', x: h.x, y: h.y, r: 260, col: '#bfe6ff', life: 0.6});
+      aoe(h.team, h.x, h.y, 240, 30 + 18 * L, h, 0.45, 3);
+      fx({k: 'ring', x: h.x, y: h.y, r: 240, col: '#bfe6ff', life: 0.6});
       break;
     case 'chain': {
-      let cur = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 260) || nearestEnemy(h, 600);
-      if (!cur || dist(cur, h) > 700) { h.mp += s.mp; h.cds[id] = 0; return 'notarget'; }
+      let cur = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 260) || nearestEnemy(h, 480);
+      if (!cur || dist(cur, h) > 480) { h.mp += s.mp; h.cds[id] = 0; return 'notarget'; }
       const hit = new Set(); let px = h.x, py = h.y;
       for (let i = 0; i < 4 + L && cur; i++) {
         hit.add(cur.id); fx({k: 'beam', x: px, y: py, x2: cur.x, y2: cur.y, col: '#cfe2ff', life: 0.35});
         px = cur.x; py = cur.y; hurt(cur, 120 + 80 * L, h, false);
-        cur = nearestEnemy({x: px, y: py, team: h.team}, 380, o => !hit.has(o.id));
+        cur = nearestEnemy({x: px, y: py, team: h.team}, 300, o => !hit.has(o.id));
       }
       break;
     }
@@ -1069,8 +1123,8 @@ function cast(h, id, aim) {
       fx({k: 'ring', x: h.x, y: h.y, r: 80, col: '#ffb060', life: 0.5});
       break;
     case 'turret': {
-      const r = Math.min(dA, 400), x = clamp(h.x + dcos(ang) * r, 30, MW - 30), y = clamp(h.y + dsin(ang) * r, 30, MH - 30);
-      summon(h, {role: 'ranged', sm: 'turret', x, y, r: 14, mhp: 400 + 120 * L, dmg: 18 + 9 * L, ai: 1.0, rng: 380, ms: 0, ar: 4, bty: 15, xp: 15, life: h.innate === 'tinker' ? 30 : 20});
+      const r = Math.min(dA, 300), x = clamp(h.x + dcos(ang) * r, 30, MW - 30), y = clamp(h.y + dsin(ang) * r, 30, MH - 30);
+      summon(h, {role: 'ranged', sm: 'turret', x, y, r: 14, mhp: 400 + 120 * L, dmg: 18 + 9 * L, ai: 1.0, rng: 360, ms: 0, ar: 4, bty: 15, xp: 15, life: h.innate === 'tinker' ? 30 : 20});
       fx({k: 'ring', x, y, r: 60, col: '#e8c27a', life: 0.5});
       break;
     }
@@ -1081,15 +1135,15 @@ function cast(h, id, aim) {
       break;
     }
     case 'barrage': {
-      const r = Math.min(dA, 750), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      for (const dt_ of [0.5, 1.25, 2]) G.pend.push({at: G.t + dt_, x: x + rnd(-40, 40), y: y + rnd(-40, 40), r: 220, dmg: 90 + 60 * L, team: h.team, sid: h.id, col: '#ff9a40'});
-      fx({k: 'mark', x, y, r: 240, col: '#ff9a40', life: 2});
+      const r = Math.min(dA, 480), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
+      for (const dt_ of [0.5, 1.25, 2]) G.pend.push({at: G.t + dt_, x: x + rnd(-40, 40), y: y + rnd(-40, 40), r: 200, dmg: 90 + 60 * L, team: h.team, sid: h.id, col: '#ff9a40'});
+      fx({k: 'mark', x, y, r: 220, col: '#ff9a40', life: 2});
       break;
     }
     case 'eclipse': {
-      const r = Math.min(dA, 800), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
-      G.pend.push({at: G.t + 1, x, y, r: 300, dmg: 250 + 175 * L, team: h.team, sid: h.id, col: '#2a1838'});
-      fx({k: 'mark', x, y, r: 300, col: '#6b3f8f', life: 1});
+      const r = Math.min(dA, 540), x = h.x + dcos(ang) * r, y = h.y + dsin(ang) * r;
+      G.pend.push({at: G.t + 1, x, y, r: 280, dmg: 250 + 175 * L, team: h.team, sid: h.id, col: '#2a1838'});
+      fx({k: 'mark', x, y, r: 280, col: '#6b3f8f', life: 1});
       break;
     }
   }
@@ -1111,7 +1165,7 @@ function frontPoint(h) {
   for (const e of G.ents) {
     if (e.dead || e.kind !== 'creep' || e.team !== h.team || e.lane !== h.lane) continue;
     const wp = path[Math.min(e.wp, path.length - 1)];
-    const p = e.wp * 3000 - dhypot(wp.x - e.x, wp.y - e.y);
+    const p = e.wp * 10000 - dhypot(wp.x - e.x, wp.y - e.y);
     if (p > bp) { bp = p; best = e; }
   }
   if (best) { const back = CASTLE[h.team]; const a = datan2(back.y - best.y, back.x - best.x); return {x: best.x + dcos(a) * 110, y: best.y + dsin(a) * 110}; }
@@ -1158,18 +1212,18 @@ function aiCast(h, t, foes) {
     const s = SK[id];
     if (!s.cd || (h.cds[id] || 0) > 0 || h.mp < s.mp) continue;
     let ok = false;
-    if (id === 'ember' || id === 'shatter') ok = d < 650;
-    else if (id === 'chain') ok = d < 580;
+    if (id === 'ember' || id === 'shatter') ok = d < 480;
+    else if (id === 'chain') ok = d < 460;
     else if (id === 'mend') ok = h.hp < h.mhp * 0.6;
-    else if (id === 'lunge') ok = t.kind === 'hero' && d > 180 && d < 450;
-    else if (id === 'whirl') ok = close(220) >= 2;
-    else if (id === 'rime') ok = close(260) >= 2;
+    else if (id === 'lunge') ok = t.kind === 'hero' && d > 180 && d < 420;
+    else if (id === 'whirl') ok = close(190) >= 2;
+    else if (id === 'rime') ok = close(240) >= 2;
     else if (id === 'wardens') ok = foes.length >= 2;
-    else if (id === 'wisp') ok = d < 600;
-    else if (id === 'turret') ok = d < 500;
+    else if (id === 'wisp') ok = d < 480;
+    else if (id === 'turret') ok = d < 420;
     else if (id === 'grove') ok = foes.length >= 3 || (t.kind === 'hero' && d < 400);
-    else if (id === 'barrage') ok = d < 750 && (t.kind === 'hero' || foes.filter(f => dist(f, t) < 220).length >= 4);
-    else if (id === 'eclipse') ok = d < 750 && (t.kind === 'hero' || foes.filter(f => dist(f, t) < 300).length >= 5);
+    else if (id === 'barrage') ok = d < 500 && (t.kind === 'hero' || foes.filter(f => dist(f, t) < 200).length >= 4);
+    else if (id === 'eclipse') ok = d < 560 && (t.kind === 'hero' || foes.filter(f => dist(f, t) < 280).length >= 5);
     if (ok && !cast(h, id, {x: t.x, y: t.y})) return;
   }
 }
@@ -1242,7 +1296,10 @@ function update(dt) {
   G.t += dt;
   if (isNight(G.t) !== wasNight) say(wasNight ? 'Dawn breaks. Sight returns to normal.' : 'Night falls. Everyone sees less far until dawn.', 'hot');
   G.visT = (G.visT || 0) - dt;
-  if (G.visT <= 0) { G.visT = 0.2; computeVision(); }
+  if (G.visT <= 0) {
+    G.visT = 0.2; computeVision();
+    G.wind = [0, 1].map(t => G.ents.some(e => !e.dead && e.team !== t && e.kind !== 'npc' && dist(e, CASTLE[t]) < WIND_R) ? 0 : 1);
+  }
   G.waveT -= dt;
   if (G.waveT <= 0) { G.waveT = WAVE_EVERY; spawnWave(); }
   G.merch.t -= dt;
@@ -1253,7 +1310,7 @@ function update(dt) {
   }
   // auras
   for (const e of G.ents) { e.auraAr = 0; e.auraDmg = 0; e.auraReg = 0; }
-  for (const a of G.ents) if (a.aura && !a.dead) for (const e of G.ents) if (!e.dead && e.team === a.team && e.kind === 'creep' && dist(e, a) < 350) e.auraDmg = Math.max(e.auraDmg, a.aura);
+  for (const a of G.ents) if (a.aura && !a.dead) for (const e of G.ents) if (!e.dead && e.team === a.team && e.kind === 'creep' && dist(e, a) < 540) e.auraDmg = Math.max(e.auraDmg, a.aura);
   for (const e of G.ents) {
     if (e.dead) continue;
     if (e.sp === 'phalanx') { let n = 0; for (const o of G.ents) if (o !== e && !o.dead && o.sp === 'phalanx' && o.team === e.team && Math.abs(o.x - e.x) < 120 && Math.abs(o.y - e.y) < 120) n++; e.auraAr += Math.min(3, n); }
@@ -1267,10 +1324,10 @@ function update(dt) {
   for (const h of G.ents) {
     if (h.kind !== 'hero') continue;
     const horn = h.dead ? 0 : lvlOf(h, 'horn');
-    h.auraK = h.dead ? '' : [horn ? 'horn' : '', ['hymn', 'bark'].includes(h.innate) ? h.innate : ''].filter(Boolean).join(' ');   // for the renderer
+    h.auraK = h.dead ? '' : [windy(h) ? 'wind' : '', horn ? 'horn' : '', ['hymn', 'bark'].includes(h.innate) ? h.innate : ''].filter(Boolean).join(' ');   // for the renderer
     if (h.dead || (!horn && !['hymn', 'bark'].includes(h.innate))) continue;
     for (const e of G.ents) {
-      if (e.dead || e.team !== h.team || isBld(e) || dist(e, h) > 480) continue;
+      if (e.dead || e.team !== h.team || isBld(e) || dist(e, h) > 540) continue;
       if (horn) e.auraDmg = Math.max(e.auraDmg, 0.05 + 0.03 * horn);
       if (h.innate === 'bark') e.auraAr = Math.max(e.auraAr, 3);
       if (h.innate === 'hymn') e.auraReg = Math.max(e.auraReg, 6 + h.lvl);
@@ -1341,7 +1398,7 @@ function creepUpdate(e, dt) {
   if (e.acqT <= 0) {
     e.acqT = 0.3 + rand() * 0.1;
     const ign = e.ignT > G.t ? e.ign : 0;
-    const n = nearestEnemy(e, Math.max(320, e.rng + 60), o => o.id !== ign && (e.sp !== 'bldonly' || isBld(o)));
+    const n = nearestEnemy(e, Math.max(300, e.rng + 60), o => o.id !== ign && (e.sp !== 'bldonly' || isBld(o)));
     if (n && (!t || dist(e, n) < dist(e, t) - 60)) t = n;
   }
   // soldiers give up a chase: once they have run 450 from where it began without reaching the target,
@@ -1466,7 +1523,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-R3.init({MW, MH, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, laneDist, riverX, TREES, PONDS, RUINS, H: terrainH});
+R3.init({MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iDmg').src = IC('wpn'); $('iAr').src = IC('plt'); $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 
@@ -1622,7 +1679,7 @@ function entInfo(e) {
   if (e.dead) { sub.textContent = e.kind === 'hero' ? `Fallen. Returns in ${Math.ceil(e.respawn - G.t)}s` : 'Destroyed.'; return; }
   const lvl = e.kind === 'hero' ? `Level ${e.lvl} · ` : e.kind === 'creep' ? `Level ${creepLvl(G.wave)} · ` : '';
   const dmg = e.kind === 'hero' ? dmgOf(e) : e.dmg, ar = e.kind === 'hero' ? armorOf(e) : e.ar;
-  sub.textContent = `${lvl}Health ${Math.ceil(e.hp)} / ${Math.round(e.mhp)} · Damage ${Math.round(dmg || 0)} · Armour ${Math.round((ar || 0) * 10) / 10}${e.rng ? ` · Range ${Math.round(e.rng)}` : ''}${e.ms ? ` · Speed ${Math.round(e.ms)}` : ''}`;
+  sub.textContent = `${lvl}Health ${Math.ceil(e.hp)} / ${Math.round(e.mhp)} · Damage ${Math.round(dmg || 0)} · Armour ${Math.round((ar || 0) * 10) / 10}${e.rng ? ` · Range ${Math.round(e.rng)}` : ''}${e.ms ? ` · Speed ${Math.round(runSpeed(e))}${windy(e) ? ' (Homeward Wind)' : ''}` : ''}`;
 }
 
 /* ----- command card ----- */
@@ -1826,7 +1883,7 @@ function attrTip(m, k) {
   return tHead(ATTR[k], v) + (d.pri === k ? `<p class="gold">${esc(d.name)}'s main attribute: each point also adds 1 damage.</p>` : '') + `<p>${ATTR_D[k]}</p>`
     + tRows([['Start', d.at[i]], ['Per level', '+' + d.gr[i]], b && ['From items', '+' + b], ...gives]);
 }
-const castleTip = t => { const c = G.ents.find(e => e.kind === 'castle' && e.team === t); return tHead(`${FACTIONS[t].name} castle`, c ? Math.round(100 * Math.max(0, c.hp) / c.mhp) + '%' : '') + tRows([c && ['Health', `${Math.max(0, Math.ceil(c.hp))} / ${Math.round(c.mhp)}`]])
+const castleTip = t => { const c = G.ents.find(e => e.kind === 'castle' && e.team === t); return tHead(`${FACTIONS[t].name} castle`, c ? Math.round(100 * Math.max(0, c.hp) / c.mhp) + '%' : '') + tRows([c && ['Health', `${Math.max(0, Math.ceil(c.hp))} / ${Math.round(c.mhp)}`], ['Homeward Wind', G.wind && G.wind[t] ? 'blowing' : 'still']]) + '<p>Homeward Wind: heroes travel 80% faster near their own castle, as long as no enemy is close to it.</p>'
   + `<p>${t === myT() ? 'Your castle. If it falls, you lose the battle.' : 'The enemy castle. Destroy it to win.'}</p>`; };
 const TIPS = {
   dmg(m) {
@@ -1844,10 +1901,10 @@ const TIPS = {
   inn(m) { const [n, t] = hdef(m).idesc.split(': '); return tHead(esc(n)) + '<div class="meta"><span>Innate</span><span>Always active</span></div>' + `<p>${esc(t[0].toUpperCase() + t.slice(1))}</p>`
     + (m.innate === 'hymn' ? tRows([['At your level', `${6 + m.lvl} health per second`]]) : '') + tDim(`Only ${esc(hdef(m).name)} has this. It needs no skill points.`); },
   str: m => attrTip(m, 'str'), agi: m => attrTip(m, 'agi'), int: m => attrTip(m, 'int'),
-  more(m) { const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(m.ms)], ['Attacks every', m.ai0.toFixed(2) + 's']])
+  more(m) { const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(runSpeed(m)) + (windy(m) ? ' (Homeward Wind)' : '')], ['Attacks every', m.ai0.toFixed(2) + 's']])
     + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
   xp(m) { const n = xpNeed(m.lvl), mx = m.lvl >= 20; return tHead('Experience', `[Level ${m.lvl}]`) + (mx ? '<p>You have reached the highest level.</p>' : tRows([['Now', `${Math.floor(m.xp)} / ${n}`], ['To the next level', Math.ceil(n - m.xp)]]))
-    + '<p>Earned whenever an enemy dies within 800 of you, shared between the allied heroes there. Each level raises your attributes and gives a skill point.</p>'; },
+    + '<p>Earned whenever an enemy dies within 720 of you, shared between the allied heroes there. Each level raises your attributes and gives a skill point.</p>'; },
   who(m) {
     if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
       if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>`; }
@@ -1917,7 +1974,7 @@ function renderPanels(force) {
     const T = myT(), FN = FACTIONS[1 - T].short, foe = k => G.ents.filter(e => e.kind === k && e.team !== T), down = k => foe(k).filter(e => e.dead).length;
     const it = (ok, t) => `<li class="${ok ? 'done' : ''}">${t}</li>`;
     const html = `<h3>Main quest</h3><ul>${it(G.over && G.winT === T, `Destroy the ${FN} castle in the ${T ? 'west' : 'east'}.`)}${it(false, 'Keep your own castle standing.')}</ul>
-      <h3>Optional</h3><ul>${it(down('tower') === 6, `Bring down the ${FN} towers (${down('tower')} of 6).`)}${it(down('barracks') === 12, `Destroy the ${FN} barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
+      <h3>Optional</h3><ul>${it(down('tower') === 16, `Bring down the ${FN} towers (${down('tower')} of 16).`)}${it(down('barracks') === 12, `Destroy the ${FN} barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
       ${it(me().lvl >= 10, `Reach hero level 10 (now ${me().lvl}).`)}${T ? '' : it(G.counts[0].drake > 0, 'Recruit a Dawn Drake at a Kestrel Roost. It marches every 4th wave.')}</ul>
       <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li></ul>`;
     if (force || html !== panelSig) { $('questBody').innerHTML = html; panelSig = html; }
@@ -1974,7 +2031,7 @@ function hud() {
     const [inn] = d.idesc.split(': ');
     $('sInn').textContent = inn;
     if ($('iInn')._k !== d.innate) { $('iInn')._k = d.innate; $('iInn').src = IC(INNATE_ICON[d.innate]); }
-    $('sMore').textContent = `${ATTR[d.pri]} hero · ${d.ranged ? 'ranged' : 'melee'} · range ${m.rng} · speed ${Math.round(m.ms)} · attacks every ${m.ai0.toFixed(2)}s${m.relic ? ' · ' + SK[m.relic].n : ''}`;
+    $('sMore').textContent = `${ATTR[d.pri]} hero · ${d.ranged ? 'ranged' : 'melee'} · range ${m.rng} · speed ${Math.round(runSpeed(m))} · attacks every ${m.ai0.toFixed(2)}s${m.relic ? ' · ' + SK[m.relic].n : ''}`;
   }
   const hb = $('heroBtn'); hb.classList.toggle('dead', !!m.dead);
   $('heroBtnL').textContent = m.lvl; $('heroBtnP').hidden = !m.ap;
@@ -2284,7 +2341,7 @@ async function start(d) {
   imgs = R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team]));
   renderPick();
   // only restore saves made with the items version (heroes carry an items field)
-  if (d && d.G && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
+  if (d && d.G && d.G.map === MW && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
     G = d.G; G.gid = G.gid || Date.now() + ':' + Math.random(); if (G.rs === undefined) G.rs = 1; idx = new Map(); for (const e of G.ents) idx.set(e.id, e); rebuildBlk();
     $('pick').hidden = true; setPause(1); $('heroBtnImg').src = imgs.hero[me().hid] || ''; $('heroBtn').hidden = false;
   }

@@ -7,11 +7,11 @@
 const T = THREE;
 const PAD = 400, TS = 0.5;
 const PI = Math.PI;
-let C = null, H = () => 0;
+let C = null, H = () => 0, AF = 1;   // AF: how many times larger the map is than the first one, for scattering things
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
 let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, fountainGlow = [];
-const target = new T.Vector3(1800, 0, 1000);
-let zoom = 1.4, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
+const target = new T.Vector3(0, 0, 0);
+let jump = false, zoom = 1.4, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
 let hoverId = 0, pickId = 0, heroSel = true;
 const ringScale = t => t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0);
@@ -917,7 +917,7 @@ function shopModel(kind, team) {
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
 let ringSel, ringPick, towerRings = [], recallRings = [], auraDiscs = [], auraTex = null;
 // aura colours: Rally Horn (damage), Bark Skin (armour), Hymn (healing), Strider war drums (soldiers' damage)
-const AURA_COL = {horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a};
+const AURA_COL = {horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a, wind: 0x8fe0ff};
 function makeAuraTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), m = 128;
   g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(m, m, 118, 0, 7); g.stroke();
@@ -944,23 +944,18 @@ const sstep = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t
 let PONDS = [], RUINS = [];
 const pondD = (x, y) => { let m = 9; for (const p of PONDS) m = Math.min(m, Math.hypot(x - p.x, y - p.y) / p.r); return m; };
 const eastK = (x, y) => sstep(-160, 160, x - C.riverX(y));
-function makeH() {
-  const baseD = (x, y) => Math.min(Math.hypot(x - 225, y - 1000), Math.hypot(x - C.MW + 225, y - 1000));
+const baseDist = (x, y) => Math.min(Math.hypot(x - C.BASEC[0].x, y - C.BASEC[0].y), Math.hypot(x - C.BASEC[1].x, y - C.BASEC[1].y));
+// the height field is worked out once on a grid (the ground mesh uses the same points) and read from there
+const HS = 20;
+function heightGrid(f) {
+  const w = Math.ceil((C.MW + PAD * 2) / HS) + 2, h = Math.ceil((C.MH + PAD * 2) / HS) + 2, a = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = f(i * HS - PAD, j * HS - PAD);
   return (x, y) => {
-    const ld = C.laneDist(x, y), bd = baseD(x, y), rv = Math.abs(x - C.riverX(y));
-    const n = Math.sin(x * 0.0042 + 1.3) * Math.cos(y * 0.0051 + 0.7) * 0.55 + Math.sin(x * 0.011 + y * 0.007) * 0.3 + Math.sin(x * 0.023 - y * 0.019 + 2) * 0.15;
-    let h = (n * 0.5 + 0.62) * 58 * sstep(110, 380, ld) * sstep(380, 620, bd);
-    // rocky plateaus between the lanes, broken by ramps
-    const gate = sstep(-0.2, 0.2, Math.sin(x * 0.0031 + 0.4) + Math.cos(y * 0.0043 - 1.1) * 0.6);
-    h += 46 * sstep(250, 285, ld) * sstep(560, 640, bd) * gate;
-    const pd = pondD(x, y); if (pd < 1.3) h = h * sstep(0.7, 1.3, pd) - 16 * (1 - sstep(0.7, 1.15, pd));
-    const carve = 1 - sstep(60, 125, rv);
-    h = h * (1 - carve) - 18 * carve + 15 * carve * (1 - sstep(70, 120, ld));
-    const edge = Math.min(x, C.MW - x, y, C.MH - y);
-    h += (1 - sstep(-200, 240, edge)) * 90;
-    return h;
+    const u = cl((x + PAD) / HS, 0, w - 1.001), v = cl((y + PAD) / HS, 0, h - 1.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, k = j * w + i;
+    return (a[k] * (1 - fu) + a[k + 1] * fu) * (1 - fv) + (a[k + w] * (1 - fu) + a[k + w + 1] * fu) * fv;
   };
 }
+const strokePath = (g, L) => { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
 // where the painted ground textures go: red = dirt (lanes, paths), green = paving (bases), blue = rock (slopes); the rest is grass
 function buildSplat() {
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2, k = 0.25;
@@ -973,9 +968,10 @@ function buildSplat() {
     if (sl > 0.5) { g.fillStyle = `rgba(0,0,255,${Math.min(1, (sl - 0.5) * 1.4).toFixed(2)})`; g.fillRect(x - 6, y - 6, 12, 12); }
   }
   g.globalCompositeOperation = 'source-over';
-  for (const t of [0, 1]) { g.fillStyle = '#0c0'; g.beginPath(); g.ellipse(t ? C.MW - 225 : 225, 1000, 335, 385, 0, 0, 7); g.fill(); }
+  for (const t of [0, 1]) { g.fillStyle = '#0c0'; g.beginPath(); g.ellipse(C.BASEC[t].x, C.BASEC[t].y, C.BASER * 0.8, C.BASER * 0.86, 0, 0, 7); g.fill(); }
   g.strokeStyle = '#c00'; g.lineWidth = 128; g.lineJoin = 'round'; g.lineCap = 'round';
-  for (const L of C.LANES) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+  for (const L of C.LANES) strokePath(g, L);
+  g.strokeStyle = '#a00'; g.lineWidth = 58; for (const L of C.TRAILS) strokePath(g, L);
   // soften every edge once at the end
   const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
   const og = o.getContext('2d'); og.filter = 'blur(5px)'; og.drawImage(c, 0, 0);
@@ -1015,10 +1011,10 @@ function buildTerrainCanvas() {
   const g = c.getContext('2d'); g.scale(TS, TS); g.translate(PAD, PAD);
   const R = mulberry(11);
   g.fillStyle = '#4d7a2c'; g.fillRect(-PAD, -PAD, W, Hh);
-  for (let i = 0; i < 1400; i++) { const x = R() * W - PAD, y = R() * Hh - PAD; g.fillStyle = ['rgba(110,150,52,.35)', 'rgba(52,92,30,.3)', 'rgba(130,150,60,.22)', 'rgba(90,120,40,.3)'][i % 4]; g.beginPath(); g.ellipse(x, y, 30 + R() * 110, 16 + R() * 50, R() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 1400 * AF; i++) { const x = R() * W - PAD, y = R() * Hh - PAD; g.fillStyle = ['rgba(110,150,52,.35)', 'rgba(52,92,30,.3)', 'rgba(130,150,60,.22)', 'rgba(90,120,40,.3)'][i % 4]; g.beginPath(); g.ellipse(x, y, 30 + R() * 110, 16 + R() * 50, R() * 3, 0, 7); g.fill(); }
   // the Thornmarch side is autumn-dry and withered
   for (let y = -PAD; y < C.MH + PAD; y += 40) { const rx = C.riverX(y); const gr = g.createLinearGradient(rx - 150, 0, rx + 450, 0); gr.addColorStop(0, 'rgba(130,95,40,0)'); gr.addColorStop(1, 'rgba(130,95,40,.42)'); g.fillStyle = gr; g.fillRect(rx - 150, y, C.MW + PAD - rx + 150, 40); }
-  for (let i = 0; i < 700; i++) { const x = R() * (C.MW + PAD * 2) - PAD, y = R() * (C.MH + PAD * 2) - PAD, e = x > C.riverX(y);
+  for (let i = 0; i < 700 * AF; i++) { const x = R() * (C.MW + PAD * 2) - PAD, y = R() * (C.MH + PAD * 2) - PAD, e = x > C.riverX(y);
     g.fillStyle = e ? ['rgba(150,70,40,.22)', 'rgba(110,60,70,.2)', 'rgba(170,130,50,.22)'][i % 3] : ['rgba(70,140,50,.25)', 'rgba(150,170,70,.18)', 'rgba(40,100,40,.22)'][i % 3];
     g.beginPath(); g.ellipse(x, y, 20 + R() * 70, 12 + R() * 34, R() * 3, 0, 7); g.fill(); }
   // cliff faces and plateau rims, read from the height field
@@ -1028,28 +1024,29 @@ function buildTerrainCanvas() {
     if (sl > 1.4 && R() < 0.25) { g.fillStyle = 'rgba(60,52,44,.5)'; g.fillRect(x - 3 + R() * 6, y - 1, 7, 2); }
   }
   for (const pd of PONDS) { g.fillStyle = 'rgba(90,80,50,.65)'; g.beginPath(); g.arc(pd.x, pd.y, pd.r * 1.22, 0, 7); g.fill(); g.fillStyle = 'rgba(60,75,45,.8)'; g.beginPath(); g.arc(pd.x, pd.y, pd.r * 1.05, 0, 7); g.fill(); }
-  for (let i = 0; i < 260; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 100) continue; g.fillStyle = 'rgba(120,96,58,.28)'; g.beginPath(); g.ellipse(x, y, 20 + R() * 50, 10 + R() * 26, R() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 260 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 100) continue; g.fillStyle = 'rgba(120,96,58,.28)'; g.beginPath(); g.ellipse(x, y, 20 + R() * 50, 10 + R() * 26, R() * 3, 0, 7); g.fill(); }
   // river bed + banks
   for (const [w, col] of [[300, '#a3915e'], [250, '#7d7652'], [200, '#5a6a4a']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); for (let y = -PAD; y <= C.MH + PAD; y += 20) { const x = C.riverX(y); y === -PAD ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
   // bases
   for (const t of [0, 1]) {
-    const cx = t ? C.MW - 225 : 225, cy = 1000;
-    g.fillStyle = t ? '#7a5e45' : '#a99a7c'; g.beginPath(); g.ellipse(cx, cy, 360, 410, 0, 0, 7); g.fill();
-    g.fillStyle = t ? '#8a6c50' : '#c4b697'; g.beginPath(); g.ellipse(cx, cy, 330, 380, 0, 0, 7); g.fill();
+    const {x: cx, y: cy} = C.BASEC[t], br = C.BASER;
+    g.fillStyle = t ? '#66503c' : '#8d8067'; g.beginPath(); g.ellipse(cx, cy, br * 0.85, br * 0.91, 0, 0, 7); g.fill();
+    g.fillStyle = t ? '#745b45' : '#a0937a'; g.beginPath(); g.ellipse(cx, cy, br * 0.8, br * 0.86, 0, 0, 7); g.fill();
     g.strokeStyle = t ? 'rgba(50,30,20,.25)' : 'rgba(90,75,55,.28)'; g.lineWidth = 2;
-    for (let i = 0; i < 160; i++) { const a = R() * 7, r = Math.sqrt(R()) * 320; g.strokeRect(cx + Math.cos(a) * r - 16, cy + Math.sin(a) * r * 1.1 - 11, 32, 22); }
+    for (let i = 0; i < 520; i++) { const a = R() * 7, r = Math.sqrt(R()) * br * 0.76; g.strokeRect(cx + Math.cos(a) * r - 16, cy + Math.sin(a) * r * 1.1 - 11, 32, 22); }
   }
-  // lanes
+  // footpaths, then lanes
+  for (const [w, col] of [[74, '#7d6a42'], [56, '#a58a5a'], [30, '#b89a68']]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; for (const L of C.TRAILS) strokePath(g, L); }
   for (const [w, col] of [[160, '#8a6f45'], [138, '#b8955e'], [96, '#c9a66b'], [40, '#d4b47a']]) {
     g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const L of C.LANES) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+    for (const L of C.LANES) strokePath(g, L);
   }
   g.fillStyle = 'rgba(90,70,45,.35)';
-  for (let i = 0; i < 1800; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) > 70) continue; g.beginPath(); g.arc(x, y, 1.5 + R() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 1800 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) > 70) continue; g.beginPath(); g.arc(x, y, 1.5 + R() * 3, 0, 7); g.fill(); }
   // soft shade under every tree (also marks forests on the minimap)
   for (const t of C.TREES) { g.fillStyle = t.e ? 'rgba(50,40,20,.32)' : 'rgba(20,45,15,.34)'; g.beginPath(); g.arc(t.x + 6, t.y + 4, 22 * t.s, 0, 7); g.fill(); }
   // flowers (Sunward side), fallen leaves (Thornmarch side)
-  for (let i = 0; i < 1400; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 95 || Math.abs(x - C.riverX(y)) < 150 || pondD(x, y) < 1.3) continue; const e = x > C.riverX(y); g.fillStyle = e ? ['#c0602a', '#d9a03a', '#8a3a2a', '#b07a3a'][i % 4] : ['#f2e27a', '#ffffff', '#d98ad6', '#e86a5a'][i % 4]; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+  for (let i = 0; i < 1400 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 95 || Math.abs(x - C.riverX(y)) < 150 || pondD(x, y) < 1.3 || baseDist(x, y) < C.BASER) continue; const e = x > C.riverX(y); g.fillStyle = e ? ['#c0602a', '#d9a03a', '#8a3a2a', '#b07a3a'][i % 4] : ['#f2e27a', '#ffffff', '#d98ad6', '#e86a5a'][i % 4]; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
   return c;
 }
 // trees, rocks and ruins: simple shapes until the pre-built models have loaded, then the real ones
@@ -1064,7 +1061,7 @@ function cullNature() {
     if (!seen.has(list)) seen.set(list, list.flatMap((t, i) => { natS.center.set(t.x, H(t.x, t.y) + 30, t.y); natS.radius = 60 + 70 * t.s; return natFr.intersectsSphere(natS) ? [i] : []; }));
     const ids = seen.get(list), A = m.instanceMatrix.array, B = m.instanceColor.array;
     ids.forEach((id, k) => { for (let j = 0; j < 16; j++) A[k * 16 + j] = mats[id * 16 + j]; for (let j = 0; j < 3; j++) B[k * 3 + j] = cols[id * 3 + j]; });
-    m.count = ids.length; m.visible = !!ids.length; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    m.count = ids.length; m.visible = !!ids.length; m.instanceMatrix.updateRange.count = ids.length * 16; m.instanceColor.updateRange.count = ids.length * 3; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
 }
 function dressNature() {
@@ -1151,24 +1148,32 @@ function buildTerrain() {
   terrainCanvas = buildTerrainCanvas();
   const tex = new T.CanvasTexture(terrainCanvas); tex.anisotropy = 8;
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
-  const g = new T.PlaneGeometry(W, Hh, 260, 160); g.rotateX(-PI / 2); g.translate(C.MW / 2, 0, C.MH / 2);
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, H(pos.getX(i), pos.getZ(i)));
-  g.computeVertexNormals();
   splatTex = new T.CanvasTexture(buildSplat()); groundU.splat.value = splatTex; groundU.worldK.value.set(C.MW, C.MH);
   groundMat = groundMaterial(tex); applyGroundDetail();
-  const m = new T.Mesh(g, groundMat); m.receiveShadow = true; scene.add(m);
+  // the ground is laid in tiles, so that only those in view are drawn
+  const TN = 40;
+  for (let tj = 0; tj * TN * HS < Hh; tj++) for (let ti = 0; ti * TN * HS < W; ti++) {
+    const x0 = ti * TN * HS - PAD, y0 = tj * TN * HS - PAD, nx = Math.min(TN, Math.round((W - ti * TN * HS) / HS)), ny = Math.min(TN, Math.round((Hh - tj * TN * HS) / HS));
+    const pos = [], nor = [], uv = [], ix = [];
+    for (let b = 0; b <= ny; b++) for (let a = 0; a <= nx; a++) {
+      const x = x0 + a * HS, y = y0 + b * HS, dx = H(x - HS, y) - H(x + HS, y), dy = H(x, y - HS) - H(x, y + HS), l = Math.hypot(dx, 2 * HS, dy);
+      pos.push(x, H(x, y), y); nor.push(dx / l, 2 * HS / l, dy / l); uv.push((x + PAD) / W, 1 - (y + PAD) / Hh);
+      if (a && b) { const d = b * (nx + 1) + a, c = d - 1, e = d - nx - 1, f = e - 1; ix.push(f, c, e, e, c, d); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    const m = new T.Mesh(g, groundMat); m.receiveShadow = true; scene.add(m);
+  }
   // water
   water = buildWater();
   scene.add(water);
   // trees, rocks, tufts
   const R = mulberry(7), leafy = [], pines = [], rocks = [], tufts = [], dead = [], shrooms = [];
   for (const t of C.TREES) (t.k === 'dead' ? dead : t.k === 'pine' ? pines : leafy).push(t);
-  for (let i = 0; i < 4000 && rocks.length < 200; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 110 || pondD(x, y) < 1.3 || Math.abs(x - C.riverX(y)) < 110) continue;
+  for (let i = 0; i < 4000 * AF && rocks.length < 200 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 110 || pondD(x, y) < 1.3 || Math.abs(x - C.riverX(y)) < 110) continue;
     const sl = (Math.abs(H(x + 8, y) - H(x - 8, y)) + Math.abs(H(x, y + 8) - H(x, y - 8))) / 16; if (sl > 0.9) rocks.push({x, y, s: 0.9 + R() * 1.6, r: R() * 6}); }
-  for (let i = 0; i < 3000 && shrooms.length < 160; i++) { const x = R() * C.MW, y = R() * C.MH; if (eastK(x, y) < 0.6 || C.laneDist(x, y) < 100 || pondD(x, y) < 1.3) continue; shrooms.push({x, y, s: 0.6 + R() * 0.9, r: R() * 6}); }
-  for (let i = 0; i < 260; i++) { const x = R() * C.MW, y = R() * C.MH; if (pondD(x, y) < 1.3 || C.laneDist(x, y) < 95 || Math.abs(x - C.riverX(y)) < 110 || Math.hypot(x - 225, y - 1000) < 420 || Math.hypot(x - C.MW + 225, y - 1000) < 420) continue; rocks.push({x, y, s: 0.5 + R() * 1.4, r: R() * 6}); }
-  for (let i = 0; i < 6000 && tufts.length < 2600; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 85 || Math.abs(x - C.riverX(y)) < 120 || Math.hypot(x - 225, y - 1000) < 400 || Math.hypot(x - C.MW + 225, y - 1000) < 400) continue; tufts.push({x, y, s: 0.6 + R() * 0.9, r: R() * 6}); }
+  for (let i = 0; i < 3000 * AF && shrooms.length < 160 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (eastK(x, y) < 0.6 || C.laneDist(x, y) < 100 || pondD(x, y) < 1.3) continue; shrooms.push({x, y, s: 0.6 + R() * 0.9, r: R() * 6}); }
+  for (let i = 0; i < 260 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (pondD(x, y) < 1.3 || C.laneDist(x, y) < 95 || Math.abs(x - C.riverX(y)) < 110 || baseDist(x, y) < C.BASER - 20) continue; rocks.push({x, y, s: 0.5 + R() * 1.4, r: R() * 6}); }
+  for (let i = 0; i < 6000 * AF && tufts.length < 2600 * AF; i++) { const x = R() * C.MW, y = R() * C.MH; if (C.laneDist(x, y) < 85 || Math.abs(x - C.riverX(y)) < 120 || baseDist(x, y) < C.BASER - 40) continue; tufts.push({x, y, s: 0.6 + R() * 0.9, r: R() * 6}); }
   const inst = (g, list, fn, shadow, colorFn) => {
     const m = new T.InstancedMesh(g, fogPatch(new T.MeshLambertMaterial({color: 0xffffff})), list.length);
     const col = new T.Color();
@@ -1397,7 +1402,7 @@ function setFog(grid, w, h, cell) {
 let selPos = null;
 let started = false, merchRig = null, selShop = null, hovShop = null, ringHovShop;
 function init(cfg) {
-  C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; H = cfg.H || makeH();
+  C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); target.set(C.MW / 2, 0, C.MH / 2);
   canvas = document.getElementById('cv'); labelsEl = document.getElementById('labels');
   renderer = new T.WebGLRenderer({canvas, antialias: true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1463,16 +1468,17 @@ function frame(G, meId, dt, nowSec) {
   now = nowSec;
   // a new game (not just a new view of the same one) starts the scene over
   const gid = G ? G.gid : null;
-  if (gid !== lastGid) { resetViews(); lastGid = gid; lastWave = G ? G.wave : 0; }
+  if (gid !== lastGid) { jump = true; resetViews(); lastGid = gid; lastWave = G ? G.wave : 0; }
   lastG = G;
   const me = G && G.ents.find(e => e.id === meId);
   if (me) myTeam = me.team;
+  if (me && jump) { target.x = me.x; target.z = me.y; jump = false; }   // a new game opens on the hero
   // camera
   if (me) {
     const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = me.dead ? F.y : me.y;
     const k = 1 - Math.pow(0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
-  } else { idleT += dt; target.x = 1800 + Math.sin(idleT * 0.05) * 900; target.z = 1050 + Math.sin(idleT * 0.07) * 250; }
+  } else { idleT += dt; target.x = C.MW / 2 + Math.sin(idleT * 0.05) * 900; target.z = C.MH / 2 + Math.sin(idleT * 0.07) * 700; }
   target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH - 60); target.y = 0;
   placeCamera();
   // water + flags + fountain glows
@@ -1652,10 +1658,10 @@ function frameGame(G, me, dt) {
   let ad = 0;
   for (const e of G.ents) {
     if (e.dead || isHidden(e)) continue;
-    const kinds = e.kind === 'hero' ? (e.auraK ? e.auraK.split(' ') : []) : e.aura ? ['drums'] : [];
+    const kinds = e.kind === 'hero' ? (e.auraK ? e.auraK.split(' ') : []) : e.aura ? ['drums'] : e.kind === 'castle' && G.wind && G.wind[e.team] ? ['wind'] : [];
     kinds.forEach((k, j) => {
       if (ad >= auraDiscs.length) return;
-      const m = auraDiscs[ad++], r = (e.kind === 'hero' ? 62 : 44) + j * 14;
+      const m = auraDiscs[ad++], r = (e.kind === 'hero' ? 62 : e.kind === 'castle' ? 190 : 44) + j * 14;
       m.visible = true; m.position.set(e.x, H(e.x, e.y) + 2 + j * 0.3, e.y); m.scale.set(r * 2, r * 2, 1); m.rotation.z = now * (j ? -0.5 : 0.6);
       m.material.color.setHex(AURA_COL[k] || 0xffffff); m.material.opacity = 0.8 + 0.15 * Math.sin(now * 3 + e.id);
     });

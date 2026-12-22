@@ -27,6 +27,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="soldiers.js"></script>
 <script src="buildings.js"></script>
 <script src="ui.js"></script>
+<script src="cursors.js"></script>
 <script>
 'use strict';
 const T = THREE, M = window.ValeModels, A = window.ValeArt;
@@ -47,7 +48,7 @@ function pack(models) {
 BUILD['models/heroes.glb'] = () => pack(HERO);
 BUILD['models/units.glb'] = () => pack(UNITS);
 BUILD['models/buildings.glb'] = () => pack(window.ValeBuildings);
-const GROUND = ['grass', 'dirt', 'cobble', 'rock'];
+const GROUND = ['grass', 'dirt', 'cobble', 'rock', 'water'];
 
 const cv = document.getElementById('v');
 const r = new T.WebGLRenderer({canvas: cv, antialias: true, preserveDrawingBuffer: true}); r.setPixelRatio(devicePixelRatio);
@@ -83,7 +84,7 @@ window.saveAll = async () => {
   const out = [];
   for (const [path, fn] of Object.entries(BUILD)) { const b = await glb(fn()); await post(path, b); out.push(path + ' ' + b.size); }
   for (const k of GROUND) { const c = A.groundTex(k, 512, 7); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88)); await post('tex/' + k + '.jpg', b); out.push(k + ' ' + b.size); }
-  for (const [k, fn] of Object.entries(window.ValeUI)) { const b = await new Promise(ok => fn().toBlob(ok, k.endsWith('png') ? 'image/png' : 'image/jpeg', 0.88)); await post('ui/' + k, b); out.push(k + ' ' + b.size); }
+  for (const [k, fn] of Object.entries({...window.ValeUI, ...window.ValeCursors})) { const b = await new Promise(ok => fn().toBlob(ok, k.endsWith('png') ? 'image/png' : 'image/jpeg', 0.88)); await post('ui/' + k, b); out.push(k + ' ' + b.size); }
   document.getElementById('msg').textContent = 'saved ' + out.length + ' files';
   return out;
 };

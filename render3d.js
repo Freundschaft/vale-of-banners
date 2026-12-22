@@ -9,7 +9,7 @@ const PAD = 400, TS = 0.5;
 const PI = Math.PI;
 let C = null, H = () => 0;
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
-let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, waterTex, fountainGlow = [];
+let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, fountainGlow = [];
 const target = new T.Vector3(1800, 0, 1000);
 let zoom = 1.4, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
@@ -91,7 +91,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
 const ART_FILES = {heroes: 'assets/models/heroes.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
-const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock'];
+const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
 function artMaterial(old) {
@@ -847,9 +847,10 @@ function buildingRig(e) {
 function fountain(team) {
   const g = new T.Group(), c = TEAMC[team], art = artBld('fount' + team, team);
   g.add(art || mesh(geo('fount', () => P([['cyl', [66, 72, 8, 18], '#b5ad9e', [0, 4, 0]], ['tor', [63, 5, 6, 24], '#d2c7ae', [0, 9, 0], [PI / 2, 0, 0]], ['cyl', [8, 11, 26, 8], '#d2c7ae', [0, 13, 0]], ['cyl', [19, 11, 6, 12], '#d2c7ae', [0, 28, 0]], ['tor', [18, 2, 5, 16], '#b5ad9e', [0, 31, 0], [PI / 2, 0, 0]]]))));
-  const w = new T.Mesh(new T.CylinderGeometry(59, 59, 2, 28), new T.MeshPhongMaterial({color: 0x5fb8d0, emissive: 0x1a5a6a, shininess: 90, transparent: true, opacity: 0.88}));
-  w.position.y = 8; g.add(w);
-  const w2 = new T.Mesh(new T.CylinderGeometry(16, 16, 1.5, 16), w.material); w2.position.y = 31; g.add(w2);
+  // basin and bowl: deep in the middle, foam along the rim and where the water falls back in
+  const o = {pos: [], dat: [], idx: []};
+  waterDisc(0, 0, 60, 9, 12, 32, (x, z, q) => Math.min((60 - q) * 0.4 + 1.2, (q - 14) * 0.45 + 1), o); waterDisc(0, 0, 17.5, 32, 5, 20, (x, z, q) => (17.5 - q) * 0.4 + 1.4, o);
+  g.add(new T.Mesh(waterGeo(o.pos, o.dat, o.idx), waterMaterial()));
   for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + PI / 4; glowAt(g, Math.cos(a) * 63, 15, Math.sin(a) * 63, 3, c); }
   fountainGlow.push({x: C.FOUNT[team].x, y: C.FOUNT[team].y, col: c});
   return g;
@@ -987,6 +988,7 @@ function applyGroundDetail() {
   if (!groundMat || !GTEX.grass || !GTEX.dirt || !GTEX.cobble || !GTEX.rock) return;
   for (const [k, u] of [['grass', 'Grass'], ['dirt', 'Dirt'], ['cobble', 'Cobble'], ['rock', 'Rock']]) { groundU['t' + u].value = GTEX[k]; groundU['m' + u].value = GTEX[k].mean; }
   groundU.detailOn.value = 1;
+  if (GTEX.water) waterU.tWater.value = GTEX.water;
 }
 function groundMaterial(tex) {
   const mat = fogPatch(new T.MeshLambertMaterial({map: tex}));
@@ -1100,6 +1102,51 @@ function placeStatics() {
   }
   merchRig = merchant(); put(merchRig.root);
 }
+/* water: a painted ripple texture (red: brush strokes, green: a web of light) drifts in two layers over a colour that
+   follows the real depth; where the water meets land there is foam that breathes in and out */
+const waterU = {tWater: {value: null}, waterT: {value: 0}, worldK: groundU.worldK};
+let waterMat = null;
+function waterMaterial() {
+  if (waterMat) return waterMat;
+  if (!waterU.tWater.value) { waterU.tWater.value = new T.DataTexture(new Uint8Array([128, 40, 128, 255]), 1, 1, T.RGBAFormat); waterU.tWater.value.needsUpdate = true; }
+  const mat = waterMat = fogPatch(new T.MeshLambertMaterial({color: 0xffffff, transparent: true})), fogCompile = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    fogCompile(sh); Object.assign(sh.uniforms, waterU);
+    sh.vertexShader = 'attribute vec2 aWater;\nvarying vec2 vWater;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWater = aWater;');
+    sh.fragmentShader = 'uniform sampler2D tWater; uniform float waterT; uniform vec2 worldK; varying vec2 vWater;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+  vec2 wp = vFogUv * worldK, uw = wp / 210.0; float dp = vWater.x;
+  vec2 fl = vec2(0.0, waterT * 0.07 * vWater.y), wob = vec2(sin(wp.y * 0.021 + waterT * 0.8), cos(wp.x * 0.024 + waterT * 0.65)) * 0.014;
+  vec3 wa = texture2D(tWater, uw - fl + wob).rgb, wb = texture2D(tWater, vec2(uw.y, -uw.x) * 1.37 + vec2(fl.y * 1.2, 0.0) - wob + waterT * 0.006).rgb;
+  float brush = wa.r * 0.6 + wb.r * 0.4, web = wa.g * wb.g;
+  float deep = smoothstep(0.5, 11.0, dp + (brush - 0.5) * 3.0);
+  vec3 wc = mix(vec3(0.40, 0.50, 0.36), mix(vec3(0.17, 0.38, 0.40), vec3(0.085, 0.22, 0.31), smoothstep(0.45, 1.0, deep)), smoothstep(0.0, 0.5, deep));
+  wc *= 0.40 + 1.20 * brush;
+  wc += vec3(0.20, 0.27, 0.24) * smoothstep(0.08, 0.55, web) * smoothstep(0.38, 0.66, brush) * (1.0 - 0.45 * deep);
+  wc += vec3(0.26, 0.30, 0.27) * smoothstep(0.62, 0.80, brush);
+  float lap = dp + (wa.r - 0.5) * 3.4 + 0.6 * sin(waterT * 1.1 + wp.x * 0.03 + wp.y * 0.02);
+  float foam = smoothstep(2.4, 0.6, lap) * (0.35 + 0.9 * smoothstep(0.35, 0.65, wb.r)) + 0.35 * smoothstep(0.7, 0.0, abs(lap - 4.4)) * smoothstep(0.45, 0.6, wb.r);
+  wc = mix(wc, vec3(0.86, 0.87, 0.77), clamp(foam, 0.0, 1.0) * 0.62);
+  diffuseColor = vec4(wc, mix(0.62, 0.95, smoothstep(0.0, 8.0, dp)) * smoothstep(-0.5, 0.5, dp));`);
+  };
+  mat.customProgramCacheKey = () => 'water';
+  return mat;
+}
+// aWater: how deep the water is here, and how strongly it flows
+function waterGeo(pos, dat, idx) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aWater', new T.Float32BufferAttribute(dat, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); return g; }
+function waterDisc(cx, cz, r, y, rings, segs, depth, out) {
+  const base = out.pos.length / 3;
+  for (let i = 0; i <= rings; i++) for (let k = 0; k <= segs; k++) { const a = k / segs * PI * 2, q = r * i / rings, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q; out.pos.push(x, y, z); out.dat.push(depth(x, z, q), 0); }
+  for (let i = 0; i < rings; i++) for (let k = 0; k < segs; k++) { const a = base + i * (segs + 1) + k, b = a + segs + 1; out.idx.push(a, a + 1, b, b, a + 1, b + 1); }
+}
+function buildWater() {
+  const o = {pos: [], dat: [], idx: []}, N = 16, W = 128; let row = 0;
+  for (let y = -PAD; y <= C.MH + PAD; y += 16, row++) for (let i = 0; i <= N; i++) {
+    const x = C.riverX(y) + (i / N * 2 - 1) * W; o.pos.push(x, -6, y); o.dat.push(-6 - H(x, y), 1);
+    if (row && i) { const d = row * (N + 1) + i, c = d - 1, b = d - N - 1, a = b - 1; o.idx.push(a, c, b, b, c, d); }
+  }
+  for (const pd of PONDS) waterDisc(pd.x, pd.y, pd.r * 1.12, -7, 10, 36, (x, z) => -7 - H(x, z), o);
+  const m = new T.Mesh(waterGeo(o.pos, o.dat, o.idx), waterMaterial()); m.receiveShadow = true; return m;
+}
 function buildTerrain() {
   terrainCanvas = buildTerrainCanvas();
   const tex = new T.CanvasTexture(terrainCanvas); tex.anisotropy = 8;
@@ -1112,14 +1159,7 @@ function buildTerrain() {
   groundMat = groundMaterial(tex); applyGroundDetail();
   const m = new T.Mesh(g, groundMat); m.receiveShadow = true; scene.add(m);
   // water
-  const wc = document.createElement('canvas'); wc.width = wc.height = 128; const wg = wc.getContext('2d');
-  wg.fillStyle = '#3f8fb5'; wg.fillRect(0, 0, 128, 128); wg.strokeStyle = 'rgba(200,240,255,.35)'; wg.lineWidth = 2;
-  for (let i = 0; i < 9; i++) { wg.beginPath(); const y = i * 14 + 4; wg.moveTo(0, y); for (let x = 0; x <= 128; x += 8) wg.lineTo(x, y + Math.sin(x / 10 + i) * 3); wg.stroke(); }
-  waterTex = new T.CanvasTexture(wc); waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping;
-  const vs = [], uvs = [], idx = []; let k = 0;
-  for (let y = -PAD; y <= C.MH + PAD; y += 25, k++) { const x = C.riverX(y); vs.push(x - 105, -6, y, x + 105, -6, y); uvs.push(0, y / 180, 1.2, y / 180); if (k) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
-  const wgeo = new T.BufferGeometry(); wgeo.setAttribute('position', new T.Float32BufferAttribute(vs, 3)); wgeo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); wgeo.setIndex(idx); wgeo.computeVertexNormals();
-  water = new T.Mesh(wgeo, fogPatch(new T.MeshPhongMaterial({map: waterTex, color: 0xffffff, emissive: 0x0b2c3c, shininess: 100, specular: 0x88ccee, transparent: true, opacity: 0.86})));
+  water = buildWater();
   scene.add(water);
   // trees, rocks, tufts
   const R = mulberry(7), leafy = [], pines = [], rocks = [], tufts = [], dead = [], shrooms = [];
@@ -1159,7 +1199,11 @@ function buildTerrain() {
     const m = mesh(geo(k, () => P(items))); m.position.set(r.x, H(r.x, r.y) - 1, r.y); m.rotation.y = r.r; m.receiveShadow = true; scene.add(m); NATURE.old.push(m);
   }
   // ponds
-  for (const pd of PONDS) { const pm = new T.Mesh(new T.CircleGeometry(pd.r * 1.02, 28), water.material); pm.rotation.x = -PI / 2; pm.position.set(pd.x, -7, pd.y); scene.add(pm);
+  for (const pd of PONDS) {
+    // lily pads, some in flower
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + pd.y, rr = pd.r * (0.42 + 0.3 * Math.abs(Math.sin(i * 1.7 + pd.x))), s = 0.75 + 0.5 * Math.abs(Math.sin(i * 2.9));
+      const pad = mesh(geo('lily' + (i % 3 === 0), () => P([['cyl', [6, 5.4, 0.7, 9], '#5d8a3a', [0, 0, 0]], ['cyl', [4.6, 4.6, 0.3, 9], '#76a548', [0, 0.45, 0]], ['box', [5.6, 0.9, 0.5], '#3f6a2c', [2.8, 0.1, 0]], ...(i % 3 === 0 ? [0, 1, 2, 3, 4].map(k => ['cone', [1.3, 3.6, 4], '#e9a9c4', [Math.cos(k * 1.257) * 1.3, 2, Math.sin(k * 1.257) * 1.3], [Math.sin(k * 1.257) * 0.6, 0, -Math.cos(k * 1.257) * 0.6]]).concat([['sph', [1, 5, 4], '#f0c850', [0, 2, 0]]]) : [])])));
+      pad.position.set(pd.x + Math.cos(a) * rr, -6.6, pd.y + Math.sin(a) * rr); pad.rotation.y = a * 3; pad.scale.setScalar(s); scene.add(pad); }
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + pd.x, rr = pd.r * (0.95 + 0.12 * Math.sin(i * 3)); const reed = mesh(geo('reed', () => P([['cone', [1.6, 16, 4], '#6e8a3a', [0, 8, 0]], ['cone', [1.2, 12, 4], '#5c7a30', [2, 6, 1], [0.2, 0, -0.2]], ['cyl', [0.8, 0.8, 4, 4], '#6a4a2a', [-1, 15, -1]]]))); reed.position.set(pd.x + Math.cos(a) * rr, H(pd.x + Math.cos(a) * rr, pd.y + Math.sin(a) * rr), pd.y + Math.sin(a) * rr); scene.add(reed); } }
   const cone = new T.ConeGeometry(1, 1, 7);
   const pineL = pines.flatMap(t => [{...t, k: 0}, {...t, k: 1}, {...t, k: 2}]);
@@ -1432,7 +1476,7 @@ function frame(G, meId, dt, nowSec) {
   target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH - 60); target.y = 0;
   placeCamera();
   // water + flags + fountain glows
-  waterTex.offset.y -= dt * 0.12; waterTex.offset.x = Math.sin(now * 0.4) * 0.05;
+  waterU.waterT.value = now % 4000;
   for (const f of flags) f.rotation.y = Math.sin(now * 2.4 + f.userData.wave) * 0.35;
   for (const sg of shopGlows) {
     let o = sg.m, shown = true; while (o.parent) { if (!o.visible) shown = false; o = o.parent; } if (o !== scene || !shown) continue;

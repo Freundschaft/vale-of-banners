@@ -79,28 +79,28 @@ const BK_DEF = {
 const BK_KINDS = [['yard', 'chapel', 'forge', 'roost'], ['warren', 'pens', 'hexlodge', 'totem']];
 // pj: how its attack looks (melee | ranged | flyer | healer | magic); sp: its trait, see SP_TXT
 const UT = {
-  pike:     {b: 'yard', n: 'Pikeman', hp: 340, dmg: 14, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 14, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
-  sling:    {b: 'yard', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 16, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
-  lancer:   {b: 'yard', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 26, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
-  priest:   {b: 'chapel', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 22, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
-  storm:    {b: 'chapel', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 410, ms: 190, ar: 0, bty: 26, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
-  ward:     {b: 'chapel', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 24, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
-  kite:     {b: 'forge', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 22, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', d: 'Clockwork interceptor built to clear the sky.'},
-  bombard:  {b: 'forge', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 32, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
-  golem:    {b: 'forge', n: 'Bastion Golem', hp: 1400, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 42, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
-  kestrel:  {b: 'roost', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 26, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', d: 'Rider on a great falcon who shoots through armour.'},
-  drake:    {b: 'roost', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 90, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.15, pj: 'melee', sp: 'breath', d: 'A great golden beast that breathes fire.'},
-  thornling:{b: 'warren', n: 'Thornling', hp: 160, dmg: 9, ai: 0.9, rng: 60, ms: 205, ar: 1, bty: 8, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
-  spitter:  {b: 'warren', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 16, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
-  ram:      {b: 'warren', n: 'Root Ram', hp: 900, dmg: 80, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 34, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
-  boar:     {b: 'pens', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 24, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
-  strider:  {b: 'pens', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 30, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
-  bat:      {b: 'pens', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 24, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', d: 'A shrieking cloud that drinks blood.'},
-  moth:     {b: 'pens', n: 'Gloom Moth', hp: 280, dmg: 21, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 22, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', d: 'Its dust makes everything it touches sluggish.'},
-  hex:      {b: 'hexlodge', n: 'Hexweaver', hp: 250, dmg: 20, ai: 1.5, rng: 410, ms: 190, ar: 0, bty: 22, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
-  rot:      {b: 'hexlodge', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 360, ms: 190, ar: 0, bty: 26, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
-  colossus: {b: 'totem', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 40, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
-  hydra:    {b: 'totem', n: 'Fen Hydra', hp: 3000, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 90, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
+  pike:     {b: 'yard', n: 'Pikeman', hp: 340, dmg: 14, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
+  sling:    {b: 'yard', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
+  lancer:   {b: 'yard', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
+  priest:   {b: 'chapel', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
+  storm:    {b: 'chapel', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 410, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
+  ward:     {b: 'chapel', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
+  kite:     {b: 'forge', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', d: 'Clockwork interceptor built to clear the sky.'},
+  bombard:  {b: 'forge', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
+  golem:    {b: 'forge', n: 'Bastion Golem', hp: 1400, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
+  kestrel:  {b: 'roost', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', d: 'Rider on a great falcon who shoots through armour.'},
+  drake:    {b: 'roost', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.15, pj: 'melee', sp: 'breath', d: 'A great golden beast that breathes fire.'},
+  thornling:{b: 'warren', n: 'Thornling', hp: 160, dmg: 9, ai: 0.9, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
+  spitter:  {b: 'warren', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
+  ram:      {b: 'warren', n: 'Root Ram', hp: 900, dmg: 80, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
+  boar:     {b: 'pens', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
+  strider:  {b: 'pens', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
+  bat:      {b: 'pens', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 40, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', d: 'A shrieking cloud that drinks blood.'},
+  moth:     {b: 'pens', n: 'Gloom Moth', hp: 280, dmg: 21, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 38, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', d: 'Its dust makes everything it touches sluggish.'},
+  hex:      {b: 'hexlodge', n: 'Hexweaver', hp: 250, dmg: 20, ai: 1.5, rng: 410, ms: 190, ar: 0, bty: 34, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
+  rot:      {b: 'hexlodge', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 360, ms: 190, ar: 0, bty: 36, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
+  colossus: {b: 'totem', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 75, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
+  hydra:    {b: 'totem', n: 'Fen Hydra', hp: 3000, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
 };
 const SP_TXT = {
   phalanx: 'Phalanx: +1 armour for each other Pikeman beside it, up to +3.',
@@ -658,11 +658,11 @@ function aoe(team, x, y, r, d, src, slow, slowT) {
   return n;
 }
 
-function gainGold(h, g, show) {
+function gainGold(h, g, show, at) {
   if (!h || h.kind !== 'hero') return;
   if (h.relic === 'prospector' && show) g *= 1.4;
   g = Math.round(g); h.gold += g;
-  if (show && h.id === G.me) fx({k: 'text', x: h.x, y: h.y - 40, s: '+' + g, col: '#f2c14e', life: 1});
+  if (show && h.id === G.me) fx({k: 'text', x: (at || h).x, y: (at || h).y - (at ? 10 : 40), s: '+' + g, col: '#f2c14e', life: 1});
 }
 function addXp(h, x) {
   if (h.dead || h.lvl >= 20) return;
@@ -687,8 +687,8 @@ function die(t, src) {
   }
   const heroes = G.ents.filter(h => h.kind === 'hero' && h.team === kt);
   if (t.kind === 'creep' || t.kind === 'summon') {
-    if (k && k.kind === 'hero') { gainGold(k, t.bty || 10, true); k.ck++; }
-    else if (t.kind === 'creep') { G.ak[kt]++; for (const h of heroes) h.gold += (t.bty || 10) * 0.15; }  // the army's kills pay every hero on its side (5 heroes: same total as 3 x 0.25)
+    if (k && k.kind === 'hero') { gainGold(k, (t.bty || 10) * rnd(0.8, 1.2), true, t); k.ck++; }   // a last hit pays the bounty, give or take a fifth
+    else if (t.kind === 'creep') { G.ak[kt]++; for (const h of heroes) h.gold += 1; }  // soldiers killed by soldiers bring every hero on that side a single coin: the money is in last hits
   } else if (t.kind === 'hero') {
     t.deaths++; t.respawn = G.t + 6 + t.lvl * 1.5; t.ord = null; t.recall = 0; t.goHome = 0;
     const loss = Math.min(t.gold, 15 * t.lvl); t.gold -= loss;
@@ -1757,7 +1757,7 @@ $('inv').addEventListener('contextmenu', e => {
 });
 
 function setTarg(t) {
-  targ = t || null; cv.classList.toggle('targeting', !!targ);
+  targ = t || null; document.body.dataset.targ = targ || ''; hover();
   const h = $('hint'); h.hidden = !targ;
   if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
 }
@@ -1980,15 +1980,27 @@ function showEnd() {
 const enemyOf = m => e => e.team !== m.team && e.kind !== 'npc' && seen(e);
 const pickable = e => e.kind !== 'npc' && seen(e);
 let drag = null;   // a selection box being dragged: {x0, y0, x1, y1}
+let mouseAt = null;   // where the mouse is over the battlefield, or null
+// what the mouse is over: highlight it and show the cursor for what a click there would do
+function hover() {
+  const m = me(), at = mouseAt; let cur = '', h = null, sh = null;
+  if (m && at && !drag && !steer) { h = R3.pickEntity(at.x, at.y, pickable); sh = h ? null : R3.pickShop(at.x, at.y); }
+  R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
+  const foe = h && h.team !== m.team && h.team <= 1;
+  if (steer && steer.walk) cur = 'steer';
+  else if (targ) cur = targ === 'move' ? 'move' : foe ? 'attack' : 'strike';
+  else if (steer && steer.foe || foe) cur = 'attack';
+  else if (sh) cur = 'shop';
+  else if (h) cur = 'hand';
+  if ((cv.dataset.cur || '') !== cur) cv.dataset.cur = cur;
+}
+cv.addEventListener('pointerleave', () => { mouseAt = null; if (G) hover(); });
+setInterval(() => { if (G && mouseAt && !document.hidden) hover(); }, 120);   // soldiers walk under a still mouse too
 cv.addEventListener('pointermove', ev => {
   const w = R3.pick(ev.clientX, ev.clientY);
   if (w) pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G ? G.t : 0};
   if (drag) { drag.x1 = ev.clientX; drag.y1 = ev.clientY; drawDrag(); }
-  const m = me();
-  const h = m && ev.pointerType === 'mouse' && !drag ? R3.pickEntity(ev.clientX, ev.clientY, pickable) : null;
-  const sh = m && !h && !drag && ev.pointerType === 'mouse' ? R3.pickShop(ev.clientX, ev.clientY) : null;
-  R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
-  cv.style.cursor = targ ? '' : h && h.team !== m.team && h.team <= 1 ? 'crosshair' : h || sh ? 'pointer' : '';
+  mouseAt = ev.pointerType === 'mouse' ? {x: ev.clientX, y: ev.clientY} : null; hover();
 });
 function drawDrag() {
   const b = $('selbox'), big = Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) > 8;
@@ -2009,10 +2021,29 @@ addEventListener('pointerup', ev => {
 // right click (or a tap on a touch screen): walk there, or attack the enemy under the cursor
 function order(ev, m, w) {
   if (m.dead) return;
-  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m));
+  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m)); startSteer(ev, tgt ? 1 : 0);
   if (tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
   else { send({t: 'move', x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: '#9fe07a', life: 0.4}); }
 }
+// holding the button down (or the finger) steers: the hero keeps walking towards the cursor until it is let go
+let steer = null;   // {id, bit, x, y, x0, y0, t0, foe, last, lx, ly}
+function startSteer(ev, foe) {
+  steer = {id: ev.pointerId, bit: ev.pointerType === 'mouse' ? 2 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t0: performance.now(), foe, last: 0, lx: -1e4, ly: 0};
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* the pointer is already gone */ }
+}
+addEventListener('pointermove', ev => { if (!steer || ev.pointerId !== steer.id) return; if (!(ev.buttons & steer.bit)) { steer = null; return; } steer.x = ev.clientX; steer.y = ev.clientY; });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => { if (steer && ev.pointerId === steer.id) { steer = null; hover(); } });
+addEventListener('blur', () => { steer = null; });
+setInterval(() => {
+  const s = steer, m = s && me(); if (!s) return;
+  if (!m || G.over || targ) { steer = null; return; }
+  const n = performance.now(); if (G.paused || m.dead || n - s.t0 < 200 || n - s.last < 120) return;   // a short press stays a plain click
+  if (s.foe && Math.hypot(s.x - s.x0, s.y - s.y0) < 24) return;   // pressed on an enemy: keep attacking until the cursor is pulled away
+  s.foe = 0; if (!s.walk) { s.walk = 1; hover(); }
+  const w = R3.pick(s.x, s.y); if (!w || Math.hypot(w.x - m.x, w.y - m.y) < 30) return;
+  if (m.ord && m.ord.t === 'move' && Math.hypot(w.x - s.lx, w.y - s.ly) < 12) return;
+  s.last = n; s.lx = w.x; s.ly = w.y; send({t: 'move', x: w.x, y: w.y});
+}, 40);
 cv.addEventListener('pointerdown', ev => {
   R3.unlock();
   if (ev.button === 1) return;
@@ -2064,6 +2095,7 @@ addEventListener('keydown', ev => {
   if (!c && k === 'o') { setLearn(true); ev.preventDefault(); return; }   // from a shop too
   if (!c && learning) c = HERO_CARD.find(c => c.act && c.key.toLowerCase() === k);   // orders still work while choosing a skill
   if (!c) return;
+  if ('shba'.includes(k)) { steer = null; hover(); }   // stop, hold, recall and attack-move replace the held walk
   runCmd(c); ev.preventDefault();
 });
 

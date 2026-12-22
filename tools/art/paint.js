@@ -212,6 +212,7 @@ function atlas(size, grid, spec, seed) {
 const reserved = new Set();
 
 /* ---------------- tileable ground textures ---------------- */
+const PI2 = Math.PI * 2;
 function groundTex(kind, size, seed) {
   const c = canvas(size), g = c.getContext('2d'), P = Painter(g, 0, 0, size, size, seed || 3, true);
   if (kind === 'grass') {
@@ -231,6 +232,17 @@ function groundTex(kind, size, seed) {
   } else if (kind === 'rock') {
     P.fill('#8a8274'); P.blotch('#a39a8a', 30, 0.2, 0.5); P.blotch('#655e54', 30, 0.18, 0.5);
     P.strokes('#4e4840', 120, 0.12, 1.5, 0.3, 0.6, 0.5); P.strokes('#c2b8a6', 100, 0.1, 1.2, 0.3, 0.6, 0.4);
+  } else if (kind === 'water') {
+    // not a picture but two layers for the water shader. Red: soft brushed ripples. Green: a web of light, as on a shallow stream bed
+    P.fill('#808080'); P.blotch('#b0b0b0', 26, 0.2, 0.5); P.blotch('#505050', 26, 0.2, 0.5);
+    P.strokes('#e8e8e8', 170, 0.13, 3.2, 0, 0.5, 0.42, 0.5); P.strokes('#383838', 170, 0.12, 3.2, 0, 0.5, 0.4, 0.5); P.strokes('#ffffff', 60, 0.07, 1.6, 0, 0.4, 0.7, 0.5);
+    const n = 46, pts = Array.from({length: n}, () => [P.R(), P.R()]), im = g.getImageData(0, 0, size, size), d = im.data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      let a = 9, b = 9; const u = x / size + 0.012 * Math.sin(y / size * PI2 * 3), v = y / size + 0.012 * Math.sin(x / size * PI2 * 2);
+      for (const [px, py] of pts) { let dx = Math.abs(u - px) % 1, dy = Math.abs(v - py) % 1; if (dx > 0.5) dx = 1 - dx; if (dy > 0.5) dy = 1 - dy; const q = Math.sqrt(dx * dx + dy * dy * 1.7); if (q < a) { b = a; a = q; } else if (q < b) b = q; }
+      const k = Math.max(0, 1 - (b - a) / 0.045), i = (y * size + x) * 4; d[i + 1] = 255 * (0.12 + 0.88 * k * k); d[i + 2] = d[i];
+    }
+    g.putImageData(im, 0, 0);
   }
   return c;
 }

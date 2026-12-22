@@ -29,6 +29,7 @@ In `tools/art/`:
 - `heroes.js`: the ten heroes, each of a different people (`heroes.glb`)
 - `soldiers.js`: soldiers, beasts, summons, the merchant (`units.glb`)
 - `buildings.js`: castles, barracks, shops, fountains, trees, rocks (`buildings.glb`)
+- `cursors.js`: the mouse cursors (saved to `assets/ui/cur-*.png`)
 - `ui.js`: frame and panel textures
 
 ## Code

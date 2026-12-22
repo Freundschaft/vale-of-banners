@@ -1547,14 +1547,39 @@ let selBk = null;
 const isBkSel = () => sel.startsWith('bk:');
 const bkKind = () => sel.slice(3);
 function setSel(k, ent) {
-  sel = k || 'hero'; selBk = ent || null; R3.selectShop(sel === 'hero' ? null : sel, ent);
+  sel = k || 'hero'; selBk = sel === 'ent' ? null : ent || null; selEnt = sel === 'ent' ? ent.id : 0;
+  R3.selectShop(sel === 'hero' || sel === 'ent' ? null : sel, selBk); R3.setPicked(selEnt, sel === 'hero');
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
   $('info').classList.toggle('shopmode', shop);
   $('portImg').hidden = !shop;
-  if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : SHOP_DEF[sel].icon);
-  if (shop) $('tree').hidden = true;
+  if (sel === 'ent') $('portImg').src = entImg(ent);
+  else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : SHOP_DEF[sel].icon);
+  if (shop && sel !== 'ent') $('tree').hidden = true;
   cardCache = null; hud();
+}
+// any unit or building can be selected to look at it; your hero stays the one you command
+let selEnt = 0;
+const SUMMON_N = {wisp: 'Wisp', turret: 'Turret', guardian: 'Guardian', warden: 'Warden'};
+function entName(e) {
+  if (e.kind === 'hero') return e.name;
+  if (e.kind === 'creep') return UT[e.ut] ? UT[e.ut].n : 'Soldier';
+  if (e.kind === 'summon') return SUMMON_N[e.sm] || 'Summon';
+  if (e.kind === 'barracks') return BK_DEF[e.bk] ? BK_DEF[e.bk].n : 'Barracks';
+  return e.kind === 'castle' ? 'Castle' : e.kind === 'tower' ? ['North', 'Middle', 'South'][e.lane] + ' Tower' : 'Unit';
+}
+function entImg(e) {
+  return (e.kind === 'hero' ? imgs.hero[e.hid] : e.kind === 'creep' ? imgs.unit[e.ut] : e.kind === 'summon' ? imgs.unit[e.sm || 'warden'] : e.kind === 'barracks' ? imgs.bld[e.bk] : imgs.bld[e.kind + e.team]) || IC('camp');
+}
+function entInfo(e) {
+  const own = e.team === myT(), side = FACTIONS[e.team] ? FACTIONS[e.team].name : 'Neutral';
+  $('hname').textContent = entName(e);
+  $('htitle').textContent = e.kind === 'hero' ? `${e.pn ? e.pn + ' · ' : ''}${side}` : side + (own ? '' : ' (enemy)');
+  const sub = $('hsub'); sub.className = e.dead ? 'dead' : '';
+  if (e.dead) { sub.textContent = e.kind === 'hero' ? `Fallen. Returns in ${Math.ceil(e.respawn - G.t)}s` : 'Destroyed.'; return; }
+  const lvl = e.kind === 'hero' ? `Level ${e.lvl} · ` : e.kind === 'creep' ? `Level ${creepLvl(G.wave)} · ` : '';
+  const dmg = e.kind === 'hero' ? dmgOf(e) : e.dmg, ar = e.kind === 'hero' ? armorOf(e) : e.ar;
+  sub.textContent = `${lvl}Health ${Math.ceil(e.hp)} / ${Math.round(e.mhp)} · Damage ${Math.round(dmg || 0)} · Armour ${Math.round((ar || 0) * 10) / 10}${e.rng ? ` · Range ${Math.round(e.rng)}` : ''}${e.ms ? ` · Speed ${Math.round(e.ms)}` : ''}`;
 }
 
 /* ----- command card ----- */
@@ -1572,7 +1597,7 @@ let cardCache = null;
 function card() {
   if (cardCache && cardCache.sel === sel) return cardCache.list;
   let list;
-  if (sel === 'hero') list = HERO_CARD;
+  if (sel === 'hero' || sel === 'ent') list = HERO_CARD;
   else {
     const goods = isBkSel() ? UOF[myT()].filter(k => UT[k].b === bkKind()).map(r => 'u:' + r) : sel === 'armory' ? Object.keys(ARMORY).map(a => 'a:' + a) : sel === 'curio' || sel === 'lodge' ? SHOP_ITEMS(sel).map(i => 'i:' + i) : G.merch.stock.map(r => 'r:' + r);
     list = goods.map((g, i) => ({buy: g, key: GRID[i]}));
@@ -1816,7 +1841,11 @@ function hud() {
   if (!m) return;
   const d = hdef(m);
   $('gold').textContent = Math.floor(m.gold); $('apv').textContent = m.ap; $('kd').textContent = `${m.kills} / ${m.deaths}`;
-  if (sel !== 'hero') {
+  if (sel === 'ent') {
+    const e = get(selEnt);
+    if (!e || (!e.dead && !seen(e)) || (e.dead && e.kind !== 'hero' && !isBld(e))) { setSel('hero'); return; }
+    entInfo(e);
+  } else if (sel !== 'hero') {
     const merch = sel === 'merch', open = shopOpen(m);
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
     $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : SHOP_DEF[sel].n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : 'Sunward Crown';
@@ -1885,16 +1914,42 @@ function showEnd() {
 }
 
 /* ----- input ----- */
-function pickOwnBk(ev) { return R3.pickEntity(ev.clientX, ev.clientY, e => e.kind === 'barracks' && e.team === myT() && !e.dead); }
 const enemyOf = m => e => e.team !== m.team && e.kind !== 'npc' && seen(e);
+const pickable = e => e.kind !== 'npc' && seen(e);
+let drag = null;   // a selection box being dragged: {x0, y0, x1, y1}
 cv.addEventListener('pointermove', ev => {
   const w = R3.pick(ev.clientX, ev.clientY);
   if (w) pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G ? G.t : 0};
+  if (drag) { drag.x1 = ev.clientX; drag.y1 = ev.clientY; drawDrag(); }
   const m = me();
-  const h = m && ev.pointerType === 'mouse' ? R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m)) : null;
-  const sh = m && !h && ev.pointerType === 'mouse' ? R3.pickShop(ev.clientX, ev.clientY) || pickOwnBk(ev) : null;
-  R3.setHover(h && h.id); R3.setHoverShop(typeof sh === 'string' ? sh : null); cv.style.cursor = h || sh ? 'pointer' : 'crosshair';
+  const h = m && ev.pointerType === 'mouse' && !drag ? R3.pickEntity(ev.clientX, ev.clientY, pickable) : null;
+  const sh = m && !h && !drag && ev.pointerType === 'mouse' ? R3.pickShop(ev.clientX, ev.clientY) : null;
+  R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
+  cv.style.cursor = targ ? '' : h && h.team !== m.team && h.team <= 1 ? 'crosshair' : h || sh ? 'pointer' : '';
 });
+function drawDrag() {
+  const b = $('selbox'), big = Math.abs(drag.x1 - drag.x0) + Math.abs(drag.y1 - drag.y0) > 8;
+  b.hidden = !big; if (!big) return;
+  Object.assign(b.style, {left: Math.min(drag.x0, drag.x1) + 'px', top: Math.min(drag.y0, drag.y1) + 'px', width: Math.abs(drag.x1 - drag.x0) + 'px', height: Math.abs(drag.y1 - drag.y0) + 'px'});
+}
+addEventListener('pointerup', ev => {
+  if (!drag || ev.button !== 0) return;
+  const d = drag; drag = null; $('selbox').hidden = true;
+  if (!G || Math.abs(d.x1 - d.x0) + Math.abs(d.y1 - d.y0) <= 8) return;   // a plain click on the ground keeps the selection, as in the classics
+  const x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
+  const inBox = e => { const p = R3.screenOf(e.x, e.y, 12); return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1; };
+  const m = me();
+  if (m && !m.dead && inBox(m)) { setSel('hero'); return; }
+  const own = G.ents.find(e => !e.dead && e.team === myT() && e.kind !== 'hero' && !isBld(e) && inBox(e));
+  if (own) setSel('ent', own);
+});
+// right click (or a tap on a touch screen): walk there, or attack the enemy under the cursor
+function order(ev, m, w) {
+  if (m.dead) return;
+  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m));
+  if (tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
+  else { send({t: 'move', x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: '#9fe07a', life: 0.4}); }
+}
 cv.addEventListener('pointerdown', ev => {
   R3.unlock();
   if (ev.button === 1) return;
@@ -1902,18 +1957,23 @@ cv.addEventListener('pointerdown', ev => {
   const w = R3.pick(ev.clientX, ev.clientY); if (!w) return;
   pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G.t};
   if (targ && ev.button === 2) { setTarg(null); return; }
-  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m));
   if (targ) {
+    const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m));
     const mode = targ; setTarg(null); if (m.dead) return;
     if (mode === 'amove' && tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
     else { send({t: 'move', a: mode === 'amove' ? 1 : 0, x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: mode === 'amove' ? '#ff8f8f' : '#fff1c9', life: 0.4}); }
     return;
   }
-  if (!tgt && ev.button === 0) { const sh = R3.pickShop(ev.clientX, ev.clientY); if (sh) { setSel(sh); return; } const b = pickOwnBk(ev); if (b) { setSel('bk:' + b.bk, b); return; } }
-  if (sel !== 'hero') setSel('hero');
-  if (m.dead) return;
-  if (tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
-  else { send({t: 'move', x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: '#fff1c9', life: 0.4}); }
+  if (ev.button === 2) { order(ev, m, w); return; }
+  // left click: select what is under the cursor
+  const e = R3.pickEntity(ev.clientX, ev.clientY, pickable);
+  if (e && e.id === m.id) { setSel('hero'); return; }
+  if (e && e.kind === 'barracks' && e.team === myT()) { setSel('bk:' + e.bk, e); return; }
+  const sh = !e || e.team === myT() ? R3.pickShop(ev.clientX, ev.clientY) : null;
+  if (sh) { setSel(sh); return; }
+  if (ev.pointerType !== 'mouse') { if (sel !== 'hero') setSel('hero'); order(ev, m, w); return; }   // touch has no right click: a tap still walks or attacks
+  if (e) { setSel('ent', e); return; }
+  drag = {x0: ev.clientX, y0: ev.clientY, x1: ev.clientX, y1: ev.clientY};
 });
 cv.addEventListener('wheel', ev => { ev.preventDefault(); R3.zoomBy(ev.deltaY > 0 ? 1.08 : 1 / 1.08); }, {passive: false});
 for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.preventDefault());

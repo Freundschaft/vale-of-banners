@@ -9,9 +9,10 @@ let C = null, H = () => 0;
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
 let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, waterTex, fountainGlow = [];
 const target = new T.Vector3(1800, 0, 1000);
-let zoom = 1, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
+let zoom = 1.3, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
-let hoverId = 0;
+let hoverId = 0, pickId = 0, heroSel = true;
+const ringScale = t => t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0);
 
 /* ======================= geometry kit ======================= */
 // fog of war: every world material is darkened where the player's side cannot see
@@ -711,7 +712,7 @@ function shopModel(kind, team) {
   return g;
 }
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
-let ringSel;
+let ringSel, ringPick, towerRings = [];
 function buildShops() {
   for (const t of [0, 1]) for (const k in C.SHOPS[t]) {
     const p = C.SHOPS[t][k], m = shopModel(k, t);
@@ -719,6 +720,8 @@ function buildShops() {
     scene.add(m); shopPosT[t][k] = p;
   }
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
+  ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
+  for (let i = 0; i < 3; i++) { const r = ringMesh(0xff4a3a, 0.985, 1, 0.55); r.geometry.dispose(); r.geometry = new T.RingGeometry(0.985, 1, 128); r.material.depthTest = false; r.visible = false; towerRings.push(r); }
   ringHovShop = ringMesh(0xffffff, 50, 53, 0.5); ringHovShop.visible = false;
 }
 
@@ -1045,7 +1048,7 @@ function init(cfg) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   scene = new T.Scene();
   scene.background = new T.Color(0x8fb3c9); scene.fog = new T.Fog(0x8fb3c9, 1250, 2600);
-  camera = new T.PerspectiveCamera(45, 1, 20, 6000);
+  camera = new T.PerspectiveCamera(52, 1, 20, 7000);
   hemi = new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.62); scene.add(hemi);
   amb = new T.AmbientLight(0xffffff, 0.12); scene.add(amb);
   const fd = new Uint8Array([255, 255, 255, 255]); fogTex = new T.DataTexture(fd, 1, 1, T.RGBAFormat); fogTex.needsUpdate = true; fogU.fogMap.value = fogTex;
@@ -1111,11 +1114,11 @@ function frame(G, meId, dt, nowSec) {
   if (me) myTeam = me.team;
   // camera
   if (me) {
-    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = me.dead ? F.y : me.y;
+    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = (me.dead ? F.y : me.y) + 95 * zoom;
     const k = 1 - Math.pow(0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
   } else { idleT += dt; target.x = 1800 + Math.sin(idleT * 0.05) * 900; target.z = 1050 + Math.sin(idleT * 0.07) * 250; }
-  target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH - 60); target.y = 0;
+  target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH + 60); target.y = 0;
   placeCamera();
   // water + flags + fountain glows
   waterTex.offset.y -= dt * 0.12; waterTex.offset.x = Math.sin(now * 0.4) * 0.05;
@@ -1146,7 +1149,7 @@ function frame(G, meId, dt, nowSec) {
     fogTex.needsUpdate = true;
   }
   if (G) frameGame(G, me, dt);
-  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = false; for (const r of heroRings) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
+  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
   renderer.render(scene, camera);
 }
@@ -1257,6 +1260,22 @@ function frameGame(G, me, dt) {
     const t = me.ord && me.ord.t === 'atk' && G.ents.find(e => e.id === me.ord.id && !e.dead);
     ringTgt.visible = !!t; if (t) { const s = t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0); ringTgt.position.set(t.x, H(t.x, t.y) + 2, t.y); ringTgt.scale.setScalar(s * (1 + Math.sin(now * 8) * 0.06)); }
   } else { ringMe.visible = false; ringTgt.visible = false; }
+  // the selected unit: green circle for yours, yellow for allies, red for enemies (the hero's own circle turns green when it is selected)
+  ringMe.material.color.set(heroSel ? 0x52e052 : 0xfff1c9);
+  const ps = pickId && G.ents.find(e => e.id === pickId && !e.dead);
+  ringPick.visible = !!ps && !isHidden(ps);
+  if (ringPick.visible) { const s = ringScale(ps); ringPick.position.set(ps.x, H(ps.x, ps.y) + 2.4, ps.y); ringPick.scale.setScalar(s); ringPick.material.color.set(ps.team === myTeam ? 0x52e052 : ps.team > 1 ? 0xf0d040 : 0xff4a3a); }
+  // enemy towers near your hero show how far they shoot
+  let tr = 0;
+  if (me && !me.dead) for (const e of G.ents) {
+    if (tr >= towerRings.length) break;
+    if ((e.kind !== 'tower' && e.kind !== 'castle') || e.dead || e.team === myTeam) continue;
+    const reach = e.rng + e.r + (me.r || 16), d = Math.hypot(e.x - me.x, e.y - me.y);
+    if (d > reach + 260) continue;
+    const r = towerRings[tr++]; r.visible = true; r.position.set(e.x, H(e.x, e.y) + 1.5, e.y); r.scale.setScalar(reach);
+    r.material.opacity = cl(1 - (d - reach) / 260, 0, 1) * (d < reach ? 0.75 : 0.45);
+  }
+  for (let i = tr; i < towerRings.length; i++) towerRings[i].visible = false;
   const hv = hoverId && G.ents.find(e => e.id === hoverId && !e.dead);
   ringHover.visible = !!hv; if (hv) { const s = hv.kind === 'castle' ? 3.6 : hv.kind === 'hero' ? 1.2 : (hv.r || 12) / 12 + (['tower', 'barracks'].includes(hv.kind) ? 0.8 : 0); ringHover.position.set(hv.x, H(hv.x, hv.y) + 2.2, hv.y); ringHover.scale.setScalar(s); }
   // wave horn
@@ -1433,7 +1452,9 @@ function iconImages(heroes, units, kinds) {
   if (!started) return {hero: {}, unit: {}, bld: {}};
   const list = heroes.map(h => ['h:' + h.id, () => heroRig(h.id, 0), -0.55])
     .concat(units.map(k => ['u:' + k, () => unitRig(k, 1), -0.5, ['pike', 'lancer', 'ward'].includes(k) ? 0.8 : 1]))
-    .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), -0.7, 0.92]));
+    .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), -0.7, 0.92]))
+    .concat([0, 1].flatMap(team => [['b:tower' + team, () => buildingRig({kind: 'tower', team}), -0.7, 0.85], ['b:castle' + team, () => buildingRig({kind: 'castle', team}), -0.7, 0.85]]))
+    .concat(['wisp', 'turret', 'guardian', 'warden'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
   const all = snapshots(list, 160), out = {hero: {}, unit: {}, bld: {}};
   for (const k in all) { const [t, id] = k.split(':'); out[t === 'h' ? 'hero' : t === 'u' ? 'unit' : 'bld'][id] = all[k]; }
   return out;
@@ -1461,7 +1482,9 @@ window.R3 = {
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS,
   setHover(id) { hoverId = id || 0; },
-  zoomBy(f) { zoom = cl(zoom * f, 0.65, 1.7); },
+  setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
+  screenOf,
+  zoomBy(f) { zoom = cl(zoom * f, 0.7, 2.1); },
   setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.35; },
   sfx,
 };

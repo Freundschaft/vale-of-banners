@@ -17,7 +17,9 @@ body{background:#0c0907;color:var(--ink);font:15px/1.4 "Alegreya Sans",system-ui
 button{font:inherit;color:inherit}
 h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
 #stage{position:fixed;inset:0;overflow:hidden;background:#3c5a2c}
-#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:default}
+#selbox{position:fixed;z-index:4;border:1px solid #6cff6c;background:rgba(80,255,80,.08);box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+#selbox[hidden]{display:none}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;white-space:nowrap;font:700 13px/1 "Alegreya Sans",sans-serif;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform}
 .lbl.tal{color:#fff1c9}.lbl.ten{color:#ffc3cc}.lbl.tme{color:#ffe28a;font-size:14px}.lbl.ftxt{font-size:17px}
@@ -295,12 +297,13 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
 </head>
 <body>
 <main id="stage">
-  <canvas id="cv" aria-label="Battlefield. Click to move, click enemies to attack."></canvas>
+  <canvas id="cv" aria-label="Battlefield. Left-click selects, right-click moves or attacks."></canvas>
   <div id="labels"></div>
   <div id="log" aria-live="polite"></div>
   <div id="score" class="frame wood"></div>
   <button id="heroBtn" type="button" title="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
   <div id="hint" hidden></div>
+  <div id="selbox" hidden></div>
 
   <header id="top">
     <button class="mbtn" id="questBtn" type="button" title="Quests (F9)">Quests</button>
@@ -380,7 +383,7 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
         <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side.</div>
         <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives a skill point to spend in your hero's own skill tree, anywhere, any time (O).</div>
-        <div class="well"><b>Controls</b>Left- or right-click to move or attack. A then click: attack-move. H hold, S stop, B recall. Q W E R T cast, O skill tree, 1-6 items. Click a building in your base to shop. Wheel zooms.</div>
+        <div class="well"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor. A then click: attack-move. H hold, S stop, B recall. Q W E R T cast, O skill tree, 1-6 items. Click a building in your base to shop. Wheel zooms.</div>
       </div>
       <div class="online" id="online">
         <div class="orow" id="oStart">
@@ -426,11 +429,11 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="icons.js?v=2026122102"></script>
-<script src="render3d.js?v=2026122102"></script>
-<script src="game.js?v=2026122102"></script>
+<script src="icons.js?v=2026122201"></script>
+<script src="render3d.js?v=2026122201"></script>
+<script src="game.js?v=2026122201"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="net.js?v=2026122102"></script>
-<script src="lobby.js?v=2026122102"></script>
+<script src="net.js?v=2026122201"></script>
+<script src="lobby.js?v=2026122201"></script>
 </body>
 </html>

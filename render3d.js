@@ -712,7 +712,7 @@ function shopModel(kind, team) {
   return g;
 }
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
-let ringSel, ringPick, towerRings = [];
+let ringSel, ringPick, towerRings = [], recallRings = [];
 function buildShops() {
   for (const t of [0, 1]) for (const k in C.SHOPS[t]) {
     const p = C.SHOPS[t][k], m = shopModel(k, t);
@@ -721,6 +721,7 @@ function buildShops() {
   }
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
+  for (let i = 0; i < 10; i++) { const a = ringMesh(0x9fd8ff, 0.8, 1, 0.8), b = ringMesh(0xe8f6ff, 0.93, 1, 0.9); a.visible = b.visible = false; recallRings.push([a, b]); }
   for (let i = 0; i < 3; i++) { const r = ringMesh(0xff4a3a, 0.985, 1, 0.55); r.geometry.dispose(); r.geometry = new T.RingGeometry(0.985, 1, 128); r.material.depthTest = false; r.visible = false; towerRings.push(r); }
   ringHovShop = ringMesh(0xffffff, 50, 53, 0.5); ringHovShop.visible = false;
 }
@@ -1149,7 +1150,7 @@ function frame(G, meId, dt, nowSec) {
     fogTex.needsUpdate = true;
   }
   if (G) frameGame(G, me, dt);
-  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
+  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings, ...recallRings)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
   renderer.render(scene, camera);
 }
@@ -1276,6 +1277,18 @@ function frameGame(G, me, dt) {
     r.material.opacity = cl(1 - (d - reach) / 260, 0, 1) * (d < reach ? 0.75 : 0.45);
   }
   for (let i = tr; i < towerRings.length; i++) towerRings[i].visible = false;
+  // recalling heroes: a pale blue circle at their feet that closes in as the recall completes
+  let rr = 0;
+  for (const e of G.ents) {
+    if (rr >= recallRings.length) break;
+    if (e.kind !== 'hero' || e.dead || !e.recall || isHidden(e)) continue;
+    const p = cl(1 - (e.recall - G.t) / 3, 0, 1), [a, b] = recallRings[rr++], gh = H(e.x, e.y) + 2.6;
+    a.visible = b.visible = true;
+    a.position.set(e.x, gh, e.y); a.scale.setScalar(54 - 26 * p); a.rotation.z = now * 2; a.material.opacity = 0.35 + 0.3 * Math.sin(now * 9) ** 2;
+    b.position.set(e.x, gh + 0.2, e.y); b.scale.setScalar(70 - 50 * p); b.material.opacity = 0.5 + 0.4 * p;
+    if (Math.random() < 0.5) emit(e.x + (Math.random() - 0.5) * 40, gh + 4, e.y + (Math.random() - 0.5) * 40, 1, {col: '#bfe6ff', up: 60, spread: 6, life: 0.7, size: 6, grow: 0.5});
+  }
+  for (let i = rr; i < recallRings.length; i++) recallRings[i][0].visible = recallRings[i][1].visible = false;
   const hv = hoverId && G.ents.find(e => e.id === hoverId && !e.dead);
   ringHover.visible = !!hv; if (hv) { const s = hv.kind === 'castle' ? 3.6 : hv.kind === 'hero' ? 1.2 : (hv.r || 12) / 12 + (['tower', 'barracks'].includes(hv.kind) ? 0.8 : 0); ringHover.position.set(hv.x, H(hv.x, hv.y) + 2.2, hv.y); ringHover.scale.setScalar(s); }
   // wave horn

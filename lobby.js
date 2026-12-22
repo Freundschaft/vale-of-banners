@@ -5,6 +5,7 @@
 const $ = id => document.getElementById(id);
 const V = window.VALE, N = window.ValeNet;
 let sess = null, peer = null, code = '', drops = 0;
+const GL = window.ValeGameList ? window.ValeGameList(N.VERSION) : null;
 const store = {
   get(k, ss) { try { return (ss ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
   set(k, v, ss) { try { (ss ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* private mode */ } },
@@ -41,6 +42,8 @@ function ui() {
 }
 
 function drawLobby(players, me) {
+  document.body.classList.add('inlobby');
+  if (GL && sess && sess.host) GL.announce(sess.phase === 'lobby' && !$('oPriv').checked && players.length < 10 ? code : null, myName(), players.length);
   $('oStart').hidden = true; $('oLobby').hidden = false; $('oHelp').textContent = 'Pick your hero below, or leave it to chance. Click an open seat to move. Empty seats are played by the AI.';
   $('oCodeShow').textContent = code;
   const imgs = V.imgs(), mine = players.find(p => p.pid === me);
@@ -70,6 +73,8 @@ function resetLobby() {
   if (sess) { try { sess.leave(); } catch (e) { /* gone */ } }
   if (peer) { try { peer.destroy(); } catch (e) { /* gone */ } }
   sess = null; peer = null; code = '';
+  if (GL) GL.announce(null);
+  document.body.classList.remove('inlobby'); if (V.showHeroDetail) V.showHeroDetail(document.querySelector('#roles .hero.on')?.dataset.hero || V.HEROES[0].id);
   $('oStart').hidden = false; $('oLobby').hidden = true; $('oHelp').textContent = 'Or pick a hero below to play alone against the AI.';
   for (const b of document.querySelectorAll('#roles [data-hero]')) b.classList.remove('mine', 'taken');
   $('oRejoin').hidden = !store.get('vale-rejoin', true);
@@ -104,11 +109,36 @@ function join(c, token) {
 // runs once at load (game.js has already drawn the hero list by now)
 function onLoad() {
   $('oName').value = store.get('vale-name') || '';
+  watchList();
   const q = new URLSearchParams(location.search).get('join');
   if (q) { $('oCode').value = q.toUpperCase().slice(0, 5); msg('You were invited to an online game. Enter your name and press Join.'); $('oName').focus(); }
   const rj = store.get('vale-rejoin', true);
   if (rj) { $('oRejoin').hidden = false; try { $('oRejoin').textContent = 'Rejoin game ' + JSON.parse(rj).code; } catch (e) { /* old data */ } }
 }
+// the list of open games: watched while the hero screen is up and you are not in a lobby yourself
+function drawGames(list) {
+  const ul = $('oGames'); ul.textContent = '';
+  for (const g of list) {
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), p = document.createElement('span');
+    b.type = 'button'; b.className = 'ogame'; b.dataset.code = g.c;
+    n.textContent = g.n + "'s game"; p.textContent = g.p + ' of 10 players · ' + g.c;
+    b.append(n, p); li.append(b); ul.append(li);
+  }
+  $('oNone').hidden = list.length > 0;
+  $('oNone').textContent = GL && GL.connected() ? 'No open games right now. Host one and invite friends.' : 'Looking for open games…';
+}
+function watchList() {
+  if (!GL) { $('oList').hidden = true; return; }
+  const want = !$('pick').hidden && !sess;
+  if (want && !browsing) { browsing = true; GL.browse(drawGames); drawGames(GL.list()); }
+  else if (!want && browsing) { browsing = false; GL.stopBrowsing(); }
+  else if (browsing) drawGames(GL.list());
+}
+let browsing = false;
+setInterval(watchList, 2000);
+$('oGames').addEventListener('click', e => { const b = e.target.closest('.ogame'); if (b) join(b.dataset.code); });
+$('oRefresh').addEventListener('click', () => { if (browsing) { GL.stopBrowsing(); browsing = false; } watchList(); });
+$('oPriv').addEventListener('change', () => { if (sess && sess.host && sess.phase === 'lobby') sess.pushLobby(); });
 V.onHeroClick = hid => {
   if (!sess) return false;
   if (sess.phase === 'lobby') { const m = sess.mine(); sess.want({hid: m && m.hid === hid ? null : hid}); }
@@ -121,7 +151,7 @@ $('oJoin').addEventListener('click', () => join($('oCode').value));
 $('oCode').addEventListener('keydown', e => { if (e.key === 'Enter') join($('oCode').value); });
 $('oRejoin').addEventListener('click', () => { try { const r = JSON.parse(store.get('vale-rejoin', true)); if (r.name) $('oName').value = r.name; join(r.code, r.token); } catch (e) { store.del('vale-rejoin', true); $('oRejoin').hidden = true; } });
 $('oLeave').addEventListener('click', () => { store.del('vale-rejoin', true); resetLobby(); msg(''); });
-$('oGo').addEventListener('click', () => { if (sess && sess.host) sess.startGame(); });
+$('oGo').addEventListener('click', () => { if (sess && sess.host) { sess.startGame(); if (GL) GL.announce(null); } });
 $('oCopy').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?join=' + code;
   try { await navigator.clipboard.writeText(url); msg('Invite link copied. Send it to your friends.'); }

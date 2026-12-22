@@ -6,13 +6,13 @@ Play: https://freundschaft.github.io/vale-of-banners/
 
 ## Online play (up to 10 players)
 
-1. One player enters a name and presses **Host a game**, then sends the 5-letter code or the invite link to friends.
-2. Friends open the link (or enter the code) and press **Join**. Everyone picks a seat and a hero; empty seats are played by the AI.
+1. One player enters a name and presses **Host a game**. The game appears under **Open games** for everyone on the hero screen (tick **Private game** to keep it off the list), and the host can also send the 5-letter code or the invite link.
+2. Others click the game in the list, open the link, or enter the code and press **Join**. Everyone picks a seat and a hero; empty seats are played by the AI.
 3. The host presses **Start the battle**.
 
 In the game: Enter chats with your team, Shift+Enter with everyone. P pauses for everyone (3 pauses per player). If a player drops out, the AI plays their hero until they come back with **Rejoin**. If the host leaves, the others can finish the battle against the AI.
 
-Players connect directly to the host with WebRTC (PeerJS). The PeerJS cloud server only introduces the players; it sees a random game code and no names. As in any peer-to-peer game, the players' computers can see each other's IP address. Every player runs the whole game and only commands are sent (lockstep), so the host's computer and connection matter most.
+Players connect directly to the host with WebRTC (PeerJS). The PeerJS cloud server only introduces the players; it sees a random game code and no names. The list of open games runs on a free public MQTT broker (broker.emqx.io): while a public game waits for players, its code, the host's chosen name and the number of players are posted there, readable by anyone. As in any peer-to-peer game, the players' computers can see each other's IP address. Every player runs the whole game and only commands are sent (lockstep), so the host's computer and connection matter most.
 
 ## Code
 

@@ -516,7 +516,7 @@ function newGame(heroId, seed, setup) {
 function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
   const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
-    lvl: 1, xp: 0, gold: 300, ap: 1, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, lastAtk: -10, hits: 0, swT: 0,
+    lvl: 1, xp: 0, gold: 300, ap: 1, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, assists: 0, dmgBy: {}, lastAtk: -10, hits: 0, swT: 0,
     ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: def.hp, mmp: 260});
   h.ai = ai ? 1 : 0;
   refreshHero(h); h.hp = h.mhp; h.mp = h.mmp;
@@ -563,6 +563,14 @@ function dmgOf(e) {
 }
 function heal(e, amt) { if (!e.dead) e.hp = Math.min(e.mhp, e.hp + amt); }
 
+// every enemy hero (other than the killer) who hurt the fallen hero in the last 10 seconds gets an assist and a share of gold
+function assistsFor(t, k) {
+  const out = [];
+  for (const h of G.ents) if (h.kind === 'hero' && h.team !== t.team && h !== k && t.dmgBy && t.dmgBy[h.id] !== undefined && G.t - t.dmgBy[h.id] <= 10) out.push(h);
+  for (const h of out) { h.assists = (h.assists || 0) + 1; gainGold(h, Math.round((20 + 8 * t.lvl) / out.length + 10), true); }
+  t.dmgBy = {};
+  return out;
+}
 function hurt(t, amt, src, atk) {
   if (!t || t.dead || amt <= 0) return 0;
   if (atk && t.innate === 'evade' && rand() < 0.2) { if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
@@ -572,7 +580,12 @@ function hurt(t, amt, src, atk) {
   if (!atk && t.spellRes && src && (src.kind === 'hero' || src.kind === 'summon')) d *= 1 - t.spellRes;
   t.hp -= d;
   if (!atk && src && src.id === G.me && d >= 1 && typeof document !== 'undefined') fx({k: 'text', x: t.x + crnd(-10, 10), y: t.y - 28, s: String(Math.round(d)), col: '#9fd0ff', life: 0.8});
-  if (t.kind === 'hero') { t.recall = 0; t.hurtT = G.t; }
+  if (t.kind === 'hero') {
+    t.recall = 0; t.hurtT = G.t;
+    // remember which enemy heroes hurt this hero (summons count for their owner), for assists
+    const by = src && (src.kind === 'hero' ? src : src.kind === 'summon' ? get(src.owner) : null);
+    if (by && by.team !== t.team) { if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; }
+  }
   if (atk && t.sp === 'thorns' && src && !src.dead && src.id !== undefined && dist(t, src) < 160) hurt(src, d * 0.3, t, false);
   if (atk && t.kind === 'hero' && src && !src.dead && dist(t, src) < 220) {
     const th = lvlOf(t, 'thorn'); if (th) hurt(src, d * (0.08 + 0.03 * th), t, false);
@@ -681,8 +694,10 @@ function die(t, src) {
     const loss = Math.min(t.gold, 15 * t.lvl); t.gold -= loss;
     if (k && k.kind === 'hero') {
       gainGold(k, 40 + 15 * t.lvl, true); k.kills++;
-      say(`${t.name} (level ${t.lvl}) was slain by ${k.name}.`, '', {bad: t.team, bc: 'kill'});
-    } else { G.ak[kt]++; say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, '', {bad: t.team, bc: 'kill'}); }
+      const as = assistsFor(t, k);
+      say(`${t.name} (level ${t.lvl}) was slain by ${k.name}${as.length ? ', with help from ' + as.map(h => h.name).join(', ') : ''}.`, '', {bad: t.team, bc: 'kill'});
+    } else {
+      const as = assistsFor(t, null); if (as.length) say(`${as.map(h => h.name).join(', ')} helped.`, '', {bad: t.team, bc: 'kill'}); G.ak[kt]++; say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, '', {bad: t.team, bc: 'kill'}); }
   } else if (t.kind === 'tower' || t.kind === 'barracks') {
     const g = t.kind === 'tower' ? 150 : 100;
     rebuildBlk();
@@ -1503,21 +1518,37 @@ function resize() {
 new ResizeObserver(resize).observe($('stage'));
 
 /* ----- hero pick ----- */
+let pickFocus = null;
 function renderPick() {
   const roles = ['Reapers', 'Bulwarks', 'Menders', 'Tricksters', 'Callers'];
-  $('roles').innerHTML = roles.map(r => `<div><h3>${r} <small>${ROLE_DESC[r]}</small></h3>${HEROES.filter(h => h.role === r).map(h => `
-    <button class="hero" type="button" data-hero="${h.id}"><span class="pw"><img alt="" src="${imgs.hero[h.id] || ''}"></span><span>
-      <b>${h.name}</b> <span style="color:var(--dim)">${h.title}</span>
-      <span class="stat"><span style="color:var(--hi)">${ATTR[h.pri]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health ${h.hp}</span><span>Damage ${h.dmg}</span><span>Armour ${h.ar}</span></span>
-      <p>${h.idesc}</p>
-      <span class="trow">${h.tree.map(id => `<img alt="${SK[id].n}" title="${SK[id].n}" src="${IC(id)}">`).join('')}<img class="u" alt="${SK[h.ult].n}" title="Ultimate: ${SK[h.ult].n}" src="${IC(h.ult)}"></span></span></button>`).join('')}</div>`).join('');
+  $('roles').innerHTML = roles.map(r => `<div class="role"><h3 title="${ROLE_DESC[r]}">${r}</h3>${HEROES.filter(h => h.role === r).map(h => `
+    <button class="hero${h.id === pickFocus ? ' on' : ''}" type="button" data-hero="${h.id}" aria-label="${h.name}, ${h.title}"><img alt="" src="${imgs.hero[h.id] || ''}"><span class="nm">${h.name}</span></button>`).join('')}</div>`).join('');
+  showHeroDetail(pickFocus || HEROES[0].id);
 }
+function showHeroDetail(id) {
+  const h = HEROES.find(x => x.id === id); if (!h) return;
+  const lobby = document.body.classList.contains('inlobby');
+  $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.hero[h.id] || ''}"></span><div>
+    <h4>${h.name}<small>${h.title}</small></h4>
+    <div class="stat"><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
+    <p class="inn">${h.idesc}</p>
+    <div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
+    <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero in the online game.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">Play alone as ${h.name}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
+}
+$('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
+$('roles').addEventListener('mouseleave', () => showHeroDetail(pickFocus || HEROES[0].id));
+$('roles').addEventListener('focusin', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
+function startSolo(id) { R3.unlock(); bldMem.clear(); newGame(id); beginUI(); }
 $('roles').addEventListener('click', e => {
   const b = e.target.closest('[data-hero]'); if (!b) return;
   R3.unlock();
+  pickFocus = b.dataset.hero;
+  for (const x of document.querySelectorAll('#roles .hero')) x.classList.toggle('on', x === b);
+  showHeroDetail(pickFocus);
   if (VALE.onHeroClick && VALE.onHeroClick(b.dataset.hero)) return;
-  bldMem.clear(); newGame(b.dataset.hero); beginUI();
 });
+$('roles').addEventListener('dblclick', e => { const b = e.target.closest('[data-hero]'); if (b && !document.body.classList.contains('inlobby')) startSolo(b.dataset.hero); });
+$('hdet').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) startSolo(b.dataset.go); });
 // everything the interface does when a game begins, alone or online
 function beginUI() {
   $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
@@ -1819,7 +1850,7 @@ function renderPanels(force) {
   if (!$('allies').hidden) {
     $('allyBody').innerHTML = G.ents.filter(e => e.kind === 'hero' && e.team === myT()).map(h => {
       const d = hdef(h);
-      return `<div class="arow"><img class="p" alt="" src="${imgs.hero[h.hid] || ''}"><div><b>${esc(h.name)}</b> <span class="s">${d.title}</span><div class="s">Level ${h.lvl} ${ATTR[d.pri]} hero · ${['top', 'middle', 'bottom'][h.lane]} lane${h.id === G.me ? ' · you' : ''}</div><div class="s">${h.dead ? `<span style="color:#ff9a9a">Fallen, returns in ${Math.ceil(h.respawn - G.t)}s</span>` : `${h.kills} hero kills · ${Math.floor(h.gold)} gold`}</div></div>
+      return `<div class="arow"><img class="p" alt="" src="${imgs.hero[h.hid] || ''}"><div><b>${esc(h.name)}</b> <span class="s">${d.title}</span><div class="s">Level ${h.lvl} ${ATTR[d.pri]} hero · ${['top', 'middle', 'bottom'][h.lane]} lane${h.id === G.me ? ' · you' : ''}</div><div class="s">${h.dead ? `<span style="color:#ff9a9a">Fallen, returns in ${Math.ceil(h.respawn - G.t)}s</span>` : `${h.kills} kills · ${h.deaths} deaths · ${h.assists || 0} assists · ${Math.floor(h.gold)} gold`}</div></div>
         <div class="bars"><i><em style="width:${(100 * h.hp / h.mhp).toFixed(0)}%"></em></i><i class="m"><em style="width:${(100 * h.mp / h.mmp).toFixed(0)}%"></em></i></div>
         <div class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<span></span>').join('')}</div></div>`;
     }).join('');
@@ -1840,7 +1871,7 @@ function hud() {
   $('wn').textContent = G.wave; $('wt').textContent = mmss(Math.ceil(G.waveT)); $('clock').textContent = mmss(G.t);
   if (!m) return;
   const d = hdef(m);
-  $('gold').textContent = Math.floor(m.gold); $('apv').textContent = m.ap; $('kd').textContent = `${m.kills} / ${m.deaths}`;
+  $('gold').textContent = Math.floor(m.gold); $('apv').textContent = m.ap; $('kd').textContent = `${m.kills} / ${m.deaths} / ${m.assists || 0}`;
   if (sel === 'ent') {
     const e = get(selEnt);
     if (!e || (!e.dead && !seen(e)) || (e.dead && e.kind !== 'hero' && !isBld(e))) { setSel('hero'); return; }
@@ -1850,7 +1881,7 @@ function hud() {
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
     $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : SHOP_DEF[sel].n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : 'Sunward Crown';
     const sub = $('hsub'); sub.className = open ? '' : 'dead';
-    sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press H to recall.');
+    sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.');
   } else {
     $('hname').textContent = d.name; $('htitle').textContent = d.title;
     const sub = $('hsub');
@@ -1878,8 +1909,8 @@ function hud() {
   renderPanels();
   $('hpt').textContent = `${Math.ceil(m.hp)} / ${Math.round(m.mhp)}`; $('hpt').style.color = hpCol(m.hp / m.mhp);
   $('mpt').textContent = `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`;
-  const heroes = t => G.ents.filter(e => e.kind === 'hero' && e.team === t).map(h => `<tr class="t${t}${h.id === G.me ? ' me' : ''}"><td>${esc(h.name)}</td><td>${h.lvl}</td><td>${h.ck}</td><td>${h.kills}</td><td>${h.deaths}</td></tr>`).join('');
-  $('score').innerHTML = `<table><tr class="sh"><td>Hero</td><td>Lv</td><td>Kills</td><td>Heroes</td><td>Deaths</td></tr>${heroes(0)}<tr class="t0 army"><td>Sunward army</td><td></td><td>${G.ak[0]}</td><td></td><td></td></tr><tr><td colspan="5" style="height:5px"></td></tr>${heroes(1)}<tr class="t1 army"><td>Thornmarch army</td><td></td><td>${G.ak[1]}</td><td></td><td></td></tr></table>`;
+  const heroes = t => G.ents.filter(e => e.kind === 'hero' && e.team === t).map(h => `<tr class="t${t}${h.id === G.me ? ' me' : ''}"><td>${esc(h.name)}</td><td>${h.lvl}</td><td>${h.ck}</td><td>${h.kills}</td><td>${h.deaths}</td><td>${h.assists || 0}</td></tr>`).join('');
+  $('score').innerHTML = `<table><tr class="sh"><td>Hero</td><td>Lv</td><td>Kills</td><td>Heroes</td><td>Deaths</td><td>Assists</td></tr>${heroes(0)}<tr class="t0 army"><td>Sunward army</td><td></td><td>${G.ak[0]}</td><td></td><td></td><td></td></tr><tr><td colspan="6" style="height:5px"></td></tr>${heroes(1)}<tr class="t1 army"><td>Thornmarch army</td><td></td><td>${G.ak[1]}</td><td></td><td></td><td></td></tr></table>`;
   if (!$('tree').hidden && G.treeSig !== treeSig(m)) renderTree();
   if (tipFor) refreshTip();
   if (G.over && $('end').hidden) showEnd();
@@ -1909,7 +1940,7 @@ function showEnd() {
   $('endT').textContent = win ? 'Victory' : 'Defeat';
   $('endT').style.color = win ? 'var(--hi)' : '#ff9aa8';
   $('endS').textContent = win ? `The ${FACTIONS[1 - m.team].short} castle has fallen. The valley flies your banner.` : 'Your castle has fallen. Buy soldiers and upgrades earlier, and spend every skill point.';
-  $('endB').innerHTML = [['Waves', G.wave], ['Time', mmss(G.t)], ['Hero level', m.lvl], ['Kills', m.ck], ['Hero kills', m.kills], ['Deaths', m.deaths], ['Gold on the army', m.spent || 0]].map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
+  $('endB').innerHTML = [['Waves', G.wave], ['Time', mmss(G.t)], ['Hero level', m.lvl], ['Kills', m.ck], ['Hero kills', m.kills], ['Deaths', m.deaths], ['Assists', m.assists || 0], ['Gold on the army', m.spent || 0]].map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
   $('end').hidden = false;
 }
 
@@ -2065,6 +2096,11 @@ function frame(ts) {
   }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;
   updateCmd(); updateInv();
+  { // the recall channel bar
+    const r = m && !m.dead && m.recall ? clamp(1 - (m.recall - G.t) / 3, 0, 1) : -1;
+    if ($('chan').hidden !== (r < 0)) $('chan').hidden = r < 0;
+    if (r >= 0) $('chanF').style.width = (r * 100) + '%';
+  }
   R3.setDaylight(G ? daylight(G.t) : 1);
   uiT -= dt; if (uiT <= 0) { uiT = 0.1; computeFog(); drawMini(); if (G) { hud(); onLog(); } }
   requestAnimationFrame(frame);
@@ -2084,7 +2120,7 @@ let hidT = 0;
 setInterval(() => { const n = performance.now(); if (NET && document.hidden && hidT) netStep(Math.min(5, (n - hidT) / 1000), true); hidT = n; }, 250);
 // what lobby.js needs from the game
 const VALE = window.VALE = {
-  get G() { return G; }, HEROES, imgs: () => imgs, IC, esc, renderPick,
+  get G() { return G; }, HEROES, imgs: () => imgs, IC, esc, renderPick, showHeroDetail,
   get net() { return NET; },
   api: {
     start(seed, setup, team, slot, net) { NET = net; bldMem.clear(); newGame(null, seed, setup); G.me = G.slots[team][slot]; beginUI(); },

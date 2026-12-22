@@ -58,22 +58,22 @@ function head(o) {
   const {x, y, r} = o, br = o.brow || 1;
   const P = [
     [S.sph(r, 18, 14), 'face', [x, y, 0], 0, [1, 1.06, 0.92]],
-    // brow ridge and eyes under it
-    [S.box(r * 0.55, r * 0.3 * br, r * 1.45), 'skin', [x + r * 0.72, y + r * 0.34, 0], [0, 0, -0.35]],
-    [S.sph(r * 0.24, 10, 8), 'eye', [x + r * 0.8, y + r * 0.08, r * 0.36], [0, -0.35, 0]],
-    [S.sph(r * 0.24, 10, 8), 'eye', [x + r * 0.8, y + r * 0.08, -r * 0.36], [0, 0.35, 0]],
-    // nose: a wedge
-    [S.cone(r * 0.2, r * 0.55, 6), 'skin', [x + r * 1.02, y - r * 0.12, 0], [0, 0, -PI / 2 - 0.5]],
-    // cheekbones and ears
-    [S.sph(r * 0.34, 8, 6), 'skin', [x + r * 0.62, y - r * 0.22, r * 0.5]], [S.sph(r * 0.34, 8, 6), 'skin', [x + r * 0.62, y - r * 0.22, -r * 0.5]],
-    [S.sph(r * 0.28, 8, 6), 'skin', [x - r * 0.05, y, r * 0.93], 0, [0.6, 1, 0.5]], [S.sph(r * 0.28, 8, 6), 'skin', [x - r * 0.05, y, -r * 0.93], 0, [0.6, 1, 0.5]],
+    // a rounded brow ridge with small, dark eyes set back under it
+    [S.sph(r * 0.75, 14, 8), 'skin', [x + r * 0.56, y + r * 0.3, 0], [0, 0, -0.25], [0.5, 0.28 * br, 1.05]],
+    [S.sph(r * 0.13, 8, 6), 'eye', [x + r * 0.84, y + r * 0.1, r * 0.3]],
+    [S.sph(r * 0.13, 8, 6), 'eye', [x + r * 0.84, y + r * 0.1, -r * 0.3]],
+    // nose
+    [S.cone(r * 0.15, r * 0.4, 7), 'skin', [x + r * 0.98, y - r * 0.08, 0], [0, 0, -PI / 2 - 0.35], [1, 1, 0.8]],
+    // soft cheeks and ears
+    [S.sph(r * 0.3, 10, 8), 'skin', [x + r * 0.55, y - r * 0.22, r * 0.45]], [S.sph(r * 0.3, 10, 8), 'skin', [x + r * 0.55, y - r * 0.22, -r * 0.45]],
+    [S.sph(r * 0.26, 8, 6), 'skin', [x - r * 0.05, y, r * 0.9], 0, [0.6, 1, 0.45]], [S.sph(r * 0.26, 8, 6), 'skin', [x - r * 0.05, y, -r * 0.9], 0, [0.6, 1, 0.45]],
   ];
   if (o.beard) P.push(
     // a big forked beard and a moustache over it
-    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.85, y - r * 1.0, r * 0.25], [PI, 0, -0.45], [0.7, 1, 1]],
-    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.85, y - r * 1.0, -r * 0.25], [PI, 0, -0.45], [0.7, 1, 1]],
-    [S.sph(r * 0.78, 12, 8), 'beard', [x + r * 0.68, y - r * 0.5, 0], 0, [0.8, 0.75, 1.05]],
-    [S.tor(r * 0.42, r * 0.16, 5, 10, PI), 'beard', [x + r * 0.95, y - r * 0.32, 0], [0, PI / 2, PI], [1, 1, 1]],
+    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.62, y - r * 1.0, r * 0.22], [PI, 0, -0.18], [0.6, 0.9, 0.9]],
+    [S.cone(r * 0.75, r * 1.9, 9), 'beard', [x + r * 0.62, y - r * 1.0, -r * 0.22], [PI, 0, -0.18], [0.6, 0.9, 0.9]],
+    [S.sph(r * 0.72, 12, 8), 'beard', [x + r * 0.5, y - r * 0.48, 0], 0, [0.7, 0.75, 1.05]],
+    [S.tor(r * 0.38, r * 0.13, 5, 10, PI), 'beard', [x + r * 0.86, y - r * 0.3, 0], [0, PI / 2, PI], [1, 1, 1]],
   );
   else P.push(
     [S.box(r * 0.5, r * 0.5, r * 0.9), 'skin', [x + r * 0.58, y - r * 0.68, 0], [0, 0, 0.25]],
@@ -99,7 +99,7 @@ function varka(team) {
   const tm = TEAM[team];
   const at = A.atlas(640, 5, [
     ['face', 'face', {skin: '#c98d5f', beard: '#c4542a', eyeY: 0.56, eyes: '#3a2a20'}],
-    ['eye', 'eye', {iris: '#6a8a3a'}],
+    ['eye', 'eye', {white: '#1e140e', iris: '#3a2618'}],
     ['beard', 'fur', {c: '#c4542a'}],
     ['mouth', 'leather', {c: '#4a2418'}],
     ['leather', 'leather', {c: '#6b4a33', stitch: [0.3, 0.7]}],
@@ -185,7 +185,7 @@ function varka(team) {
 function pikeman() {
   const at = A.atlas(320, 4, [
     ['face', 'face', {skin: '#e3b48a', eyeY: 0.55, hair: '#6b4a2b', hairTo: 0.32}],
-    ['eye', 'eye', {iris: '#3a5a8a'}],
+    ['eye', 'eye', {white: '#1e140e', iris: '#2a2030'}],
     ['mouth', 'leather', {c: '#6a3020'}],
     ['beard', 'fur', {c: '#6b4a2b'}],
     ['mail', 'metal', {c: '#aeb6bf'}],

@@ -138,7 +138,7 @@ function artBiped(key, style) {
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
-const VSCALE = 1.7;
+const VSCALE = 1.25;
 
 /* ======================= palettes ======================= */
 const SUN = {gold: '#e9c46a', goldD: '#b8902f', blue: '#3a5f9e', blueD: '#2a4472', steel: '#aeb6bf', steelD: '#7d858f', skin: '#e3b48a', cloth: '#efe6d0', leather: '#8a6a45', wood: '#7a5535', woodD: '#5a3d24', stone: '#c8bda5', stoneD: '#9d927c', trouser: '#4a5a78'};
@@ -172,15 +172,26 @@ function biped(key, o) {
 function animBiped(R, st) {
   const s = Math.sin(st.walk), mv = st.mv;
   if (R.legL) { R.legL.rotation.z = s * 0.75 * mv; R.legR.rotation.z = -s * 0.75 * mv; }
-  R.torso.position.y = Math.abs(Math.cos(st.walk)) * 1.1 * mv + Math.sin(now * 2.2 + st.seed) * 0.25;
-  R.torso.rotation.z = -(R.lean + 0.07 * mv);
-  R.torso.rotation.y = 0;
-  let aL = -s * 0.5 * mv, aR = s * 0.5 * mv, xL = 0.08, xR = -0.08, pushR = 0;
+  const c = Math.cos(st.walk), idle = 1 - mv, br = Math.sin(now * 2.2 + st.seed);
+  // the whole body moves: hips bob and roll with each step, the chest twists against the legs,
+  // and standing still it breathes and shifts its weight
+  if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv; R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
+  R.torso.position.y = Math.abs(c) * 0.5 * mv + br * 0.25;
+  R.torso.rotation.z = -(R.lean + 0.1 * mv) - br * 0.02 * idle;
+  R.torso.rotation.y = s * 0.2 * mv;
+  R.torso.rotation.x = -s * 0.05 * mv;
+  let aL = -s * 0.6 * mv + br * 0.04 * idle, aR = s * 0.6 * mv - br * 0.04 * idle, xL = 0.12 + 0.06 * idle, xR = -0.12 - 0.06 * idle, pushR = 0;
   const p = st.atk;
   if (p >= 0) {
     const st2 = R.style;
-    if (st2 === 'melee') { aR = p < 0.45 ? 2.5 * ease(p / 0.45) : 2.5 - 3.0 * ease(cl((p - 0.45) / 0.25, 0, 1)); R.torso.rotation.y = 0.3 * Math.sin(PI * p); }
-    else if (st2 === 'thrust') { aR = 0.35 + 0.3 * Math.sin(PI * p); pushR = 5 * Math.sin(PI * cl(p * 1.4, 0, 1)); }
+    if (st2 === 'melee') {
+      // wind up with the shoulders turned back, then a big swing that carries the body through
+      const up = p < 0.45 ? ease(p / 0.45) : 1 - ease(cl((p - 0.45) / 0.25, 0, 1));
+      aR = p < 0.45 ? 2.6 * up : 2.6 - 3.2 * ease(cl((p - 0.45) / 0.25, 0, 1)); xR = -0.12 - 0.5 * up;
+      R.torso.rotation.y = p < 0.45 ? 0.45 * up : 0.45 - 0.85 * ease(cl((p - 0.45) / 0.3, 0, 1));
+      R.torso.rotation.z = -(R.lean + 0.25 * Math.sin(PI * cl((p - 0.3) / 0.5, 0, 1))); aL = -0.5 * up;
+    }
+    else if (st2 === 'thrust') { const k = Math.sin(PI * cl(p * 1.4, 0, 1)); aR = 0.35 + 0.3 * Math.sin(PI * p); pushR = 5 * k; R.torso.rotation.z = -(R.lean + 0.18 * k); R.torso.rotation.y = -0.25 * k; }
     else if (st2 === 'throw') { aR = p < 0.5 ? 2.9 * ease(p / 0.5) : 2.9 - 2.4 * ease(cl((p - 0.5) / 0.2, 0, 1)); }
     else if (st2 === 'bow') { aL = 1.5; aR = 1.45; pushR = p < 0.6 ? -4 * ease(p / 0.6) : -4 + 4 * ease(cl((p - 0.6) / 0.15, 0, 1)); }
     else if (st2 === 'xbow') { aL = 1.45; aR = 1.4; pushR = -1.5 * Math.sin(PI * cl(p * 2, 0, 1)); }
@@ -530,7 +541,7 @@ function heroSpec(id, tc) {
   }
 }
 const TEAMC = ['#e9c46a', '#c0394f'];
-function heroRig(id, team) { const R = artBiped(id + team, heroSpec(id, TEAMC[team]).style) || biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.45 * VSCALE); R.hero = 1; return R; }
+function heroRig(id, team) { const R = artBiped(id + team, heroSpec(id, TEAMC[team]).style) || biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.35 * VSCALE); R.hero = 1; return R; }
 // Brenna's summons and Odo's turret
 const GUARDIAN = () => biped('guardian', {bulk: 1.5, legC: '#4a3a22', armC: '#5f7a3a', skin: '#7a5a34', style: 'slam', top: 30,
   torso: [['dod', [8.5], '#6b4a2b', [0, 7, 0]], ['dod', [4.2], '#7a5a34', [1, 16.5, 0]], ['ico', [6, 0], '#5f8a3f', [-2, 12, 0], 0, [1, 0.8, 1.3]],

@@ -1588,7 +1588,9 @@ function note(t) { if (G) say(t, 'hot'); }
 let selBk = null;
 const isBkSel = () => sel.startsWith('bk:');
 const bkKind = () => sel.slice(3);
+let shopIn = false;   // your hero has been in reach of the selected shop
 function setSel(k, ent) {
+  shopIn = false;
   sel = k || 'hero'; selBk = sel === 'ent' ? null : ent || null; selEnt = sel === 'ent' ? ent.id : 0;
   R3.selectShop(sel === 'hero' || sel === 'ent' ? null : sel, selBk); R3.setPicked(selEnt, sel === 'hero');
   tipFor = null; showTip('');
@@ -2163,6 +2165,8 @@ function frame(ts) {
     const pa = m.atkT !== undefined ? (G.t - m.atkT) / 0.45 : 9, pc = m.castT !== undefined ? (G.t - m.castT) / 0.6 : 9;
     R3.hudPortrait($('port'), m.hid, m.team, {moving: !m.dead && !!m.ord && m.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
   }
+  // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
+  if (m && sel !== 'hero' && sel !== 'ent') { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;
   updateCmd(); updateInv();
   { // the recall channel bar

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vale of Banners: art build</title>
+<style>
+body{margin:0;background:#2a2620;color:#eee;font:14px system-ui}
+#bar{position:fixed;left:0;top:0;right:0;padding:8px;background:rgba(0,0,0,.6);display:flex;gap:8px;align-items:center;z-index:2}
+canvas#v{display:block;width:100vw;height:100vh}
+#atl{position:fixed;right:8px;bottom:8px;width:256px;height:256px;border:1px solid #000;background:#000;z-index:2}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="save" type="button">Save all to assets/</button>
+  <select id="pick"></select>
+  <span id="msg"></span>
+</div>
+<canvas id="v"></canvas>
+<img id="atl" alt="">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="paint.js"></script>
+<script src="models.js"></script>
+<script>
+'use strict';
+const T = THREE, M = window.ValeModels, A = window.ValeArt;
+// what gets built: file name -> builder
+const BUILD = {
+  'models/varka0.glb': () => M.varka(0), 'models/varka1.glb': () => M.varka(1),
+  'models/pike.glb': () => M.pikeman(),
+  'models/tower0.glb': () => M.towerSun(),
+};
+const GROUND = ['grass', 'dirt', 'cobble', 'rock'];
+
+const cv = document.getElementById('v');
+const r = new T.WebGLRenderer({canvas: cv, antialias: true, preserveDrawingBuffer: true}); r.setPixelRatio(devicePixelRatio);
+const sc = new T.Scene(); sc.background = new T.Color(0x5a6a4a);
+sc.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.75)); const sun = new T.DirectionalLight(0xffe0b0, 0.95); sun.position.set(-300, 500, 200); sc.add(sun);
+const cam = new T.PerspectiveCamera(35, 1, 1, 5000);
+const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshLambertMaterial({color: 0x6f8a45})); ground.rotation.x = -Math.PI / 2; sc.add(ground);
+let shown = null, spin = 0;
+const sel = document.getElementById('pick');
+for (const k of Object.keys(BUILD)) sel.add(new Option(k, k));
+sel.onchange = () => show(sel.value);
+function show(k) {
+  if (shown) sc.remove(shown);
+  shown = BUILD[k](); sc.add(shown);
+  const box = new T.Box3().setFromObject(shown), c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3()).length();
+  cam.userData = {c, d: s * 1.35};
+  const mat = []; shown.traverse(o => { if (o.material && o.material.map && !mat.includes(o.material.map)) mat.push(o.material.map); });
+  document.getElementById('atl').src = mat[0] ? mat[0].image.toDataURL() : '';
+}
+function loop() {
+  const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  spin += 0.006; const {c, d} = cam.userData;
+  if (c) { cam.position.set(c.x + Math.cos(spin) * d, c.y + d * 0.45, c.z + Math.sin(spin) * d); cam.lookAt(c); }
+  r.render(sc, cam); requestAnimationFrame(loop);
+}
+show(sel.value); loop();
+window.viewAt = (k, a) => { sel.value = k; show(k); spin = a; };
+
+async function post(path, blob) { const res = await fetch('/save?path=' + encodeURIComponent(path), {method: 'POST', body: blob}); if (!res.ok) throw new Error(path + ': ' + res.status); }
+function glb(obj) { return new Promise((ok, no) => new T.GLTFExporter().parse(obj, b => ok(new Blob([b], {type: 'model/gltf-binary'})), {binary: true, onlyVisible: true, embedImages: true, forcePowerOfTwoTextures: true})); }
+window.saveAll = async () => {
+  const out = [];
+  for (const [path, fn] of Object.entries(BUILD)) { const b = await glb(fn()); await post(path, b); out.push(path + ' ' + b.size); }
+  for (const k of GROUND) { const c = A.groundTex(k, 512, 7); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88)); await post('tex/' + k + '.jpg', b); out.push(k + ' ' + b.size); }
+  document.getElementById('msg').textContent = 'saved ' + out.length + ' files';
+  return out;
+};
+document.getElementById('save').onclick = () => window.saveAll().catch(e => { document.getElementById('msg').textContent = e.message; });
+</script>
+</body>
+</html>

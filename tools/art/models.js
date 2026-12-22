@@ -1,0 +1,286 @@
+// Vale of Banners art kit: detailed models built from shaped pieces with painted textures.
+// Runs at build time in tools/art/build.html; the results are saved as .glb files in assets/models/.
+// Unit frame: +x is forward, +y up. A biped has named nodes the game animates:
+//   hips (at y = hipY) > legL, legR, torso > armL, armR   — the same rig the code-built units use.
+(function (root) {
+'use strict';
+const T = THREE, A = root.ValeArt, PI = Math.PI;
+
+/* ---------- geometry helpers ---------- */
+// remap a geometry's 0..1 UVs into one atlas tile ([u0, v0, u1, v1], v from the top of the canvas)
+function inTile(g, tile, rep) {
+  g = g.index ? g.toNonIndexed() : g;
+  const uv = g.attributes.uv, [u0, v0, u1, v1] = tile, [ru, rv] = rep || [1, 1];
+  for (let i = 0; i < uv.count; i++) {
+    let u = uv.getX(i) * ru, v = uv.getY(i) * rv;
+    u = u - Math.floor(u * 0.9999); v = v - Math.floor(v * 0.9999);   // repeat inside the tile
+    uv.setXY(i, u0 + u * (u1 - u0), 1 - (v0 + (1 - v) * (v1 - v0)));
+  }
+  return g;
+}
+const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
+function place(g, pos, rot, scl) { _m.compose(_p.set(...(pos || [0, 0, 0])), _q.setFromEuler(_e.set(...(rot || [0, 0, 0]))), _s.set(...(scl || [1, 1, 1]))); g.applyMatrix4(_m); return g; }
+function merge(list) {
+  let n = 0; for (const g of list) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  out.computeBoundingSphere(); return out;
+}
+// shapes
+const S = {
+  box: (w, h, d) => new T.BoxGeometry(w, h, d),
+  cyl: (rt, rb, h, n) => new T.CylinderGeometry(rt, rb, h, n || 12),
+  sph: (r, ws, hs, ps, pl, ts, tl) => new T.SphereGeometry(r, ws || 14, hs || 10, ps, pl, ts, tl),
+  cone: (r, h, n) => new T.ConeGeometry(r, h, n || 10),
+  tor: (r, t, rs, ts, arc) => new T.TorusGeometry(r, t, rs || 6, ts || 16, arc),
+  // profile points from top to bottom; turned around so the faces point outward
+  lathe: (pts, n) => new T.LatheGeometry(pts.slice().sort((a, b) => a[1] - b[1]).map(([x, y]) => new T.Vector2(x, y)), n || 14),
+  tube: (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 12, r, n || 6, false),
+  // a horn: a tube that narrows to a point
+  horn: (pts, r) => { const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 14, 1, 7, false); const p = g.attributes.position, c = g.parameters.path, segs = 14, rs = 8;
+    const pt = new T.Vector3(); for (let i = 0; i <= segs; i++) { const center = c.getPointAt(i / segs), k = r * (1 - i / segs * 0.92); for (let j = 0; j <= rs - 1 + 1 && (i * (rs) + j) < p.count; j++) { const idx = i * rs + j; if (idx >= p.count) break; pt.fromBufferAttribute(p, idx).sub(center).multiplyScalar(k).add(center); p.setXYZ(idx, pt.x, pt.y, pt.z); } }
+    g.computeVertexNormals(); return g; },
+  // a flat shape pushed into a slab (blades, shields, emblems)
+  slab: (outline, depth, bevel) => { const sh = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y))); const g = new T.ExtrudeGeometry(sh, {depth, bevelEnabled: !!bevel, bevelThickness: bevel || 0, bevelSize: bevel || 0, bevelSegments: 1}); g.translate(0, 0, -depth / 2);
+    // planar UVs from the outline's bounding box
+    g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - b.min.x) / (b.max.x - b.min.x), (p.getY(i) - b.min.y) / (b.max.y - b.min.y)); return g; },
+};
+// build a part list: [shape geometry, tile name, pos, rot, scale, uvRepeat]
+function parts(tiles, list) { return merge(list.map(([g, t, pos, rot, scl, rep]) => place(inTile(g, tiles[t], rep), pos, rot, scl))); }
+
+/* ---------- emblems painted on cloth ---------- */
+function sunEmblem(g, cx, cy, r) {
+  g.fillStyle = '#f2c14e'; g.strokeStyle = '#7a5a1c'; g.lineWidth = r * 0.08;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a - 0.12) * r * 0.55, cy + Math.sin(a - 0.12) * r * 0.55); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a + 0.12) * r * 0.55, cy + Math.sin(a + 0.12) * r * 0.55); g.fill(); }
+  g.beginPath(); g.arc(cx, cy, r * 0.5, 0, 7); g.fill(); g.stroke();
+}
+function thornEmblem(g, cx, cy, r) {
+  g.fillStyle = '#1e1a16'; g.strokeStyle = '#e8dcc0'; g.lineWidth = r * 0.07;
+  g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 - PI / 2; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.lineTo(cx + Math.cos(a + PI / 6) * r * 0.38, cy + Math.sin(a + PI / 6) * r * 0.38); } g.closePath(); g.fill(); g.stroke();
+}
+const TEAM = [{c: '#3a5f9e', trim: '#e2b23e', em: sunEmblem}, {c: '#9a2c3e', trim: '#2a2420', em: thornEmblem}];
+
+/* ---------- Varka the Cleaver (hero) ---------- */
+function varka(team) {
+  const tm = TEAM[team];
+  const at = A.atlas(512, 4, [
+    ['face', 'face', {skin: '#c98d5f', beard: '#c4542a', eyeY: 0.56, eyes: '#3a2a20'}],
+    ['leather', 'leather', {c: '#6b4a33', stitch: [0.3, 0.7]}],
+    ['fur', 'fur', {c: '#d9c8a8'}],
+    ['helm', 'metal', {c: '#6a6c72', rivets: 5, trim: '#8a6a3a'}],
+    ['bone', 'bone', {c: '#e8dcc0'}],
+    ['blade', 'blade', {c: '#c9cfd6'}],
+    ['wood', 'planks', {c: '#5a3d24', n: 2}],
+    ['cape', 'cloth', {c: tm.c, trim: tm.trim, emblem: tm.em, emY: 0.4}],
+    ['skin', 'leather', {c: '#c98d5f'}],
+    ['trousers', 'cloth', {c: '#5a4030', folds: 8}],
+    ['boot', 'leather', {c: '#3a2a1c'}],
+    ['gold', 'gold', {}],
+    ['iron', 'metal', {c: '#8a8f98'}],
+    ['rope', 'rope', {c: '#8a6a45'}],
+    ['strap', 'leather', {c: '#3f2a1c', stitch: [0.5]}],
+    ['team', 'cloth', {c: tm.c, folds: 3}],
+  ], 11 + team);
+  const t = at.tiles, b = 1.15;
+  const torso = parts(t, [
+    // waist and belt
+    [S.cyl(3.9, 3.6, 3.4, 14), 'leather', [0, 1.4, 0], 0, [0.85 * b, 1, 1.1 * b]],
+    [S.tor(3.9, 0.75, 6, 18), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85 * b, 1.1 * b, 1]],
+    [S.box(1.2, 2.2, 2.6), 'gold', [3.5 * b, 1.6, 0]],
+    // barrel chest, leaning forward a little
+    [S.cyl(5.3, 4, 9.5, 14), 'leather', [0.3, 7.6, 0], [0, 0, -0.06], [0.82 * b, 1, 1.12 * b]],
+    [S.sph(5.2, 14, 8, 0, PI * 2, 0, PI / 2), 'leather', [0.2, 12.2, 0], 0, [0.82 * b, 0.45, 1.12 * b]],
+    // crossed chest straps with a skull-like bone boss
+    [S.box(1, 12, 1.4), 'strap', [3.9, 7.5, 0], [0.75, 0, 0.12]],
+    [S.box(1, 12, 1.4), 'strap', [3.9, 7.5, 0], [-0.75, 0, 0.12]],
+    [S.sph(1.4, 10, 8), 'bone', [4.6, 7.8, 0]],
+    // fur collar
+    [S.tor(4.2, 1.6, 7, 18), 'fur', [0, 12.2, 0], [PI / 2, 0, 0], [0.9 * b, 1.1 * b, 1]],
+    // head, helmet, horns, nose guard
+    [S.sph(3.3, 16, 12), 'face', [0.6, 14.4, 0], 0, [1, 1.08, 0.95]],
+    [S.lathe([[0.1, 4.3], [1.6, 4.1], [3, 3.2], [3.7, 1.6], [3.85, 0], [4, -0.4]], 16), 'helm', [0.2, 16.3, 0], 0, [1, 0.9, 1]],
+    [S.tor(3.95, 0.45, 5, 18), 'gold', [0.2, 16.1, 0], [PI / 2, 0, 0]],
+    [S.box(0.6, 2.2, 0.7), 'helm', [3.9, 15.6, 0]],
+    [S.horn([[0, 0, 0], [0.4, 1.4, 2.4], [1.6, 4.4, 4.2], [3.4, 7, 4.4]], 1.15), 'bone', [0.2, 17.4, 3]],
+    [S.horn([[0, 0, 0], [0.4, 1.4, -2.4], [1.6, 4.4, -4.2], [3.4, 7, -4.4]], 1.15), 'bone', [0.2, 17.4, -3]],
+    // bone and fur shoulder pads with spikes
+    [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, 6.6], 0, [1.1, 0.8, 1]],
+    [S.sph(3.4, 12, 8, 0, PI * 2, 0, PI / 1.7), 'fur', [0, 10.4, -6.6], 0, [1.1, 0.8, 1]],
+    [S.sph(2.9, 12, 8, 0, PI * 2, 0, PI / 2), 'bone', [0, 11.4, 6.8], 0, [1.1, 0.7, 1]],
+    [S.sph(2.9, 12, 8, 0, PI * 2, 0, PI / 2), 'bone', [0, 11.4, -6.8], 0, [1.1, 0.7, 1]],
+    [S.cone(0.8, 3.6, 7), 'bone', [0.4, 13.4, 7.6], [0.35, 0, 0]], [S.cone(0.8, 3.6, 7), 'bone', [-1.3, 13, 7.4], [0.4, 0, 0.3]],
+    [S.cone(0.8, 3.6, 7), 'bone', [0.4, 13.4, -7.6], [-0.35, 0, 0]], [S.cone(0.8, 3.6, 7), 'bone', [-1.3, 13, -7.4], [-0.4, 0, 0.3]],
+    // cape: an open half-cylinder hanging from the shoulders, flaring toward the hem
+    [S.cyl(5.6, 7.2, 14, 14, 1), 'cape', [-0.8, 5.2, 0], [0, PI, 0], [0.55, 1, 1.1]],
+    // loincloth front and back
+    [S.box(0.5, 6, 4.2), 'team', [3.2, -1.8, 0], [0, 0, 0.12]],
+    [S.box(0.5, 6, 4.4), 'trousers', [-3.4, -1.8, 0], [0, 0, -0.12]],
+  ].map(p => p[0].type === 'CylinderGeometry' && p[1] === 'cape' ? [new T.CylinderGeometry(5.6, 7.2, 14, 14, 1, true, PI * 0.15, PI * 0.7), ...p.slice(1)] : p));
+  const arm = (right) => parts(t, [
+    [S.sph(2.1, 12, 10), 'skin', [0, -0.6, 0]],
+    [S.cyl(1.9, 1.6, 5, 12), 'skin', [0, -3.4, 0]],
+    [S.cyl(1.75, 1.45, 4.4, 12), 'skin', [0, -7, 0]],
+    [S.cyl(1.95, 1.75, 3, 12), 'strap', [0, -7.6, 0]],
+    [S.tor(1.9, 0.35, 5, 14), 'iron', [0, -6.2, 0], [PI / 2, 0, 0]],
+    [S.sph(1.85, 12, 10), 'skin', [0.3, -9.6, 0], 0, [1.1, 1, 1]],
+  ].concat(right ? [
+    // the cleaver: a long haft with rope grip and a broad, notched blade
+    [S.cyl(0.62, 0.62, 25, 8), 'wood', [8, -9.6, 0], [0, 0, -PI / 2]],
+    [S.cyl(0.8, 0.8, 5, 8), 'rope', [1, -9.6, 0], [0, 0, -PI / 2]],
+    [S.sph(1, 8, 6), 'iron', [-4.4, -9.6, 0]],
+    [S.slab([[0, 0], [11, 0], [13, 2.5], [12.5, 9], [10, 12.5], [6, 11], [4, 12.4], [0, 9]], 0.9, 0.25), 'blade', [14, -13.4, 0], 0, [0.75, 0.75, 1]],
+    [S.box(1.4, 2.6, 1.4), 'iron', [14.3, -8.6, 0]],
+  ] : [
+    [S.cyl(2.2, 2.0, 3.6, 12), 'iron', [0, -7.4, 0]],
+  ]));
+  const leg = parts(t, [
+    [S.cyl(2.3, 1.9, 6.5, 12), 'trousers', [0, -3, 0]],
+    [S.cyl(1.9, 1.7, 4, 12), 'trousers', [0, -7, 0]],
+    [S.cyl(2.2, 2.1, 3.4, 12), 'boot', [0.2, -9.6, 0]],
+    [S.tor(2.1, 0.8, 6, 14), 'fur', [0.2, -8, 0], [PI / 2, 0, 0]],
+    [S.sph(2.2, 12, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.4, -11.2, 0], 0, [1.6, 0.8, 1]],
+    [S.box(5.4, 0.8, 3.8), 'strap', [0.9, -11.3, 0]],
+  ]);
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6 * b + 0.8, sh: 9.6, legZ: 2.5 * b, top: 25});
+}
+
+/* ---------- Sunward pikeman (soldier) ---------- */
+function pikeman() {
+  const at = A.atlas(256, 4, [
+    ['face', 'face', {skin: '#e3b48a', eyeY: 0.55, hair: '#6b4a2b', hairTo: 0.32}],
+    ['mail', 'metal', {c: '#aeb6bf'}],
+    ['tabard', 'cloth', {c: '#3a5f9e', trim: '#e2b23e', trimAt: [0.86], emblem: sunEmblem, emY: 0.4}],
+    ['steel', 'metal', {c: '#c3cad2', rivets: 4, trim: '#e2b23e'}],
+    ['gold', 'gold', {}],
+    ['wood', 'planks', {c: '#7a5535', n: 2}],
+    ['trousers', 'cloth', {c: '#4a5a78', folds: 6}],
+    ['boot', 'leather', {c: '#4a3424'}],
+    ['skin', 'leather', {c: '#e3b48a'}],
+    ['shield', 'cloth', {c: '#3a5f9e', trim: '#e2b23e', trimAt: [0.02, 0.91], emblem: sunEmblem, emY: 0.5}],
+    ['strap', 'leather', {c: '#5a3d24', stitch: [0.5]}],
+    ['blade', 'blade', {c: '#dfe4ea'}],
+  ], 21);
+  const t = at.tiles;
+  const torso = parts(t, [
+    [S.cyl(3.6, 3.4, 3, 12), 'mail', [0, 1.3, 0], 0, [0.85, 1, 1.15]],
+    [S.tor(3.6, 0.55, 6, 16), 'strap', [0, 1.6, 0], [PI / 2, 0, 0], [0.85, 1.15, 1]],
+    [S.cyl(4.4, 3.7, 9, 12), 'mail', [0, 7, 0], 0, [0.8, 1, 1.12]],
+    // tabard front and back over the mail
+    [S.box(0.4, 11.5, 5.6), 'tabard', [3.3, 4.6, 0], [0, 0, 0.04]],
+    [S.box(0.4, 11.5, 5.6), 'tabard', [-3.4, 4.6, 0], [0, 0, -0.04]],
+    [S.sph(4.3, 12, 8, 0, PI * 2, 0, PI / 2), 'mail', [0, 11.4, 0], 0, [0.8, 0.4, 1.12]],
+    // gorget, head, kettle helmet with brim
+    [S.cyl(2.4, 2.8, 1.6, 12), 'steel', [0.2, 12.2, 0]],
+    [S.sph(2.9, 14, 10), 'face', [0.5, 14.3, 0], 0, [1, 1.05, 0.95]],
+    [S.lathe([[0.1, 3.4], [1.6, 3.2], [2.8, 2.4], [3.3, 1], [3.4, 0]], 14), 'steel', [0.4, 15, 0]],
+    [S.cyl(5, 5, 0.5, 18), 'steel', [0.4, 15.1, 0]],
+    [S.tor(5, 0.3, 4, 18), 'gold', [0.4, 15.1, 0], [PI / 2, 0, 0]],
+    [S.cone(0.5, 2, 6), 'gold', [0.4, 19.2, 0]],
+    // shoulder plates
+    [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, 5.4], [0.25, 0, 0], [1.1, 0.75, 1]],
+    [S.sph(2.7, 12, 8, 0, PI * 2, 0, PI / 2), 'steel', [0, 10.4, -5.4], [-0.25, 0, 0], [1.1, 0.75, 1]],
+  ]);
+  const arm = (right) => parts(t, [
+    [S.cyl(1.55, 1.35, 4.6, 10), 'mail', [0, -2.8, 0]],
+    [S.cyl(1.45, 1.25, 4, 10), 'steel', [0, -6.6, 0]],
+    [S.sph(1.45, 10, 8), 'strap', [0.2, -9.2, 0]],
+  ].concat(right ? [
+    [S.cyl(0.42, 0.42, 46, 6), 'wood', [12, -9.2, 0], [0, 0, -PI / 2]],
+    [S.slab([[0, -1.3], [5.5, 0], [0, 1.3]], 0.4), 'blade', [35, -9.2, 0]],
+    [S.box(1.2, 1.6, 1.6), 'steel', [34.6, -9.2, 0]],
+    [S.tor(0.6, 0.25, 4, 8), 'gold', [33.8, -9.2, 0], [0, PI / 2, 0]],
+  ] : [
+    // a round buckler on the forearm
+    [S.cyl(5, 5, 0.8, 20), 'shield', [2.1, -6.6, -1.2], [0, 0, PI / 2]],
+    [S.tor(5, 0.4, 4, 20), 'gold', [2.1, -6.6, -1.2], [0, PI / 2, 0]],
+    [S.sph(1.2, 10, 6, 0, PI * 2, 0, PI / 2), 'gold', [2.6, -6.6, -1.2], [0, 0, -PI / 2]],
+  ]));
+  const leg = parts(t, [
+    [S.cyl(1.9, 1.6, 6, 10), 'trousers', [0, -3, 0]],
+    [S.cyl(1.6, 1.5, 3.4, 10), 'trousers', [0, -6.6, 0]],
+    [S.cyl(1.8, 1.8, 3, 10), 'boot', [0.2, -9.2, 0]],
+    [S.sph(1.9, 10, 8, 0, PI * 2, 0, PI / 2), 'boot', [1.2, -10.8, 0], 0, [1.6, 0.7, 1]],
+    [S.cyl(1.9, 1.9, 1.6, 10), 'steel', [0.1, -5, 0]],
+  ]);
+  return bipedGroup(at, {torso, armL: arm(false), armR: arm(true), leg, hipY: 11, sw: 5.6, sh: 9.5, legZ: 2.3, top: 22});
+}
+
+function bipedGroup(at, o) {
+  const tex = new T.CanvasTexture(at.canvas); tex.name = 'atlas'; tex.format = T.RGBFormat;   // RGB makes the exporter store a JPEG, a quarter of the size
+  const mat = new T.MeshLambertMaterial({map: tex}); mat.name = 'atlas';
+  const mk = (g, name) => { const m = new T.Mesh(g, mat); m.name = name + 'Mesh'; return m; };
+  const root = new T.Group(); root.name = 'unit';
+  const hips = new T.Group(); hips.name = 'hips'; hips.position.y = o.hipY; root.add(hips);
+  const torso = new T.Group(); torso.name = 'torso'; torso.add(mk(o.torso, 'torso')); hips.add(torso);
+  for (const [n, z] of [['legL', -o.legZ], ['legR', o.legZ]]) { const l = new T.Group(); l.name = n; l.position.z = z; l.add(mk(o.leg, n)); hips.add(l); }
+  for (const [n, z, g] of [['armL', -o.sw, o.armL], ['armR', o.sw, o.armR]]) { const a = new T.Group(); a.name = n; a.position.set(0, o.sh, z); a.add(mk(g, n)); torso.add(a); }
+  root.userData = {top: o.top};
+  return root;
+}
+
+/* ---------- Sunward tower ---------- */
+// buildings use tiling textures (one per material) instead of an atlas: they are big and the stone has to repeat
+function tileTex(paint, size, rep, seed) {
+  const c = A.canvas(size), g = c.getContext('2d');
+  paint(A.Painter(g, 0, 0, size, size, seed || 5, true), g);
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.format = T.RGBFormat; return t;
+}
+// stone blocks that tile: every block is also drawn one tile-width to the side
+function stoneTile(P, g, o) {
+  const {w, h, R} = P, rows = o.rows, cols = o.cols, base = A.hex(o.c), rh = h / rows, bw = w / cols;
+  g.fillStyle = A.rgba(A.shade(base, -0.5)); g.fillRect(0, 0, w, h);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const col = A.shade(base, (R() - 0.5) * 0.24), crack = R() < 0.3, cr = [R(), R(), R(), R()];
+    for (const ox of [-w, 0, w]) {
+      const bx = c * bw + (r % 2) * bw / 2 + 2 + ox, by = r * rh + 2, ww = bw - 4, hh = rh - 4;
+      g.fillStyle = A.rgba(col); g.fillRect(bx, by, ww, hh);
+      const gr = g.createLinearGradient(0, by, 0, by + hh); gr.addColorStop(0, A.rgba(A.shade(col, 0.3), 0.9)); gr.addColorStop(0.3, A.rgba(col, 0)); gr.addColorStop(1, A.rgba(A.shade(col, -0.35), 0.9)); g.fillStyle = gr; g.fillRect(bx, by, ww, hh);
+      g.fillStyle = A.rgba(A.shade(col, 0.45), 0.6); g.fillRect(bx + 1, by, ww - 2, 1.5);
+      if (crack) { g.strokeStyle = A.rgba(A.shade(col, -0.55), 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(bx + cr[0] * ww, by); g.lineTo(bx + cr[1] * ww, by + hh * 0.5); g.lineTo(bx + cr[2] * ww, by + hh); g.stroke(); }
+    }
+  }
+  P.blotch(base, 30, 0.12, 0.25); P.specks(A.shade(base, -0.4), 200, 0.9, 0.5);
+  if (o.moss) { P.blotch('#5f7d35', 14, 0.08, 0.5); P.specks('#7a9a40', 80, 1.2, 0.6); }
+}
+function towerSun() {
+  const stone = new T.MeshLambertMaterial({map: tileTex((P, g) => stoneTile(P, g, {rows: 6, cols: 4, c: '#cfc3a8', moss: 1}), 256, 0, 31)}); stone.name = 'stone';
+  const dark = new T.MeshLambertMaterial({map: tileTex((P, g) => stoneTile(P, g, {rows: 4, cols: 3, c: '#9d927c', moss: 1}), 256, 0, 32)}); dark.name = 'darkstone';
+  const roof = new T.MeshLambertMaterial({map: tileTex(P => A.MAT.shingles(P, {c: '#3a5f9e', rows: 8, cols: 8}), 256, 0, 33)}); roof.name = 'roof';
+  const wood = new T.MeshLambertMaterial({map: tileTex(P => A.MAT.planks(P, {c: '#6b4a2b', n: 4, nails: 1}), 128, 0, 34)}); wood.name = 'wood';
+  const gold = new T.MeshLambertMaterial({map: tileTex(P => A.MAT.gold(P, {}), 64, 0, 35)}); gold.name = 'gold';
+  const win = new T.MeshLambertMaterial({map: tileTex(P => A.MAT.window(P), 64, 0, 36), emissive: 0x3a2008}); win.name = 'window';
+  const banner = new T.MeshLambertMaterial({map: (() => { const c = A.canvas(128, 256), g = c.getContext('2d'); A.MAT.cloth(A.Painter(g, 0, 0, 128, 256, 37), {c: '#3a5f9e', trim: '#e2b23e', trimAt: [0.02, 0.9], emblem: sunEmblem, emY: 0.42}); return new T.CanvasTexture(c); })(), side: T.DoubleSide}); banner.name = 'banner';
+  const g = new T.Group(); g.name = 'tower';
+  const add = (geo, mat, pos, rot, rep) => { if (rep) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rep[0], uv.getY(i) * rep[1]); } const m = new T.Mesh(geo, mat); if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot); g.add(m); return m; };
+  // battered plinth, shaft with a slight taper, a machicolated gallery, a tall roof
+  add(new T.CylinderGeometry(23, 27, 9, 12), dark, [0, 4.5, 0], 0, [4, 0.6]);
+  add(new T.CylinderGeometry(20, 23, 6, 12), dark, [0, 11.5, 0], 0, [4, 0.4]);
+  add(new T.CylinderGeometry(17, 19.5, 46, 12, 1), stone, [0, 37, 0], 0, [3, 3]);
+  add(new T.CylinderGeometry(19.5, 19.5, 2.5, 12), dark, [0, 25, 0], 0, [4, 0.2]);
+  // corbels under the gallery
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; add(new T.BoxGeometry(3, 5, 4), dark, [Math.cos(a) * 18.5, 59, Math.sin(a) * 18.5], [0, -a, 0]); }
+  add(new T.CylinderGeometry(22.5, 22.5, 3, 12), dark, [0, 62.5, 0], 0, [4, 0.25]);
+  add(new T.CylinderGeometry(21.5, 21.5, 7, 12, 1, true), stone, [0, 67, 0], 0, [4, 0.6]);
+  for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * PI * 2; add(new T.BoxGeometry(5.5, 5, 4.5), stone, [Math.cos(a) * 21.5, 72.5, Math.sin(a) * 21.5], [0, -a, 0], [0.5, 0.5]); }
+  add(new T.CylinderGeometry(18, 18, 1.5, 12), wood, [0, 64.5, 0], 0, [3, 0.2]);
+  // posts holding the roof
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; add(new T.CylinderGeometry(1, 1, 12, 6), wood, [Math.cos(a) * 15, 70, Math.sin(a) * 15]); }
+  add(new T.ConeGeometry(23, 28, 12, 2, true), roof, [0, 90, 0], 0, [5, 3]);
+  add(new T.ConeGeometry(23.5, 3, 12, 1, true), roof, [0, 76.5, 0], 0, [5, 0.4]);
+  add(new T.CylinderGeometry(0.7, 0.9, 14, 6), wood, [0, 109, 0]);
+  add(new T.SphereGeometry(1.8, 10, 8), gold, [0, 104, 0]);
+  add(new T.ConeGeometry(1.6, 4, 8), gold, [0, 117, 0]);
+  // gold band, door, arrow slits, hanging banners
+  add(new T.CylinderGeometry(19.6, 19.6, 1.6, 12, 1, true), gold, [0, 54, 0], 0, [6, 1]);
+  add(new T.BoxGeometry(1.5, 12, 8), wood, [22.6, 15, 0], [0, 0, 0.15]);
+  add(new T.TorusGeometry(4, 0.7, 5, 12, PI), dark, [23.2, 21, 0], [0, PI / 2, 0]);
+  for (const a of [0.7, 2.2, 3.4, 4.6]) add(new T.BoxGeometry(1, 7, 2.2), win, [Math.cos(a) * 18.1, 44, Math.sin(a) * 18.1], [0, -a, 0]);
+  for (const a of [PI * 0.25, PI * 1.25]) { const m = add(new T.PlaneGeometry(9, 20), banner, [Math.cos(a) * 19.8, 42, Math.sin(a) * 19.8], [0, -a + PI / 2, 0]); m.rotation.order = 'YXZ'; }
+  g.userData = {top: 110};
+  return g;
+}
+
+root.ValeModels = {varka, pikeman, towerSun};
+})(typeof window !== 'undefined' ? window : globalThis);

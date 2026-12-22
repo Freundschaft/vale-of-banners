@@ -14,6 +14,15 @@ In the game: Enter chats with your team, Shift+Enter with everyone. P pauses for
 
 Players connect directly to the host with WebRTC (PeerJS). The PeerJS cloud server only introduces the players; it sees a random game code and no names. The list of open games runs on a free public MQTT broker (broker.emqx.io): while a public game waits for players, its code, the host's chosen name and the number of players are posted there, readable by anyone. As in any peer-to-peer game, the players' computers can see each other's IP address. Every player runs the whole game and only commands are sent (lockstep), so the host's computer and connection matter most.
 
+## Art
+
+Most models are still built from shapes in code (`render3d.js`). The detailed ones (so far Varka, the Sunward pikeman, the Sunward tower and the painted ground textures) are made ahead of time and loaded from `assets/`:
+
+1. `python tools/art/serve.py` (serves the game folder on port 8750 and lets the build page write into `assets/`)
+2. Open http://127.0.0.1:8750/tools/art/build.html to look at the models, then press **Save all to assets/**.
+
+`tools/art/paint.js` paints the textures (all procedural, our own), `tools/art/models.js` builds the models. If a file in `assets/` is missing, the game falls back to the code-built model.
+
 ## Code
 
 No build step: open `index.html` through any static web server.

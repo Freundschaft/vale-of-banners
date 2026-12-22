@@ -2143,7 +2143,10 @@ const VALE = window.VALE = {
   goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
   onHeroClick: null, onLeave: null,
 };
-function start(d) {
+async function start(d) {
+  // load the pre-built models and ground textures first; the hero list waits for them
+  $('roles').innerHTML = '<p class="loading" id="loadMsg">Loading the valley…</p>';
+  await R3.loadArt((n, of) => { const l = $('loadMsg'); if (l) l.textContent = `Loading the valley… ${Math.round(100 * n / of)}%`; });
   imgs = R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team]));
   renderPick();
   // only restore saves made with the items version (heroes carry an items field)

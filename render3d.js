@@ -1,4 +1,6 @@
-// Vale of Banners: 3D renderer (three.js r128). All models are built from primitives in code.
+// Vale of Banners: 3D renderer (three.js r128). Most models are built from primitives in code; the detailed
+// ones are made ahead of time by tools/art/build.html and loaded from assets/ (loadArt), with the code-built
+// model as the fallback if a file is missing.
 // Reads the sim state G each frame; never changes it. Exposes window.R3.
 (() => {
 'use strict';
@@ -85,6 +87,58 @@ function rig() { const root = new T.Group(), inner = grp(root); return {root, in
 const ease = t => 1 - (1 - t) * (1 - t);
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1], -p[2]] : p, r ? [-r[0], -r[1], r[2]] : r, s]);
+
+/* ======================= pre-built art (assets/) ======================= */
+const ART = {}, GTEX = {};
+const ART_FILES = {varka0: 'assets/models/varka0.glb', varka1: 'assets/models/varka1.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb'};
+const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock'];
+const artMats = new Map();
+// loaded models get the same lighting and fog of war as everything else
+function artMaterial(old) {
+  const map = old && old.map; const key = map ? map.uuid : 'plain:' + (old && old.color ? old.color.getHex() : 0);
+  if (!artMats.has(key)) {
+    if (map) { map.encoding = T.LinearEncoding; map.anisotropy = 4; map.needsUpdate = true; }
+    const m = fogPatch(new T.MeshLambertMaterial({map: map || null, color: map ? 0xffffff : (old && old.color ? old.color : 0xffffff), side: old ? old.side : T.FrontSide}));
+    if (old && old.emissive) m.emissive = old.emissive.clone();
+    artMats.set(key, m);
+  }
+  return artMats.get(key);
+}
+function loadArt(onProg) {
+  const jobs = Object.keys(ART_FILES).length + GROUND_TEX.length; let done = 0;
+  const tick = () => { done++; if (onProg) onProg(done, jobs); };
+  const ps = [];
+  if (T.GLTFLoader) {
+    const L = new T.GLTFLoader();
+    for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
+      const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
+      const ud = gl.parser && gl.parser.json && gl.parser.json.scenes && gl.parser.json.scenes[0].nodes ? (sc.children[0] && sc.children[0].userData) : null;
+      sc.userData.top = (ud && ud.top) || (sc.children[0] && sc.children[0].userData.top) || 0;
+      ART[k] = sc; tick(); ok();
+    }, undefined, () => { tick(); ok(); })));
+  }
+  const TL = new T.TextureLoader();
+  for (const k of GROUND_TEX) ps.push(new Promise(ok => TL.load('assets/tex/' + k + '.jpg?v=' + (window.VALE_V || ''), t => {
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
+    // the texture's average colour, so detail only adds texture and keeps the map's own colours
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    t.mean = new T.Vector3(r / 256 / 255, gg / 256 / 255, b / 256 / 255);
+    GTEX[k] = t; tick(); ok();
+  }, undefined, () => { tick(); ok(); })));
+  return Promise.all(ps).then(() => { if (started) applyGroundDetail(); });
+}
+// a pre-built biped: the same named joints as the code-built ones, so the same animation drives it
+function artBiped(key, style) {
+  const src = ART[key]; if (!src) return null;
+  const R = rig(), m = src.clone(true); R.inner.add(m);
+  for (const n of ['hips', 'torso', 'legL', 'legR', 'armL', 'armR']) R[n] = m.getObjectByName(n);
+  if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = 0; R.top = src.userData.top || 22; R.art = 1;
+  return R;
+}
+// units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
+const VSCALE = 1.7;
 
 /* ======================= palettes ======================= */
 const SUN = {gold: '#e9c46a', goldD: '#b8902f', blue: '#3a5f9e', blueD: '#2a4472', steel: '#aeb6bf', steelD: '#7d858f', skin: '#e3b48a', cloth: '#efe6d0', leather: '#8a6a45', wood: '#7a5535', woodD: '#5a3d24', stone: '#c8bda5', stoneD: '#9d927c', trouser: '#4a5a78'};
@@ -476,7 +530,7 @@ function heroSpec(id, tc) {
   }
 }
 const TEAMC = ['#e9c46a', '#c0394f'];
-function heroRig(id, team) { const R = biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.45); R.hero = 1; return R; }
+function heroRig(id, team) { const R = artBiped(id + team, heroSpec(id, TEAMC[team]).style) || biped('h' + id + team, heroSpec(id, TEAMC[team])); R.root.scale.setScalar(1.45 * VSCALE); R.hero = 1; return R; }
 // Brenna's summons and Odo's turret
 const GUARDIAN = () => biped('guardian', {bulk: 1.5, legC: '#4a3a22', armC: '#5f7a3a', skin: '#7a5a34', style: 'slam', top: 30,
   torso: [['dod', [8.5], '#6b4a2b', [0, 7, 0]], ['dod', [4.2], '#7a5a34', [1, 16.5, 0]], ['ico', [6, 0], '#5f8a3f', [-2, 12, 0], 0, [1, 0.8, 1.3]],
@@ -495,8 +549,8 @@ function unitRig(id, iconSize) {
   if (id === 'guardian') { const R = GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
   if (id === 'wisp') return WISP();
   if (id === 'turret') return TURRET();
-  const R = (LOOK[id] || MODELS[id] || MODELS.pike)();
-  if (!iconSize) R.root.scale.multiplyScalar(USCALE[id] || 1);
+  const R = (id === 'pike' && artBiped('pike', 'thrust')) || (LOOK[id] || MODELS[id] || MODELS.pike)();
+  if (!iconSize) R.root.scale.multiplyScalar((USCALE[id] || 1) * VSCALE);
   return R;
 }
 
@@ -639,7 +693,9 @@ function rubble(scale) {
 }
 function buildingRig(e) {
   const R = rig(); R.top = e.kind === 'castle' ? 120 : e.kind === 'tower' ? 92 : 50; R.bld = 1;
-  const m = e.kind === 'castle' ? (e.team ? castleThorn() : castleSun()) : e.kind === 'tower' ? (e.team ? towerThorn() : towerSun()) : (BKM[e.bk] || (e.team ? barracksThorn : barracksSun))();
+  const art = e.kind === 'tower' && ART['tower' + e.team];
+  if (art) R.top = art.userData.top || 100;
+  const m = art ? art.clone(true) : e.kind === 'castle' ? (e.team ? castleThorn() : castleSun()) : e.kind === 'tower' ? (e.team ? towerThorn() : towerSun()) : (BKM[e.bk] || (e.team ? barracksThorn : barracksSun))();
   if (e.team === 1 && e.kind !== 'castle') m.rotation.y = PI;
   R.whole = m; R.inner.add(m);
   R.rubble = rubble(e.kind === 'castle' ? 4 : e.kind === 'tower' ? 1.8 : 2); R.rubble.visible = false; R.inner.add(R.rubble);
@@ -763,6 +819,53 @@ function makeH() {
     return h;
   };
 }
+// where the painted ground textures go: red = dirt (lanes, paths), green = paving (bases), blue = rock (slopes); the rest is grass
+function buildSplat() {
+  const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2, k = 0.25;
+  const c = document.createElement('canvas'); c.width = W * k; c.height = Hh * k;
+  const g = c.getContext('2d'); g.scale(k, k); g.translate(PAD, PAD);
+  g.fillStyle = '#000'; g.fillRect(-PAD, -PAD, W, Hh);
+  g.globalCompositeOperation = 'lighter';
+  for (let y = -PAD; y < C.MH + PAD; y += 10) for (let x = -PAD; x < C.MW + PAD; x += 10) {
+    const sl = (Math.abs(H(x + 5, y) - H(x - 5, y)) + Math.abs(H(x, y + 5) - H(x, y - 5))) / 10;
+    if (sl > 0.5) { g.fillStyle = `rgba(0,0,255,${Math.min(1, (sl - 0.5) * 1.4).toFixed(2)})`; g.fillRect(x - 6, y - 6, 12, 12); }
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (const t of [0, 1]) { g.fillStyle = '#0c0'; g.beginPath(); g.ellipse(t ? C.MW - 225 : 225, 1000, 335, 385, 0, 0, 7); g.fill(); }
+  g.strokeStyle = '#c00'; g.lineWidth = 128; g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const L of C.LANES) { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+  // soften every edge once at the end
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+  const og = o.getContext('2d'); og.filter = 'blur(5px)'; og.drawImage(c, 0, 0);
+  return o;
+}
+let groundMat = null, splatTex = null;
+const groundU = {tGrass: {value: null}, tDirt: {value: null}, tCobble: {value: null}, tRock: {value: null}, splat: {value: null},
+  mGrass: {value: new T.Vector3(1, 1, 1)}, mDirt: {value: new T.Vector3(1, 1, 1)}, mCobble: {value: new T.Vector3(1, 1, 1)}, mRock: {value: new T.Vector3(1, 1, 1)}, detailOn: {value: 0}, worldK: {value: new T.Vector2(1, 1)}};
+function applyGroundDetail() {
+  if (!groundMat || !GTEX.grass || !GTEX.dirt || !GTEX.cobble || !GTEX.rock) return;
+  for (const [k, u] of [['grass', 'Grass'], ['dirt', 'Dirt'], ['cobble', 'Cobble'], ['rock', 'Rock']]) { groundU['t' + u].value = GTEX[k]; groundU['m' + u].value = GTEX[k].mean; }
+  groundU.detailOn.value = 1;
+}
+function groundMaterial(tex) {
+  const mat = fogPatch(new T.MeshLambertMaterial({map: tex}));
+  const fogCompile = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    fogCompile(sh);
+    Object.assign(sh.uniforms, groundU);
+    sh.fragmentShader = `uniform sampler2D tGrass, tDirt, tCobble, tRock, splat; uniform vec3 mGrass, mDirt, mCobble, mRock; uniform float detailOn; uniform vec2 worldK;
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  if (detailOn > 0.5) {
+    vec2 wuv = vFogUv * worldK / 150.0;
+    vec4 sp = texture2D(splat, vUv);
+    float wr = sp.b, wd = sp.r * (1.0 - wr), wc = sp.g * (1.0 - wr) * (1.0 - wd), wg = max(0.0, 1.0 - wr - wd - wc);
+    vec3 det = texture2D(tGrass, wuv).rgb / mGrass * wg + texture2D(tDirt, wuv * 1.2).rgb / mDirt * wd + texture2D(tCobble, wuv * 1.6).rgb / mCobble * wc + texture2D(tRock, wuv * 0.9).rgb / mRock * wr;
+    diffuseColor.rgb *= mix(vec3(1.0), det, 0.8);
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'ground';
+  return mat;
+}
 function buildTerrainCanvas() {
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
   const c = document.createElement('canvas'); c.width = W * TS; c.height = Hh * TS;
@@ -814,7 +917,9 @@ function buildTerrain() {
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, H(pos.getX(i), pos.getZ(i)));
   g.computeVertexNormals();
-  const m = new T.Mesh(g, fogPatch(new T.MeshLambertMaterial({map: tex}))); m.receiveShadow = true; scene.add(m);
+  splatTex = new T.CanvasTexture(buildSplat()); groundU.splat.value = splatTex; groundU.worldK.value.set(C.MW, C.MH);
+  groundMat = groundMaterial(tex); applyGroundDetail();
+  const m = new T.Mesh(g, groundMat); m.receiveShadow = true; scene.add(m);
   // water
   const wc = document.createElement('canvas'); wc.width = wc.height = 128; const wg = wc.getContext('2d');
   wg.fillStyle = '#3f8fb5'; wg.fillRect(0, 0, 128, 128); wg.strokeStyle = 'rgba(200,240,255,.35)'; wg.lineWidth = 2;
@@ -1434,7 +1539,7 @@ function drawLabels(G, me) {
   for (const e of G.ents) {
     if (e.kind !== 'hero' || e.dead || isHidden(e)) continue;
     const v = views.get(e.id); if (!v) continue;
-    const s = screenOf(e.x, e.y, v.rig.top * 1.45 + 24);
+    const s = screenOf(e.x, e.y, v.rig.top * (v.rig.root.scale.y || 1) + 24);
     if (s.z > 1 || s.x < r.left - 50 || s.x > r.right + 50 || s.y < r.top - 30 || s.y > r.bottom + 30) continue;
     const d = label(n++);
     const txt = `${e.name} · ${e.lvl}`; if (d.textContent !== txt) d.textContent = txt;
@@ -1469,8 +1574,8 @@ function hudPortrait(cv, hid, team, st) {
   const key = hid + team;
   if (key !== pKey) { if (pRig) pScene.remove(pRig.root); pRig = heroRig(hid, team); pScene.add(pRig.root); pKey = key; }
   pRig.root.rotation.y = -0.45 + Math.sin(now * 0.6) * 0.12;
-  const top = pRig.top * 1.45;
-  pCam.position.set(40, top * 1.04, 16); pCam.lookAt(0, top * 0.93, 0);
+  const top = pRig.top * pRig.root.scale.y;
+  pCam.position.set(top * 1.18, top * 1.04, top * 0.47); pCam.lookAt(0, top * 0.93, 0);
   pRig.anim(pRig, {walk: now * 7, mv: st.moving ? 1 : 0, atk: st.atk, cast: st.cast, seed: 0});
   noFog(() => pR.render(pScene, pCam));
 }
@@ -1513,7 +1618,7 @@ function heroImages(list) {
   for (const h of list) {
     const R = heroRig(h.id, 0); R.root.rotation.y = -0.55; sc.add(R.root);
     animBiped(R, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 0});
-    const top = R.top * 1.45; cam.position.set(70, top * 0.75, 80); cam.lookAt(0, top * 0.5, 0);
+    const top = R.top * R.root.scale.y; cam.position.set(top * 2.2, top * 0.75, top * 2.5); cam.lookAt(0, top * 0.5, 0);
     noFog(() => r.render(sc, cam)); out[h.id] = cv.toDataURL(); sc.remove(R.root);
   }
   r.dispose();
@@ -1522,7 +1627,7 @@ function heroImages(list) {
 
 /* ======================= api ======================= */
 window.R3 = {
-  init, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait,
+  init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS,
   setHover(id) { hoverId = id || 0; },

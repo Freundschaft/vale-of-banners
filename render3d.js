@@ -1802,12 +1802,14 @@ function drawProjectiles(G) {
     const f = cl(1 - rem / tot, 0, 1);
     const tv = views.get(t.id), tTop = tv ? tv.rig.top * (tv.rig.root.scale.x || 1) * 0.55 + (tv.rig.fly || 0) : 15;
     const h0 = p.kind === 'tower' ? 70 : p.kind === 'castle' ? 95 : p.fly || p.role === 'flyer' ? 55 : 20;
-    let y = H(p.x, p.y) + h0 + (tTop - h0) * f;
+    // everything thrown or shot flies in an arc, and points along it
+    const magic0 = p.role === 'healer' || p.role === 'magic' || (p.role === 'ranged' && p.team === 1), big = p.siege || p.spell, tow = p.kind === 'tower' || p.kind === 'castle';
+    const arc = big ? Math.min(160, tot * 0.35) : tow ? Math.min(40, tot * 0.1) : magic0 ? Math.min(36, tot * 0.13) : Math.min(75, tot * 0.23);
+    const y = H(p.x, p.y) + h0 + (tTop - h0) * f + Math.sin(PI * f) * arc, pitch = Math.atan2(tTop - h0 + Math.cos(PI * f) * PI * arc, tot);
     const yaw = -Math.atan2(t.y - p.y, t.x - p.x), mine = p.sid === meIdNow, side = mine ? '#ffc400' : p.team ? '#ff2e1a' : '#1e86ff';
-    const streak = (len, w, col) => put('streak', p.x, y, p.y, yaw, 0, Math.min(len, Math.hypot(p.x - ox, p.y - oy)) + 1, col, w);
+    const streak = (len, w, col) => put('streak', p.x, y, p.y, yaw, pitch, Math.min(len, Math.hypot(p.x - ox, p.y - oy)) + 1, col, w);
     if (p.siege || p.spell) {
-      y += Math.sin(PI * f) * Math.min(160, tot * 0.35);
-      put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 6 : 5.4, p.team ? '#6b4a33' : '#2e2e33'); put('streak', p.x, y, p.y, yaw, 0, Math.min(90, Math.hypot(p.x - ox, p.y - oy)) + 1, side, 18);
+      put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 6 : 5.4, p.team ? '#6b4a33' : '#2e2e33'); streak(90, 18, side);
       if (Math.random() < 0.4) emit(p.x, y, p.y, 1, {col: '#9a948a', up: 2, spread: 2, life: 0.6, size: 9, grow: 1});
       if (rem < 25) { emit(t.x, H(t.x, t.y) + 10, t.y, 16, {add: 1, col: ['#ff9a40', '#ffd36b'], up: 50, spread: 60, life: 0.5, size: 14}); sfx('boom', t.x, t.y, 0.7); }
     } else if (p.kind === 'tower' || p.kind === 'castle') {
@@ -1819,7 +1821,7 @@ function drawProjectiles(G) {
       if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, mine ? 7 : 5.4, col); streak(mine ? 95 : 62, mine ? 20 : 14, side); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); }
       else if (p.role === 'ranged' && p.team === 1) { put('orb', p.x, y, p.y, 0, 0, 4.8, '#c4f07a'); streak(58, 13, side); emit(p.x, y, p.y, 1, {add: 1, col: '#9bd06a', up: 0, spread: 2, life: 0.25, size: 6}); }
       else if (p.role === 'ranged') { put('rock', p.x, y, p.y, now * 9, now * 7, 3.6, '#e8e2d6'); streak(56, 12, side); }
-      else { const pitch = Math.atan2(tTop - h0, tot) * 0; put('arrow', p.x, y, p.y, yaw, pitch, mine ? 2.8 : 2.1, '#ffffff'); streak(mine ? 105 : 66, mine ? 20 : 13, side); }
+      else { put('arrow', p.x, y, p.y, yaw, pitch, mine ? 2.8 : 2.1, '#ffffff'); streak(mine ? 105 : 66, mine ? 20 : 13, side); }
     }
   }
   for (const k in PJ) { PJ[k].count = n[k]; PJ[k].instanceMatrix.needsUpdate = true; if (PJ[k].instanceColor) PJ[k].instanceColor.needsUpdate = true; }

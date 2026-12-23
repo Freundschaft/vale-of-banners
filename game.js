@@ -209,7 +209,7 @@ const SK = {
   leech:  {n: 'Leech', ab: 'LE', k: 'passive', d: l => `Attacks heal you for ${6 + 2 * l}% of damage dealt.`},
   thorn:  {n: 'Thornhide', ab: 'TH', k: 'passive', d: l => `Attackers close by take ${8 + 3 * l}% of the damage back.`},
   fleet:  {n: 'Fleetfoot', ab: 'FF', k: 'passive', d: l => `+${4 + 2 * l}% movement speed and +${3 * l}% attack speed.`},
-  split:  {n: 'Split Shot', ab: 'SS', k: 'passive', ro: 1, d: l => `Attacks also hit ${1 + Math.floor(l / 4)} more enemies for ${50 + 3 * l}% damage.`},
+  split:  {n: 'Split Shot', ab: 'SS', k: 'passive', ro: 1, d: l => `Attacks also hit up to ${SPLIT(l)[0]} more enemies for ${Math.round(SPLIT(l)[1] * 100)}% damage.`},
   horn:   {n: 'Rally Horn', ab: 'RH', k: 'passive', d: l => `Aura: soldiers and heroes within 540 deal ${5 + 3 * l}% more damage.`},
   stone:  {n: 'Stoneskin', ab: 'ST', k: 'passive', d: l => `+${(1 + 0.8 * l).toFixed(1)} armour.`},
   wisp:   {n: 'Ember Wisps', ab: 'EW', k: 'active', cd: 16, mp: 90, d: l => `Calls ${l >= 3 ? 3 : 2} ember wisps for 20s. They attack what you attack and throw fire for ${14 + 7 * l}; ${180 + 60 * l} health each.`},
@@ -313,6 +313,8 @@ const istat = (h, k) => (h.items || []).reduce((s, it) => s + (it && ITEMS[it.id
 // Skill points: 4 at the start, 2 per hero level, 1 for killing an enemy hero, or bought for gold.
 // A skill has 10 levels of 2 points, an ultimate 3 levels of 8 points from minute 12, a special skill one level of 5 points from minute 8.
 const SKK = id => { const k = SK[id] && SK[id].k; return k === 'ult' || k === 'special' ? k : k === 'active' || k === 'passive' ? 'skill' : ''; };
+// Split Shot: how many more enemies an attack hits, and for what share of its damage
+const SPLIT = l => [1 + Math.ceil(l / 2), 0.4 + 0.025 * l];
 const MAXL = id => ({ult: 3, special: 1, skill: 10})[SKK(id)] || 0;
 const PTS = id => ({ult: 8, special: 5, skill: 2})[SKK(id)] || 0;
 const OPENS = id => ({ult: 720, special: 480})[SKK(id)] || 0;
@@ -901,11 +903,11 @@ function fire(e, t) {
     G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: t.id, sid: e.id, team: e.team, dmg: d, sp: e.siege ? 520 : 760, kind: e.kind, role: e.role, fly: e.fly ? 1 : 0, siege: e.siege ? 1 : 0, usp: e.sp, atk: typesOf(e)[0]});
     const sp = e.kind === 'hero' ? lvlOf(e, 'split') : 0;
     if (sp) {
-      let n = 1 + Math.floor(sp / 4);
-      for (const o of G.ents) {
-        if (n <= 0) break;
-        if (o.dead || o.team === e.team || o === t || o.kind === 'npc' || dist(e, o) > e.rng + 60) continue;
-        G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: o.id, sid: e.id, team: e.team, dmg: d * (0.5 + 0.03 * sp), sp: 760, kind: 'hero', plain: 1}); n--;
+      // the nearest ones it can see, soldiers and heroes before buildings
+      const [n, f] = SPLIT(sp), near2 = G.ents.filter(o => !o.dead && o.team !== e.team && o !== t && o.kind !== 'npc' && dist(e, o) - o.r <= e.rng + 40 && canSee(e.team, o));
+      near2.sort((a, b) => isBld(a) - isBld(b) || dist(e, a) - dist(e, b) || a.id - b.id);
+      for (const o of near2.slice(0, n)) {
+        G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: o.id, sid: e.id, team: e.team, dmg: d * f, sp: 760, kind: 'hero', plain: 1});
       }
     }
   } else {
@@ -1486,7 +1488,7 @@ function queueCmd(c, at) {
 function command(c) {
   const h = get(c.h); if (!h || h.kind !== 'hero') return 'gone';
   switch (c.t) {
-    case 'move': if (h.dead) return ''; h.recall = 0; h.ord = {t: c.a ? 'amove' : 'move', x: clamp(+c.x || 0, 20, MW - 20), y: clamp(+c.y || 0, 20, MH - 20), id: 0}; return '';
+    case 'move': if (h.dead) return ''; h.recall = 0; h.ord = {t: c.a ? 'amove' : 'move', x: clamp(+c.x || 0, 20, MW - 20), y: clamp(+c.y || 0, 20, MH - 20), id: 0, t0: G.t}; return '';
     case 'atk': { const t = get(c.id); if (h.dead || !t || t.dead || t.team === h.team) return ''; h.recall = 0; h.ord = {t: 'atk', id: t.id}; return ''; }
     case 'stop': h.ord = null; h.recall = 0; h.stopT = G.t; return '';
     case 'hold': if (!h.dead) { h.ord = {t: 'hold', id: 0}; h.recall = 0; } return '';
@@ -1750,8 +1752,13 @@ function heroUpdate(h, dt) {
   }
   if (o && o.t === 'amove') {
     let t = get(o.id);
-    // soldiers and heroes first; buildings only while nobody is there to fight
-    if (!t || t.dead || isBld(t) || dist(h, t) > 520 || !canSee(h.team, t)) { t = nearestEnemy(h, 380, e => !isBld(e)) || nearestEnemy(h, 380); o.id = t ? t.id : 0; }
+    // Whoever stands where you clicked comes first, then anyone on the way there. An enemy behind the hero does not
+    // hold them back: the click always gets them moving. Soldiers and heroes before buildings.
+    if (!t || t.dead || isBld(t) || dist(h, t) > 520 || !canSee(h.team, t)) {
+      const at = e => dhypot(e.x - o.x, e.y - o.y) < 130 + e.r, gone = G.t - (o.t0 || 0) > 0.8;
+      const way = e => at(e) || (e.x - h.x) * (o.x - h.x) + (e.y - h.y) * (o.y - h.y) > 0 || (gone && !isBld(e) && inRange(h, e));
+      t = nearestEnemy(h, 520, e => !isBld(e) && at(e)) || nearestEnemy(h, 380, e => !isBld(e) && way(e)) || nearestEnemy(h, 380, way); o.id = t ? t.id : 0;
+    }
     if (t) { if (!tryAttack(h, t)) walk(h, t.x, t.y, dt, 50); return; }
     if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; }
     return;
@@ -2517,8 +2524,10 @@ function drawDrag() {
   b.hidden = !big; if (!big) return;
   Object.assign(b.style, {left: Math.min(drag.x0, drag.x1) + 'px', top: Math.min(drag.y0, drag.y1) + 'px', width: Math.abs(drag.x1 - drag.x0) + 'px', height: Math.abs(drag.y1 - drag.y0) + 'px'});
 }
-addEventListener('pointerup', ev => {
-  if (!drag || ev.button !== 0) return;
+addEventListener('pointerup', endDrag);
+addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' && !(ev.buttons & 1)) endDrag(); });   // let go while the other button is still down
+function endDrag() {
+  if (!drag) return;
   const d = drag; drag = null; $('selbox').hidden = true;
   if (!G || Math.abs(d.x1 - d.x0) + Math.abs(d.y1 - d.y0) <= 8) return;   // a plain click on the ground keeps the selection, as in the classics
   const x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
@@ -2527,7 +2536,7 @@ addEventListener('pointerup', ev => {
   if (m && !m.dead && inBox(m)) { setSel('hero'); return; }
   const own = G.ents.find(e => !e.dead && e.team === myT() && e.kind !== 'hero' && !isBld(e) && inBox(e));
   if (own) setSel('ent', own);
-});
+}
 // right click (or a tap on a touch screen): walk there, or attack the enemy under the cursor
 function order(ev, m, w) {
   if (m.dead) return;
@@ -2554,7 +2563,12 @@ setInterval(() => {
   if (m.ord && m.ord.t === 'move' && Math.hypot(w.x - s.lx, w.y - s.ly) < 12) return;
   s.last = n; s.lx = w.x; s.ly = w.y; send({t: 'move', x: w.x, y: w.y});
 }, 40);
-cv.addEventListener('pointerdown', ev => {
+// The browser reports a button pressed while another one is still down as a 'pointermove', not a 'pointerdown'.
+// Players right-click to walk and left-click a moment later, so both have to count as a press.
+const chord = ev => ev.pointerType === 'mouse' && ev.button >= 0 && (ev.buttons & [1, 4, 2][ev.button]) > 0;
+cv.addEventListener('pointerdown', press);
+cv.addEventListener('pointermove', ev => { if (chord(ev)) press(ev); });
+function press(ev) {
   R3.unlock();
   if (ev.button === 1) return;
   const m = me(); if (!m || G.over || G.paused) return;
@@ -2565,7 +2579,7 @@ cv.addEventListener('pointerdown', ev => {
     const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m), true);
     const mode = targ; setTarg(null); if (m.dead) return;
     if (mode === 'amove' && tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
-    else { send({t: 'move', a: mode === 'amove' ? 1 : 0, x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: mode === 'amove' ? '#ff8f8f' : '#fff1c9', life: 0.4}); }
+    else { send({t: 'move', a: mode === 'amove' ? 1 : 0, x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: mode === 'amove' ? '#ff4a3a' : '#fff1c9', life: mode === 'amove' ? 0.6 : 0.4}); }
     return;
   }
   if (ev.button === 2) { order(ev, m, w); return; }
@@ -2578,14 +2592,16 @@ cv.addEventListener('pointerdown', ev => {
   if (ev.pointerType !== 'mouse') { if (sel !== 'hero') setSel('hero'); order(ev, m, w); return; }   // touch has no right click: a tap still walks or attacks
   if (e) { setSel('ent', e); return; }
   drag = {x0: ev.clientX, y0: ev.clientY, x1: ev.clientX, y1: ev.clientY};
-});
+}
 cv.addEventListener('wheel', ev => { ev.preventDefault(); R3.zoomBy(ev.deltaY > 0 ? 1.08 : 1 / 1.08); }, {passive: false});
 for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.preventDefault());
-mini.addEventListener('pointerdown', ev => {
+mini.addEventListener('pointerdown', pressMini);
+mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
+function pressMini(ev) {
   const m = me(); if (!m || m.dead || G.over || G.paused) return;
   const r = mini.getBoundingClientRect();
   send({t: 'move', a: targ === 'amove' ? 1 : 0, x: (ev.clientX - r.left) / r.width * MW, y: (ev.clientY - r.top) / r.height * MH}); setTarg(null);
-});
+}
 addEventListener('keydown', ev => {
   if (!G || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea')) return;
   const k = ev.key.toLowerCase();

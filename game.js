@@ -120,15 +120,15 @@ const UT = {
   sling:    {b: 'yard', atk: 'pierce', def: 'medium', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
   lancer:   {b: 'yard', atk: 'normal', def: 'heavy', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
   priest:   {b: 'chapel', atk: 'magic', def: 'none', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
-  storm:    {b: 'chapel', atk: 'magic', def: 'none', n: 'Stormcaller', hp: 240, dmg: 21.5, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
+  storm:    {b: 'chapel', atk: 'magic', def: 'none', n: 'Stormcaller', hp: 240, dmg: 21, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
   ward:     {b: 'chapel', atk: 'normal', def: 'medium', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
   kite:     {b: 'forge', atk: 'pierce', def: 'heavy', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', sight: [1080, 660], d: 'Clockwork interceptor built to clear the sky.'},
   bombard:  {b: 'forge', atk: 'siege', def: 'heavy', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
   golem:    {b: 'forge', atk: 'normal', def: 'fort', n: 'Bastion Golem', hp: 1100, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
   kestrel:  {b: 'roost', atk: 'pierce', def: 'light', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', sight: [960, 540], d: 'Rider on a great falcon who shoots through armour.'},
   drake:    {b: 'roost', atk: 'chaos', def: 'heavy', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.25, pj: 'melee', sp: 'breath', sight: [960, 540], d: 'A great golden beast that breathes fire.'},
-  thornling:{b: 'warren', atk: 'normal', def: 'light', n: 'Thornling', hp: 178, dmg: 8.5, ai: 0.96, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
-  spitter:  {b: 'warren', atk: 'pierce', def: 'medium', n: 'Spitter', hp: 228, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
+  thornling:{b: 'warren', atk: 'normal', def: 'light', n: 'Thornling', hp: 184, dmg: 9.1, ai: 0.96, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
+  spitter:  {b: 'warren', atk: 'pierce', def: 'medium', n: 'Spitter', hp: 233, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
   ram:      {b: 'warren', atk: 'siege', def: 'heavy', n: 'Root Ram', hp: 900, dmg: 125, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
   boar:     {b: 'pens', atk: 'normal', def: 'heavy', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
   strider:  {b: 'pens', atk: 'pierce', def: 'light', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
@@ -191,15 +191,15 @@ const ARMORY = {
 
 const HEROES = [
   {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
-  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.8, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 480, dmg: 30, ai: 1.3, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
-  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 860, dmg: 26, ai: 1.7, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
-  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 760, dmg: 28, ai: 1.6, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'heavy', 'stone', 'leech'], more: ['ward', 'vigor', 'hurl'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
+  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 470, dmg: 27, ai: 1.35, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
+  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 890, dmg: 30, ai: 1.65, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
+  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 820, dmg: 33, ai: 1.5, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
   {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
-  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 520, dmg: 25, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
-  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 3.0, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 470, dmg: 29, ai: 1.2, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
+  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 600, dmg: 29, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
+  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 460, dmg: 27, ai: 1.25, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
   {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 560, dmg: 33, ai: 1.3, rng: 70, ms: 231, ar: 2, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
-  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.9], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 25% more health and deal 15% more damage.'},
-  {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 540, dmg: 27, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
+  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 15% more health and deal 8% more damage.'},
+  {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 580, dmg: 30, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
 ];
 const ATTR = {str: 'Strength', agi: 'Agility', int: 'Intelligence'};
 const ATTR_D = {str: 'Each point: +22 health and +0.065 health regeneration.', agi: 'Each point: +0.15 armour and +1% attack speed.', int: 'Each point: +14 mana and +0.045 mana regeneration.'};
@@ -941,10 +941,11 @@ function nearestEnemy(e, r, filt, all) {
   for (const o of G.ents) {
     if (o.dead || o.team === e.team || o.kind === 'npc') continue;
     if (o.kind === 'wild' && !all && e.kind !== undefined && !(o.tgt && (e.kind === 'hero' || e.kind === 'summon'))) continue;
-    if (!canSee(e.team, o)) continue;
-    if (filt && !filt(o)) continue;
+    // the cheap checks first: this runs for everything on the map, many times a second
+    const m = bd + o.r; if (Math.abs(e.x - o.x) > m || Math.abs(e.y - o.y) > m) continue;
     const d = dist(e, o) - o.r;
-    if (d < bd) { bd = d; best = o; }
+    if (d >= bd || !canSee(e.team, o) || (filt && !filt(o))) continue;
+    bd = d; best = o;
   }
   return best;
 }
@@ -1499,7 +1500,7 @@ function summon(h, o) {
   const kin = h.innate === 'kin';
   const life = o.life; delete o.life;
   return add(Object.assign({kind: 'summon', team: h.team, owner: h.id, lane: h.lane, wp: 0, acqT: 0, tgt: 0, fa: 0, until: G.t + life}, o,
-    {mhp: Math.round(o.mhp * (kin ? 1.25 : 1)), dmg: o.dmg * (kin ? 1.15 : 1)}));
+    {mhp: Math.round(o.mhp * (kin ? 1.15 : 1)), dmg: o.dmg * (kin ? 1.08 : 1)}));
 }
 
 /* ---------- AI ---------- */
@@ -1632,7 +1633,9 @@ function command(c) {
   switch (c.t) {
     case 'move': if (h.dead) return ''; h.recall = 0; h.ord = {t: c.a ? 'amove' : 'move', x: clamp(+c.x || 0, 20, MW - 20), y: clamp(+c.y || 0, 20, MH - 20), id: 0}; return '';
     case 'atk': { const t = get(c.id); if (h.dead || !t || t.dead || t.team === h.team) return ''; h.recall = 0; h.ord = {t: 'atk', id: t.id}; return ''; }
-    case 'stop': h.ord = null; h.recall = 0; h.stopT = G.t; return '';
+    // still: Stop is being held down, so the hero attacks only when told to
+    case 'stop': h.ord = null; h.recall = 0; h.stopT = G.t; h.still = c.on ? 1 : 0; return '';
+    case 'unstop': h.still = 0; return '';
     case 'hold': if (!h.dead) { h.ord = {t: 'hold', id: 0}; h.recall = 0; } return '';
     case 'recall': return startRecall(h) ? '' : h.dead ? 'Recall is not ready.' : `Recall is ready in ${Math.ceil(h.recallCd - G.t)} seconds.`;
     case 'buy': {
@@ -1654,7 +1657,7 @@ function command(c) {
       h.pauses--; G.paused = 1; G.pauseBy = h.id; say(`${h.pn || h.name} paused the game. ${h.pauses} pause${h.pauses === 1 ? '' : 's'} left.`, 'hot'); return '';
     case 'unpause': if (G.paused) { G.paused = 0; say(`${h.pn || h.name} resumed the game.`, 'hot'); } return '';
     case 'ai':
-      if (c.on) { if (!h.ai) { h.ai = 1; h.think = 0; aiLearn(h); say(`${h.pn || h.name} left. The AI now plays ${h.name}.`, 'hot'); } }
+      if (c.on) { if (!h.ai) { h.ai = 1; h.still = 0; h.think = 0; aiLearn(h); say(`${h.pn || h.name} left. The AI now plays ${h.name}.`, 'hot'); } }
       else if (h.ai) { h.ai = 0; h.ord = null; say(`${h.pn || h.name} is back and plays ${h.name} again.`, 'ok'); }
       return '';
   }
@@ -1702,10 +1705,11 @@ function update(dt) {
   }
   // auras
   for (const e of G.ents) { e.auraAr = 0; e.auraDmg = 0; e.auraReg = 0; e.auraMs = 0; e.auraAs = 0; e.auraMp = 0; }
+  const pikes = G.ents.filter(e => e.sp === 'phalanx' && !e.dead);
   for (const a of G.ents) if (a.aura && !a.dead) for (const e of G.ents) if (!e.dead && e.team === a.team && e.kind === 'creep' && dist(e, a) < 540) e.auraDmg = Math.max(e.auraDmg, a.aura);
   for (const e of G.ents) {
     if (e.dead) continue;
-    if (e.sp === 'phalanx') { let n = 0; for (const o of G.ents) if (o !== e && !o.dead && o.sp === 'phalanx' && o.team === e.team && Math.abs(o.x - e.x) < 120 && Math.abs(o.y - e.y) < 120) n++; e.auraAr += Math.min(3, n); }
+    if (e.sp === 'phalanx') { let n = 0; for (const o of pikes) if (o !== e && !o.dead && o.team === e.team && Math.abs(o.x - e.x) < 120 && Math.abs(o.y - e.y) < 120) n++; e.auraAr += Math.min(3, n); }
     if (e.poisT > G.t) hurt(e, e.poisD * dt, get(e.poisS) || null, false, true);
     if (e.sp === 'taunt' && G.t >= (e.tauntT || 0)) {
       let any = 0;
@@ -1851,7 +1855,7 @@ function creepUpdate(e, dt) {
 
 function turretUpdate(e) {
   // a tower always turns on an enemy hero who hurts one of its side's heroes within its range
-  for (const h of G.ents) if (h.kind === 'hero' && !h.dead && h.team !== e.team && h.aggroT !== undefined && G.t - h.aggroT < 1.5 && inRange(e, h) && canSee(e.team, h) && G.ents.some(a => a.kind === 'hero' && a.team === e.team && !a.dead && a.dmgBy && a.dmgBy[h.id] !== undefined && G.t - a.dmgBy[h.id] < 1.5 && inRange(e, a))) { e.tgt = h.id; break; }
+  for (const id of G.slots[1 - e.team]) { const h = get(id); if (h && !h.dead && h.aggroT !== undefined && G.t - h.aggroT < 1.5 && inRange(e, h) && canSee(e.team, h) && G.ents.some(a => a.kind === 'hero' && a.team === e.team && !a.dead && a.dmgBy && a.dmgBy[h.id] !== undefined && G.t - a.dmgBy[h.id] < 1.5 && inRange(e, a))) { e.tgt = h.id; break; } }
   let t = get(e.tgt);
   if (!t || t.dead || !inRange(e, t) || !canSee(e.team, t)) {
     t = nearestEnemy(e, e.rng + 20, o => o.kind !== 'hero') || nearestEnemy(e, e.rng + 20);
@@ -1918,6 +1922,7 @@ function heroUpdate(h, dt) {
     if (!tryAttack(h, t)) walk(h, t.x, t.y, dt, 50);
     return;
   }
+  if (h.still) return;
   const t = nearestEnemy(h, 330);
   if (t) h.ord = {t: 'atk', id: t.id, auto: 1};
 }
@@ -2136,7 +2141,7 @@ function entInfo(e) {
 /* ----- command card ----- */
 const HERO_CARD = [
   {act: 'move', key: 'M', icon: 'move', n: 'Move', d: 'Then click the ground: walk there and ignore enemies on the way.'},
-  {act: 'stop', key: 'S', icon: 'stop', n: 'Stop', d: 'Stop moving and stop attacking.'},
+  {act: 'stop', key: 'S', icon: 'stop', n: 'Stop', d: 'Stop moving and stop attacking. Keep the key pressed and your hero attacks only what you right-click, which helps to land the last hit.'},
   {act: 'hold', key: 'H', icon: 'hold', n: 'Hold Position', d: 'Stay on this spot. Attacks enemies in range but never chases.'},
   {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
   {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Your hero stands still and does not fight. Moving or being attacked cancels it. 20 second cooldown.'},
@@ -2185,6 +2190,7 @@ function updateCmd() {
       else if (c.icon) {
         src = IC(c.icon);
         if (c.act === 'recall') { const left = Math.max(0, m.recallCd - G.t); frac = left / 20; secs = left; dis = m.dead; }
+        if (c.act === 'stop') on = !!m.still;
         if (c.act === 'hold') on = !!(m.ord && m.ord.t === 'hold');
         if (c.act === 'move' || c.act === 'amove') on = targ === c.act;
       } else if (c.buy && c.buy[0] === 's') {
@@ -2219,7 +2225,7 @@ function runCmd(c) {
   if (c.buy) return buy(c.buy);
   if (c.relic) return;
   if (c.act === 'stop' || c.act === 'hold' || c.act === 'recall') setTarg(null);
-  if (c.act === 'stop') { send({t: 'stop'}); return; }
+  if (c.act === 'stop') { send(stopKey ? {t: 'stop', on: 1} : {t: 'stop'}); return; }
   if (c.act === 'hold') { send({t: 'hold'}); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(c.act);   // pressing it again keeps it on; Esc or a right click ends it
   if (c.act === 'recall') send({t: 'recall'});
@@ -2859,8 +2865,14 @@ addEventListener('keydown', ev => {
   if (!c) return;
   if (ev.repeat) { ev.preventDefault(); return; }   // a key held a little too long counts once
   if ('shba'.includes(k)) { steer = null; hover(); }   // stop, hold, recall and attack-move replace the held walk
+  if (c.act === 'stop') stopKey = ev.code || 'KeyS';
   runCmd(c); ev.preventDefault();
 });
+// Stop held down keeps the hero from attacking by itself until the key is let go
+let stopKey = '';
+function freeStop() { if (!stopKey) return; stopKey = ''; send({t: 'unstop'}); }
+addEventListener('keyup', ev => { if (stopKey && (ev.code || 'KeyS') === stopKey) freeStop(); });
+addEventListener('blur', freeStop);
 
 /* ----- commands from this player ----- */
 // Everything the player does is sent as a command; the network layer (when playing online) replaces how it is delivered.

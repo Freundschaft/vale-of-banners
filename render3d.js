@@ -11,7 +11,7 @@ let C = null, H = () => 0, AF = 1;   // AF: how many times larger the map is tha
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
 let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, fountainGlow = [];
 const target = new T.Vector3(0, 0, 0);
-let jump = false, zoom = 1.4, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
+let jump = false, zoom = 1.12, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
 let hoverId = 0, pickId = 0, heroSel = true;
 const ringScale = t => t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0);
@@ -968,11 +968,22 @@ function buildSplat() {
     const sl = (Math.abs(H(x + 5, y) - H(x - 5, y)) + Math.abs(H(x, y + 5) - H(x, y - 5))) / 10;
     if (sl > 0.5) { g.fillStyle = `rgba(0,0,255,${Math.min(1, (sl - 0.5) * 1.4).toFixed(2)})`; g.fillRect(x - 6, y - 6, 12, 12); }
   }
+  // dirt and paving are drawn as slopes, strong in the middle and fading outwards: the ground shader decides with the grain of
+  // the grass and the dirt where exactly one gives way to the other, so no edge is a drawn line
+  g.globalCompositeOperation = 'lighten'; g.lineJoin = 'round'; g.lineCap = 'round';
+  for (let i = 0; i <= 12; i++) { const q = i / 12, v = Math.round(q * 255);
+    for (const t of [0, 1]) { g.fillStyle = `rgb(0,${v},0)`; g.beginPath(); g.ellipse(C.BASEC[t].x, C.BASEC[t].y, C.BASER * (0.96 - 0.3 * q), C.BASER * (1.02 - 0.3 * q), 0, 0, 7); g.fill(); }
+    g.strokeStyle = `rgb(${v},0,0)`; g.lineWidth = 208 - 150 * q; for (const L of C.LANES) strokePath(g, L);
+    g.strokeStyle = `rgb(${Math.round(v * 0.8)},0,0)`; g.lineWidth = 96 - 80 * q; for (const L of C.TRAILS) strokePath(g, L);
+  }
+  // the road swells and narrows: worn patches beside it, and grass that has grown in
+  const R = mulberry(23);
+  for (const L of C.LANES) for (let s = 0; s < L.length - 1; s++) { const [ax, ay] = L[s], [bx, by] = L[s + 1], n = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / n, uy = (by - ay) / n;
+    for (let d = 0; d < n; d += 38) for (const sd of [-1, 1]) { const o = sd * (62 + R() * 34), wear = R() < 0.5, x = ax + ux * d - uy * o, y = ay + uy * d + ux * o, r = 18 + R() * 30;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); g.globalCompositeOperation = wear ? 'lighten' : 'darken';
+      if (wear) { gr.addColorStop(0, 'rgb(170,0,0)'); gr.addColorStop(1, 'rgb(0,0,0)'); } else { if (C.laneDist(x, y) < 50) continue; gr.addColorStop(0, 'rgba(40,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.globalCompositeOperation = 'multiply'; }
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   g.globalCompositeOperation = 'source-over';
-  for (const t of [0, 1]) { g.fillStyle = '#0c0'; g.beginPath(); g.ellipse(C.BASEC[t].x, C.BASEC[t].y, C.BASER * 0.8, C.BASER * 0.86, 0, 0, 7); g.fill(); }
-  g.strokeStyle = '#c00'; g.lineWidth = 128; g.lineJoin = 'round'; g.lineCap = 'round';
-  for (const L of C.LANES) strokePath(g, L);
-  g.strokeStyle = '#a00'; g.lineWidth = 58; for (const L of C.TRAILS) strokePath(g, L);
   // soften every edge once at the end
   const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
   const og = o.getContext('2d'); og.filter = 'blur(5px)'; og.drawImage(c, 0, 0);
@@ -998,7 +1009,14 @@ function groundMaterial(tex) {
   if (detailOn > 0.5) {
     vec2 wuv = vFogUv * worldK / 150.0;
     vec4 sp = texture2D(splat, vUv);
-    float wr = sp.b, wd = sp.r * (1.0 - wr), wc = sp.g * (1.0 - wr) * (1.0 - wd), wg = max(0.0, 1.0 - wr - wd - wc);
+    // the grain: fine from the grass blades, broad from the same textures seen much larger
+    float fine = dot(texture2D(tGrass, wuv).rgb / mGrass, vec3(0.333)) - 1.0, broad = dot(texture2D(tGrass, wuv * 0.19).rgb / mGrass, vec3(0.333)) - 1.0, mott = dot(texture2D(tDirt, wuv.yx * 0.27).rgb / mDirt, vec3(0.333)) - 1.0;
+    float grain = broad * 0.55 - fine * 0.4;
+    float wr = sp.b, wd = smoothstep(0.34, 0.60, sp.r + grain) * (1.0 - wr), wc = smoothstep(0.30, 0.56, sp.g + grain) * (1.0 - wr) * (1.0 - wd), wg = max(0.0, 1.0 - wr - wd - wc);
+    float east = smoothstep(0.47, 0.53, vFogUv.x);
+    vec3 dirtC = mix(vec3(0.47, 0.37, 0.23), mix(vec3(0.70, 0.57, 0.37), vec3(0.64, 0.49, 0.33), east), smoothstep(0.40, 0.95, sp.r + mott * 0.7));
+    diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.22 * smoothstep(0.12, 0.42, sp.r + grain)), dirtC, wd);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.55, 0.45), vec3(0.45, 0.36, 0.28), east) * (1.0 + mott * 0.3), wc);
     vec3 det = texture2D(tGrass, wuv).rgb / mGrass * wg + texture2D(tDirt, wuv * 1.2).rgb / mDirt * wd + texture2D(tCobble, wuv * 1.6).rgb / mCobble * wc + texture2D(tRock, wuv * 0.9).rgb / mRock * wr;
     diffuseColor.rgb *= mix(vec3(1.0), det, 0.8);
   }`);
@@ -1006,7 +1024,8 @@ function groundMaterial(tex) {
   mat.customProgramCacheKey = () => 'ground';
   return mat;
 }
-function buildTerrainCanvas() {
+// the painted ground; roads and paving are left to the ground shader, only the small map needs them drawn
+function buildTerrainCanvas(TS, map) {
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
   const c = document.createElement('canvas'); c.width = W * TS; c.height = Hh * TS;
   const g = c.getContext('2d'); g.scale(TS, TS); g.translate(PAD, PAD);
@@ -1029,7 +1048,7 @@ function buildTerrainCanvas() {
   // river bed + banks
   for (const [w, col] of [[300, '#a3915e'], [250, '#7d7652'], [200, '#5a6a4a']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); for (let y = -PAD; y <= C.MH + PAD; y += 20) { const x = C.riverX(y); y === -PAD ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
   // bases
-  for (const t of [0, 1]) {
+  if (map) for (const t of [0, 1]) {
     const {x: cx, y: cy} = C.BASEC[t], br = C.BASER;
     g.fillStyle = t ? '#66503c' : '#8d8067'; g.beginPath(); g.ellipse(cx, cy, br * 0.85, br * 0.91, 0, 0, 7); g.fill();
     g.fillStyle = t ? '#745b45' : '#a0937a'; g.beginPath(); g.ellipse(cx, cy, br * 0.8, br * 0.86, 0, 0, 7); g.fill();
@@ -1037,8 +1056,8 @@ function buildTerrainCanvas() {
     for (let i = 0; i < 520; i++) { const a = R() * 7, r = Math.sqrt(R()) * br * 0.76; g.strokeRect(cx + Math.cos(a) * r - 16, cy + Math.sin(a) * r * 1.1 - 11, 32, 22); }
   }
   // footpaths, then lanes
-  for (const [w, col] of [[74, '#7d6a42'], [56, '#a58a5a'], [30, '#b89a68']]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; for (const L of C.TRAILS) strokePath(g, L); }
-  for (const [w, col] of [[160, '#8a6f45'], [138, '#b8955e'], [96, '#c9a66b'], [40, '#d4b47a']]) {
+  if (map) for (const [w, col] of [[74, '#7d6a42'], [56, '#a58a5a'], [30, '#b89a68']]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; for (const L of C.TRAILS) strokePath(g, L); }
+  if (map) for (const [w, col] of [[160, '#8a6f45'], [138, '#b8955e'], [96, '#c9a66b'], [40, '#d4b47a']]) {
     g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round';
     for (const L of C.LANES) strokePath(g, L);
   }
@@ -1102,6 +1121,63 @@ function placeStatics() {
   C.NEUT.forEach((p, i) => { const m = shopModel(p.k); m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2; put(m); shopPosT[0]['n' + i] = shopPosT[1]['n' + i] = p; });
   merchRig = merchant(); put(merchRig.root);
 }
+/* torches along the lanes and fire bowls at the gates, bridges and shops: only for the eye, nothing bumps into them */
+const TORCH = {list: [], glow: null, lights: []};
+function torchSpots() {
+  const out = [], near = (x, y, r) => out.some(t => Math.hypot(t.x - x, t.y - y) < r), solid = (x, y, r) => (C.BLDS || []).some(b => Math.hypot(b.x - x, b.y - y) < r);
+  const ok = (x, y) => x > 60 && y > 60 && x < C.MW - 60 && y < C.MH - 60 && C.laneDist(x, y) > 84 && Math.abs(x - C.riverX(y)) > 135 && pondD(x, y) > 1.25 && !solid(x, y, 85) && !C.TREES.some(t => Math.hypot(t.x - x, t.y - y) < 26) && !near(x, y, 190);
+  // bowls first: beside the towers on the side of the road, by the neutral shops, and where each lane leaves its base
+  for (const p of C.NEUT) for (const s of [-1, 1]) out.push({x: p.x + s * 62, y: p.y + 58, bowl: 1});
+  for (const L of C.LANES) for (let s = 0; s < L.length - 1; s++) { const [ax, ay] = L[s], [bx, by] = L[s + 1], n = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / n, uy = (by - ay) / n;
+    for (let d = 60; d < n - 40; d += 20) for (const sd of [-1, 1]) { const x = ax + ux * d - uy * sd * 100, y = ay + uy * d + ux * sd * 100, b = baseDist(x, y);
+      if (b > C.BASER * 0.92 && b < C.BASER * 1.06 && ok(x, y)) out.push({x, y, bowl: 1}); } }
+  let side = 1;
+  for (const L of C.LANES) { let run = 0;
+    for (let s = 0; s < L.length - 1; s++) { const [ax, ay] = L[s], [bx, by] = L[s + 1], n = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / n, uy = (by - ay) / n;
+      for (let d = 0; d < n; d += 20) { run += 20; if (run < 250) continue;
+        for (const sd of [side, -side]) { const x = ax + ux * d - uy * sd * 96, y = ay + uy * d + ux * sd * 96; if (baseDist(x, y) > C.BASER * 0.7 && ok(x, y)) { out.push({x, y}); side = -sd; run = 0; break; } } } } }
+  return out;
+}
+function buildTorches() {
+  const R = mulberry(41), L = TORCH.list = torchSpots(); if (!L.length) return;
+  const torchG = P([['cyl', [4.2, 5.4, 4, 7], '#7d766a', [0, 1.5, 0]], ['cyl', [1.5, 2.1, 40, 6], '#5b3d24', [0, 21, 0]], ['cyl', [2.5, 2.5, 2.4, 6], '#3a3a40', [0, 12, 0]], ['cyl', [2.4, 2.4, 2.2, 6], '#3a3a40', [0, 33, 0]],
+    ['cyl', [5.4, 2.4, 7, 7], '#34343a', [0, 42, 0]], ['cyl', [5.9, 5.9, 1.5, 7], '#6d6250', [0, 45.6, 0]], ['cyl', [4.4, 4.4, 1.2, 7], '#ff8a2a', [0, 46.2, 0]], ...[0, 1, 2, 3].map(k => ['box', [1.1, 6, 1.1], '#2c2c32', [Math.cos(k * PI / 2) * 5.4, 48, Math.sin(k * PI / 2) * 5.4]])]);
+  const bowlG = P([['cyl', [11, 13, 5, 8], '#8f8878', [0, 2.5, 0]], ['cyl', [6, 8.5, 15, 8], '#a49c8a', [0, 12, 0]], ['cyl', [8.6, 6.4, 3, 8], '#8f8878', [0, 21, 0]], ['cyl', [14, 6.5, 9, 10], '#7a5426', [0, 27, 0]], ['cyl', [15, 15, 2, 10], '#c0903e', [0, 32, 0]], ['cyl', [12.4, 12.4, 1.4, 10], '#ff8a2a', [0, 33, 0]],
+    ...[0, 1, 2, 3].map(k => ['box', [2.6, 5, 2.6], '#c0903e', [Math.cos(k * PI / 2) * 13.4, 27, Math.sin(k * PI / 2) * 13.4]])]);
+  for (const bowl of [0, 1]) { const S = L.filter(t => !!t.bowl === !!bowl); if (!S.length) continue;
+    const m = new T.InstancedMesh(bowl ? bowlG : torchG, V, S.length);
+    S.forEach((t, i) => { t.z = H(t.x, t.y); t.top = t.z + (bowl ? 35 : 47); t.ph = R() * 9; _m.compose(_p.set(t.x, t.z - 1, t.y), _q.setFromEuler(_e.set(bowl ? 0 : (R() - 0.5) * 0.09, R() * 6, bowl ? 0 : (R() - 0.5) * 0.09)), _s.set(1, 1, 1)); m.setMatrixAt(i, _m); });
+    m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [k, v] of [[0, 1], [0.2, 0.72], [0.45, 0.32], [0.7, 0.1], [1, 0]]) gr.addColorStop(k, `rgb(${Math.round(255 * v)},${Math.round(150 * v)},${Math.round(62 * v)})`); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const pg = new T.PlaneGeometry(1, 1); pg.rotateX(-PI / 2);
+  const gm = TORCH.glow = new T.InstancedMesh(pg, new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), 64);
+  gm.setColorAt(0, new T.Color(1, 1, 1)); gm.frustumCulled = false; gm.renderOrder = 3; scene.add(gm);
+  // four real lights move to the fires nearest the middle of the view and light the soldiers passing by
+  for (let i = 0; i < 4; i++) { const l = new T.PointLight(0xff9a48, 0, 300, 1.6); scene.add(l); TORCH.lights.push({l, t: null, k: 0}); }
+}
+function stepTorches(dt) {
+  const gm = TORCH.glow; if (!gm) return;
+  const night = 1 - dayF, reach = 760 * Math.max(1, zoom), inView = []; let n = 0;
+  for (const t of TORCH.list) {
+    const d = Math.hypot(t.x - target.x, t.y - target.z); if (d > reach) continue;
+    if (!visAt(t.x, t.y)) continue;   // in the fog of war the fire is not seen
+    t.d = d; inView.push(t);
+    const fl = 0.86 + 0.09 * Math.sin(now * 9 + t.ph) + 0.07 * Math.sin(now * 14.3 + t.ph * 3), big = t.bowl ? 1.35 : 1;
+    if (Math.random() < dt * (t.bowl ? 26 : 17)) emit(t.x, t.top, t.y, 1, {add: 1, col: ['#ff7a1e', '#ffa83a', '#ff5a14'][Math.floor(Math.random() * 3)], up: t.bowl ? 30 : 26, spread: t.bowl ? 7 : 3, jit: t.bowl ? 15 : 5, life: 0.6, size: t.bowl ? 19 : 14, grow: -0.6});
+    if (Math.random() < dt * 7) emit(t.x, t.top - 1, t.y, 1, {add: 1, col: '#ffe08a', up: 14, spread: 2, jit: t.bowl ? 9 : 3, life: 0.35, size: t.bowl ? 15 : 10, grow: -0.4});
+    if (Math.random() < dt * 1.1) emit(t.x, t.top + 6, t.y, 1, {add: 1, col: '#ffc060', up: 46, spread: 12, jit: 6, life: 1.4, size: 3});
+    if (n < 64) { const s = (250 + 90 * night) * big * (0.96 + 0.05 * fl); _m.makeScale(s, 1, s); _m.setPosition(t.x, t.z + 2.5, t.y); gm.setMatrixAt(n, _m); gm.setColorAt(n, _c.setScalar((0.08 + 0.46 * night) * fl)); n++; }
+  }
+  gm.count = n; gm.instanceMatrix.needsUpdate = gm.instanceColor.needsUpdate = true;
+  inView.sort((a, b) => a.d - b.d); const want = inView.slice(0, 4), have = TORCH.lights.map(o => o.t);
+  for (const o of TORCH.lights) {
+    if (o.t && !want.includes(o.t)) { o.k = Math.max(0, o.k - dt * 3); if (!o.k) o.t = null; }
+    else if (o.t) o.k = Math.min(1, o.k + dt * 3);
+    if (!o.t) { const t = want.find(w => !have.includes(w)); if (t) { o.t = t; have.push(t); o.l.position.set(t.x, t.top + 12, t.y); } }
+    o.l.intensity = o.t ? o.k * (0.25 + 1.5 * night) * (0.9 + 0.1 * Math.sin(now * 11 + o.t.ph)) : 0;
+  }
+}
 /* water: a painted ripple texture (red: brush strokes, green: a web of light) drifts in two layers over a colour that
    follows the real depth; where the water meets land there is foam that breathes in and out */
 const waterU = {tWater: {value: null}, waterT: {value: 0}, worldK: groundU.worldK};
@@ -1148,8 +1224,8 @@ function buildWater() {
   const m = new T.Mesh(waterGeo(o.pos, o.dat, o.idx), waterMaterial()); m.receiveShadow = true; return m;
 }
 function buildTerrain() {
-  terrainCanvas = buildTerrainCanvas();
-  const tex = new T.CanvasTexture(terrainCanvas); tex.anisotropy = 8;
+  terrainCanvas = buildTerrainCanvas(0.125, true);
+  const tex = new T.CanvasTexture(buildTerrainCanvas(TS)); tex.anisotropy = 8;
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
   splatTex = new T.CanvasTexture(buildSplat()); groundU.splat.value = splatTex; groundU.worldK.value.set(C.MW, C.MH);
   groundMat = groundMaterial(tex); applyGroundDetail();
@@ -1302,6 +1378,12 @@ function makeProj() {
   PJ.arrow = mk(P([['box', [14, 0.9, 0.9], '#8a6a45', [-2, 0, 0]], ['cone', [1.1, 3, 4], '#d8dde3', [6.5, 0, 0], [0, 0, -PI / 2]], ['box', [3, 0.2, 2.4], '#efe6d0', [-8, 0, 0]]]), V, 500);
   PJ.orb = mk(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({color: 0xffffff}), 500);
   PJ.rock = mk(new T.DodecahedronGeometry(1, 0), new T.MeshLambertMaterial({color: 0xffffff}), 300);
+  // the bright streak behind a shot: thin at the tail, and it fades
+  const sg = new T.PlaneGeometry(1, 1); sg.translate(-0.5, 0, 0); sg.rotateX(-PI / 2);
+  const sc = document.createElement('canvas'); sc.width = 64; sc.height = 16; const sx = sc.getContext('2d'), im = sx.createImageData(64, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 64; x++) { const u = x / 63, v = Math.abs(y - 7.5) / 7.5 / Math.max(0.05, u), a = Math.max(0, 1 - v * v) * Math.pow(u, 1.3) * 255, k = (y * 64 + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = a; }
+  sx.putImageData(im, 0, 0);
+  PJ.streak = mk(sg, new T.MeshBasicMaterial({map: new T.CanvasTexture(sc), transparent: true, depthWrite: false, side: T.DoubleSide, fog: false}), 800); PJ.streak.castShadow = false; PJ.streak.renderOrder = 7;
   PJ.orb.castShadow = false;
   for (const k in PJ) PJ[k].setColorAt?.(0, new T.Color(1, 1, 1));
 }
@@ -1425,6 +1507,7 @@ function init(cfg) {
   scene.add(sun, sun.target);
   buildTerrain();
   placeStatics();
+  buildTorches();
   buildShops();
   PA = makePoints(true); PN = makePoints(false);
   makeBars(); makeProj();
@@ -1503,6 +1586,7 @@ function frame(G, meId, dt, nowSec) {
     const hp = hovShop && hovShop !== selShop ? (hovShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][hovShop]) : null;
     ringHovShop.visible = !!hp; if (hp) { ringHovShop.position.set(hp.x, H(hp.x, hp.y) + 2.1, hp.y); ringHovShop.scale.setScalar(hovShop === 'merch' ? 0.9 : 1.1); }
   }
+  stepTorches(dt);
   for (const fg of fountainGlow) if (Math.random() < dt * 14) emit(fg.x + (Math.random() - 0.5) * 70, H(fg.x, fg.y) + 12, fg.y + (Math.random() - 0.5) * 70, 1, {add: 1, col: fg.col, up: 26, spread: 4, life: 1.8, size: 7});
   // daylight and fog of war
   const DAY = {hemi: new T.Color(0xcfe3ff), sun: new T.Color(0xffe0b0), sky: new T.Color(0x8fb3c9)}, NIGHT = {hemi: new T.Color(0x5a70b0), sun: new T.Color(0x9fb4ff), sky: new T.Color(0x1a2540)};
@@ -1698,10 +1782,10 @@ function dying(v, d) {
 }
 
 function drawProjectiles(G) {
-  const n = {arrow: 0, orb: 0, rock: 0};
-  const put = (k, x, y, z, yaw, pitch, s, col) => {
-    const m = PJ[k]; if (n[k] >= m.count) return;
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, pitch, 'YXZ')), _s.set(s, s, s)); m.setMatrixAt(n[k], _m);
+  const n = {arrow: 0, orb: 0, rock: 0, streak: 0};
+  const put = (k, x, y, z, yaw, pitch, s, col, w) => {
+    const m = PJ[k]; if (n[k] >= m.instanceMatrix.count) return;   // not m.count: that is only how many were drawn last time
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, pitch, 'YXZ')), _s.set(s, w || s, w || s)); m.setMatrixAt(n[k], _m);
     m.setColorAt(n[k], _c.set(col || '#ffffff')); n[k]++;
   };
   for (const p of G.proj) {
@@ -1719,22 +1803,23 @@ function drawProjectiles(G) {
     const tv = views.get(t.id), tTop = tv ? tv.rig.top * (tv.rig.root.scale.x || 1) * 0.55 + (tv.rig.fly || 0) : 15;
     const h0 = p.kind === 'tower' ? 70 : p.kind === 'castle' ? 95 : p.fly || p.role === 'flyer' ? 55 : 20;
     let y = H(p.x, p.y) + h0 + (tTop - h0) * f;
-    const yaw = -Math.atan2(t.y - p.y, t.x - p.x);
+    const yaw = -Math.atan2(t.y - p.y, t.x - p.x), mine = p.sid === meIdNow, side = mine ? '#ffc400' : p.team ? '#ff2e1a' : '#1e86ff';
+    const streak = (len, w, col) => put('streak', p.x, y, p.y, yaw, 0, Math.min(len, Math.hypot(p.x - ox, p.y - oy)) + 1, col, w);
     if (p.siege || p.spell) {
       y += Math.sin(PI * f) * Math.min(160, tot * 0.35);
-      put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 4 : 3.4, p.team ? '#6b4a33' : '#2e2e33');
+      put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 6 : 5.4, p.team ? '#6b4a33' : '#2e2e33'); put('streak', p.x, y, p.y, yaw, 0, Math.min(90, Math.hypot(p.x - ox, p.y - oy)) + 1, side, 18);
       if (Math.random() < 0.4) emit(p.x, y, p.y, 1, {col: '#9a948a', up: 2, spread: 2, life: 0.6, size: 9, grow: 1});
       if (rem < 25) { emit(t.x, H(t.x, t.y) + 10, t.y, 16, {add: 1, col: ['#ff9a40', '#ffd36b'], up: 50, spread: 60, life: 0.5, size: 14}); sfx('boom', t.x, t.y, 0.7); }
     } else if (p.kind === 'tower' || p.kind === 'castle') {
-      put('orb', p.x, y, p.y, 0, 0, 5, p.team ? '#ff6a7a' : '#ffe28a');
+      put('orb', p.x, y, p.y, 0, 0, 6, p.team ? '#ff6a7a' : '#ffe28a'); streak(110, 20, side);
       emit(p.x, y, p.y, 1, {add: 1, col: p.team ? '#ff6a7a' : '#ffe28a', up: 0, spread: 3, life: 0.35, size: 14});
     } else {
       const hid = src && lastG.ents.find(e => e.id === p.sid);
       const magic = (hid && hid.kind === 'hero' && (hid.hid === 'oriel' || hid.hid === 'pell')) || p.role === 'healer' || p.role === 'magic';
-      if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, 3.5, col); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); }
-      else if (p.role === 'ranged' && p.team === 1) { put('orb', p.x, y, p.y, 0, 0, 2.6, '#9bd06a'); emit(p.x, y, p.y, 1, {add: 1, col: '#9bd06a', up: 0, spread: 2, life: 0.25, size: 6}); }
-      else if (p.role === 'ranged') put('rock', p.x, y, p.y, now * 9, now * 7, 1.3, '#8a8580');
-      else { const pitch = Math.atan2(tTop - h0, tot) * 0; put('arrow', p.x, y, p.y, yaw, pitch, p.role === 'flyer' && p.team ? 0.7 : 1, '#ffffff'); }
+      if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, mine ? 7 : 5.4, col); streak(mine ? 95 : 62, mine ? 20 : 14, side); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); }
+      else if (p.role === 'ranged' && p.team === 1) { put('orb', p.x, y, p.y, 0, 0, 4.8, '#c4f07a'); streak(58, 13, side); emit(p.x, y, p.y, 1, {add: 1, col: '#9bd06a', up: 0, spread: 2, life: 0.25, size: 6}); }
+      else if (p.role === 'ranged') { put('rock', p.x, y, p.y, now * 9, now * 7, 3.6, '#e8e2d6'); streak(56, 12, side); }
+      else { const pitch = Math.atan2(tTop - h0, tot) * 0; put('arrow', p.x, y, p.y, yaw, pitch, mine ? 2.8 : 2.1, '#ffffff'); streak(mine ? 105 : 66, mine ? 20 : 13, side); }
     }
   }
   for (const k in PJ) { PJ[k].count = n[k]; PJ[k].instanceMatrix.needsUpdate = true; if (PJ[k].instanceColor) PJ[k].instanceColor.needsUpdate = true; }
@@ -1900,11 +1985,11 @@ function poseImage(kind, id, team, st, yaw, size, pitch) {
 window.R3 = {
   init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
-  get terrainCanvas() { return terrainCanvas; }, PAD, TS, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
+  get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf,
-  zoomBy(f) { zoom = cl(zoom * f, 0.7, 2.1); },
+  zoomBy(f) { zoom = cl(zoom * f, 0.6, 2.1); },
   setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.35; },
   sfx,
 };

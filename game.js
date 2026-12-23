@@ -1792,7 +1792,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-R3.init({MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
+R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 

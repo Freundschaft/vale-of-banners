@@ -114,21 +114,21 @@ const TYPES = {
   spell:  {light: 1,    medium: 1,    heavy: 1,    fort: 1,    hero: 0.8,  none: 1},
 };
 const SUM_T = {wisp: ['magic', 'light'], turret: ['pierce', 'heavy'], clay: ['normal', 'heavy'], guardian: ['normal', 'heavy'], warden: ['normal', 'heavy']};
-const typesOf = e => e.kind === 'hero' ? ['hero', 'hero'] : e.kind === 'creep' ? [UT[e.ut].atk, UT[e.ut].def] : e.kind === 'summon' ? SUM_T[e.sm] || ['normal', 'heavy'] : e.kind === 'castle' ? ['chaos', 'fort'] : ['pierce', 'fort'];
+const typesOf = e => e.kind === 'hero' ? ['hero', 'hero'] : e.kind === 'creep' ? [UT[e.ut].atk, UT[e.ut].def] : e.kind === 'wild' ? [WT[e.ut].atk, WT[e.ut].def] : e.kind === 'summon' ? SUM_T[e.sm] || ['normal', 'heavy'] : e.kind === 'castle' ? ['chaos', 'fort'] : ['pierce', 'fort'];
 const UT = {
   pike:     {b: 'yard', atk: 'normal', def: 'heavy', n: 'Pikeman', hp: 340, dmg: 15, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
   sling:    {b: 'yard', atk: 'pierce', def: 'medium', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
   lancer:   {b: 'yard', atk: 'normal', def: 'heavy', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
   priest:   {b: 'chapel', atk: 'magic', def: 'none', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
-  storm:    {b: 'chapel', atk: 'magic', def: 'none', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
+  storm:    {b: 'chapel', atk: 'magic', def: 'none', n: 'Stormcaller', hp: 240, dmg: 21.5, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
   ward:     {b: 'chapel', atk: 'normal', def: 'medium', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
   kite:     {b: 'forge', atk: 'pierce', def: 'heavy', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', sight: [1080, 660], d: 'Clockwork interceptor built to clear the sky.'},
   bombard:  {b: 'forge', atk: 'siege', def: 'heavy', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
   golem:    {b: 'forge', atk: 'normal', def: 'fort', n: 'Bastion Golem', hp: 1100, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
   kestrel:  {b: 'roost', atk: 'pierce', def: 'light', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', sight: [960, 540], d: 'Rider on a great falcon who shoots through armour.'},
   drake:    {b: 'roost', atk: 'chaos', def: 'heavy', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.25, pj: 'melee', sp: 'breath', sight: [960, 540], d: 'A great golden beast that breathes fire.'},
-  thornling:{b: 'warren', atk: 'normal', def: 'light', n: 'Thornling', hp: 160, dmg: 8, ai: 0.96, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
-  spitter:  {b: 'warren', atk: 'pierce', def: 'medium', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
+  thornling:{b: 'warren', atk: 'normal', def: 'light', n: 'Thornling', hp: 178, dmg: 8.5, ai: 0.96, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
+  spitter:  {b: 'warren', atk: 'pierce', def: 'medium', n: 'Spitter', hp: 228, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
   ram:      {b: 'warren', atk: 'siege', def: 'heavy', n: 'Root Ram', hp: 900, dmg: 125, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
   boar:     {b: 'pens', atk: 'normal', def: 'heavy', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
   strider:  {b: 'pens', atk: 'pierce', def: 'light', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
@@ -139,6 +139,17 @@ const UT = {
   colossus: {b: 'totem', atk: 'normal', def: 'heavy', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 75, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
   hydra:    {b: 'totem', atk: 'chaos', def: 'heavy', n: 'Fen Hydra', hp: 2700, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
 };
+// creatures of the woods: they belong to nobody (team 2), sleep until someone hurts them, and never leave their camp for long
+const WT = {
+  barkling: {atk: 'normal', def: 'light', n: 'Barkling', hp: 180, dmg: 9, ai: 1.2, rng: 60, ms: 215, ar: 1, bty: 18, xp: 30, r: 10, d: 'A knee-high stump with a short temper. They never come alone.'},
+  sporecap: {atk: 'magic', def: 'medium', n: 'Sporecap', hp: 170, dmg: 11, ai: 1.6, rng: 300, ms: 185, ar: 0, bty: 21, xp: 34, r: 11, role: 'magic', d: 'A walking mushroom that puffs glowing spores from afar.'},
+  shagtusk: {atk: 'normal', def: 'heavy', n: 'Shagtusk', hp: 640, dmg: 23, ai: 1.5, rng: 75, ms: 225, ar: 3, bty: 56, xp: 88, r: 20, d: 'A shaggy grazer with tusks like ploughshares. Peaceful, until it is not.'},
+  cairn:    {atk: 'normal', def: 'fort', n: 'Cairn Walker', hp: 1200, dmg: 38, ai: 1.9, rng: 85, ms: 165, ar: 4, bty: 125, xp: 190, r: 24, d: 'Old waystones that got up and walked. Whoever strikes it down carries the strength of the stones for 90 seconds.'},
+};
+const CAMP_T = [{n: 'Small camp', who: ['barkling', 'barkling', 'sporecap'], lvl: 1}, {n: 'Tusker camp', who: ['shagtusk', 'barkling', 'barkling'], lvl: 2}, {n: 'Cairn camp', who: ['cairn', 'sporecap', 'sporecap'], lvl: 6}];
+// six on Sunward's half, and the same six for Thornmarch turned by half a turn: x, y, kind
+const CAMPS = [[1560, 2200, 0], [2220, 2210, 1], [2700, 1690, 0], [1500, 3700, 0], [2140, 4200, 1], [3260, 4400, 2]].flatMap(([x, y, k]) => [{x, y, k, team: 0}, {x: MW - x, y: MH - y, k, team: 1}]);
+const CAMP_EVERY = 75, STONE_T = 90;
 const SP_TXT = {
   phalanx: 'Phalanx: +1 armour for each other Pikeman beside it, up to +3.',
   daze: 'Daze: 12% chance to stun the target for 0.7 seconds.',
@@ -360,7 +371,7 @@ const TREES = (() => {
     t.k = t.e && R() < 0.22 ? 'dead' : R() < 0.45 ? 'pine' : 'leafy';
     out.push(t);
   }
-  return out;
+  return out.filter(t => !CAMPS.some(c => dhypot(c.x - t.x, c.y - t.y) < 165));   // clearings for the camps
 })();
 
 /* ---------- terrain height: shared by the renderer and line of sight ---------- */
@@ -587,7 +598,7 @@ function computeVision() {
 const visCell = (team, x, y) => VIS[team][clamp(Math.floor(y / FC), 0, FH - 1) * FW + clamp(Math.floor(x / FC), 0, FW - 1)];
 // a building counts as seen when any part of it is in sight; everything else by where it stands
 const bldSeen = (team, o) => { const k = o.r * 0.7; return !!(visCell(team, o.x, o.y) || visCell(team, o.x + k, o.y) || visCell(team, o.x - k, o.y) || visCell(team, o.x, o.y + k) || visCell(team, o.x, o.y - k)); };
-const canSee = (team, o) => o.team === team || (!(o.veilT > G.t) && (isBld(o) ? bldSeen(team, o) : !!visCell(team, o.x, o.y)));
+const canSee = (team, o) => o.team === team || (!(o.veilT > G.t) && (team > 1 || (isBld(o) ? bldSeen(team, o) : !!visCell(team, o.x, o.y))));
 
 /* ---------- state ---------- */
 let idx = new Map();
@@ -609,7 +620,7 @@ function newGame(heroId, seed, setup) {
   G = {map: MW, sk: 2, gid: seed + ':' + Date.now(), rs: seed | 0, seed: seed | 0, t: 0, tick: 0, nid: 1, ents: [], proj: [], fx: [], pend: [], wave: 0, waveT: 20, over: 0, paused: 0, log: [],
     counts: [0, 1].map(t => Object.fromEntries(UOF[t].map((k, i) => [k, i === 0 ? 2 : i === 1 ? 1 : 0]))),
     bought: [0, 1].map(t => Object.fromEntries(UOF[t].map(k => [k, 0]))),
-    arm: [0, 1].map(() => ({wpn: 0, plt: 0, vit: 0})),
+    arm: [0, 1].map(() => ({wpn: 0, plt: 0, vit: 0})), camps: CAMPS.map(() => ({n: 0, at: 30})),
     spent: 0, ak: [0, 0], merch: {x: MERCH_SPOTS[0].x + 105, y: MERCH_SPOTS[0].y + 40, spot: 0, stock: [], t: MERCH_EVERY}, me: 0};
   idx = new Map();
   for (const team of [0, 1]) {
@@ -637,12 +648,18 @@ function newGame(heroId, seed, setup) {
     if (names[team][i]) h.pn = String(names[team][i]).slice(0, 20);
     G.slots[team][i] = h.id;
   }
+  // one computer hero of each side, from a lane that has two, lives off the camps in the woods
+  for (const team of [0, 1]) {
+    const c = G.slots[team].slice(1).map(get).filter(h => h.ai).sort((a, b) => JUNGLE.indexOf(a.hid) - JUNGLE.indexOf(b.hid))[0];
+    if (c) c.jg = 1;
+  }
   G.me = G.slots[0][0];
   restockMerchant(); rebuildBlk();
   say('The valley wakes. First wave in 20 seconds: click one of your barracks to buy soldiers.', 'hot');
   return G;
 }
 
+const JUNGLE = ['varka', 'brannoc', 'nyx', 'tamsin', 'brenna', 'odo', 'isolde', 'quill', 'pell', 'oriel'];   // who suits it best
 function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
   const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
@@ -689,7 +706,7 @@ const near = (e, r) => { const m = me(); return m && dhypot(m.x - e.x, m.y - e.y
 function armorOf(e) { return (e.kind === 'hero' ? e.ar0 + (e.titT > G.t ? 3 + 3 * e.titL : 0) + (e.elxT > G.t ? 4 : 0) : e.ar) + (e.auraAr || 0); }
 function dmgOf(e) {
   let d = e.kind === 'hero' ? e.bdmg : e.dmg;
-  if (e.kind === 'hero') d *= (e.titT > G.t ? 1.2 + 0.15 * e.titL : 1) * (e.elxT > G.t ? 1.25 : 1);
+  if (e.kind === 'hero') d *= (e.titT > G.t ? 1.2 + 0.15 * e.titL : 1) * (e.stoT > G.t ? 1.15 : 1) * (e.elxT > G.t ? 1.25 : 1);
   return d * (1 + (e.auraDmg || 0)) * (e.witherT > G.t ? 0.7 : 1);
 }
 // seconds between attacks, with everything that hurries it along
@@ -707,7 +724,7 @@ function assistsFor(t, k) {
 // ty: the attack type; without one it counts as a skill
 function hurt(t, amt, src, atk, quiet, ty) {
   if (!t || t.dead || amt <= 0) return 0;
-  if (atk && t.innate === 'evade' && rand() < 0.2) { if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
+  if (atk && t.innate === 'evade' && rand() < 0.2) { stopRecall(t); if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
   const a = armorOf(t);
   let d = amt * TYPES[ty || 'spell'][typesOf(t)[1]] * (a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 1.2);
   if (t.innate === 'wall') d *= 0.85;
@@ -715,9 +732,10 @@ function hurt(t, amt, src, atk, quiet, ty) {
   if (!atk && t.titT > G.t) d *= 0.7;
   if (t.shT > G.t && t.shA > 0) { const k = Math.min(d, t.shA); t.shA -= k; d -= k; }
   t.hp -= d;
+  if (t.kind === 'wild') wake(t, src);
   if (!atk && !quiet && src && src.id === G.me && d >= 1 && typeof document !== 'undefined') fx({k: 'text', x: t.x + crnd(-10, 10), y: t.y - 28, s: String(Math.round(d)), col: '#9fd0ff', life: 0.8});
   if (t.kind === 'hero') {
-    t.recall = 0; t.hurtT = G.t;
+    stopRecall(t); t.hurtT = G.t;
     // remember which enemy heroes hurt this hero (summons count for their owner), for assists
     const by = src && (src.kind === 'hero' ? src : src.kind === 'summon' ? get(src.owner) : null);
     if (by && by.team !== t.team) { if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; by.aggroT = G.t; }
@@ -767,7 +785,7 @@ function onHit(a, t, dmg, plain) {
     let from = t; const hit = new Set([t.id]);
     for (const k of [0.6, 0.4]) {
       let nx = null, nd = 220;
-      for (const o of G.ents) if (!o.dead && o.team !== a.team && o.kind !== 'npc' && !isBld(o) && !hit.has(o.id) && dist(o, from) < nd && canSee(a.team, o)) { nd = dist(o, from); nx = o; }
+      for (const o of G.ents) if (!o.dead && o.team !== a.team && o.kind !== 'npc' && o.kind !== 'wild' && !isBld(o) && !hit.has(o.id) && dist(o, from) < nd && canSee(a.team, o)) { nd = dist(o, from); nx = o; }
       if (!nx) break;
       hurt(nx, d * k, a, true, false, ty); hit.add(nx.id); fx({k: 'beam', x: from.x, y: from.y, x2: nx.x, y2: nx.y, col: a.team ? '#c8ff6a' : '#9fd8ff', life: 0.25}); from = nx;
     }
@@ -820,6 +838,7 @@ function die(t, src) {
   t.dead = 1; t.hp = 0;
   let k = src;
   if (k && k.kind === 'summon') k = get(k.owner) || k;
+  if (t.kind === 'wild') { wildDies(t, k); return; }
   const kt = src ? src.team : 1 - t.team;
   const xp = t.kind === 'hero' ? 100 + 30 * t.lvl : (t.xp || 0);
   if (xp) {
@@ -838,7 +857,9 @@ function die(t, src) {
       const as = assistsFor(t, k);
       say(`${t.name} (level ${t.lvl}) was slain by ${k.name}${as.length ? ', with help from ' + as.map(h => h.name).join(', ') : ''}.`, '', {bad: t.team, bc: 'kill'});
     } else {
-      const as = assistsFor(t, null); if (as.length) say(`${as.map(h => h.name).join(', ')} helped.`, '', {bad: t.team, bc: 'kill'}); G.ak[kt]++; say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, '', {bad: t.team, bc: 'kill'}); }
+      const as = assistsFor(t, null); if (as.length) say(`${as.map(h => h.name).join(', ')} helped.`, '', {bad: t.team, bc: 'kill'});
+      if (kt > 1) say(`${t.name} (level ${t.lvl}) was slain by a ${WT[k.ut].n}.`, '', {bad: t.team, bc: 'kill'});
+      else G.ak[kt]++, say(`${t.name} (level ${t.lvl}) has fallen to the ${FACTIONS[kt].short} army.`, '', {bad: t.team, bc: 'kill'}); }
   } else if (t.kind === 'tower' || t.kind === 'barracks') {
     const g = t.kind === 'tower' ? 150 : 100;
     rebuildBlk();
@@ -853,11 +874,57 @@ function die(t, src) {
   }
 }
 
+/* ---------- the camps in the woods ---------- */
+function spawnCamp(i) {
+  const c = CAMPS[i], T = CAMP_T[c.k], m = Math.min(40, G.t / 60), f = 1 + 0.045 * m;
+  T.who.forEach((ut, j) => {
+    const U = WT[ut], a = j * 2.1 + i, R = j ? 52 : 0, x = c.x + dcos(a) * R, y = c.y + dsin(a) * R;
+    add({kind: 'wild', team: 2, ut, camp: i, x, y, hx: x, hy: y, r: U.r, mhp: Math.round(U.hp * f), dmg: U.dmg * f, ai: U.ai, rng: U.rng, ms: U.ms, ar: U.ar + m * 0.1, bty: U.bty * (1 + 0.025 * m), xp: U.xp * (1 + 0.025 * m), role: U.role || 'melee', tgt: 0, ret: 0, fa: a + 2});
+  });
+  G.camps[i].n = T.who.length;
+}
+// hurting one wakes the whole camp
+function wake(t, src) {
+  if (!src || src.dead || (src.kind !== 'hero' && src.kind !== 'summon')) return;
+  for (const o of G.ents) if (o.kind === 'wild' && o.camp === t.camp && !o.dead && !o.tgt && (!o.ret || dhypot(o.x - o.hx, o.y - o.hy) < 150)) { o.tgt = src.id; o.ret = 0; }
+}
+function wildUpdate(e, dt) {
+  if (e.stunT > 0) return;
+  const away = dhypot(e.x - e.hx, e.y - e.hy);
+  if (e.ret) {   // gave up: back home, healing fast
+    heal(e, e.mhp * 0.25 * dt);
+    if (moveTo(e, e.hx, e.hy, dt) || away < 8 || G.t - e.ret > 8) e.ret = 0;
+    return;
+  }
+  let t = get(e.tgt);
+  if (!t) { e.tgt = 0; if (away > 30) e.ret = G.t; else heal(e, e.mhp * 0.05 * dt); return; }
+  const far = o => dhypot(o.x - e.hx, o.y - e.hy);
+  if (t.dead || far(t) > 520 || away > 400 || !canSee(2, t)) {
+    let b = null, bd = 330;
+    if (away <= 400) for (const o of G.ents) if (!o.dead && (o.kind === 'hero' || o.kind === 'summon') && far(o) < 480 && dist(o, e) < bd && canSee(2, o)) { b = o; bd = dist(o, e); }
+    e.tgt = b ? b.id : 0; if (!b) e.ret = G.t;
+    return;
+  }
+  if (!tryAttack(e, t)) moveTo(e, t.x, t.y, dt);
+}
+function wildDies(t, k) {
+  const c = G.camps[t.camp]; const last = --c.n <= 0; if (last) { c.n = 0; c.at = G.t + CAMP_EVERY; }
+  if (!k || k.team > 1) return;
+  const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team === k.team && dist(h, t) < 720);
+  for (const h of hs) addXp(h, t.xp / hs.length);
+  if (k.kind !== 'hero') return;
+  gainGold(k, t.bty * rnd(0.8, 1.2), true, t); k.ck++; k.wn = (k.wn || 0) + 1; k.wT = G.t;
+  if (last) { heal(k, k.mhp * 0.15); k.mp = Math.min(k.mmp, k.mp + k.mmp * 0.15); fx({k: 'ring', x: k.x, y: k.y, r: 40, col: '#b8ff8a', life: 0.6}); }   // a short rest at an empty camp
+  if (t.ut === 'cairn') { k.stoT = G.t + STONE_T; fx({k: 'ring', x: k.x, y: k.y, r: 90, col: '#7fe0d0', life: 1}); say(`Strength of the Stones: +15% damage and faster healing for ${STONE_T} seconds.`, 'ok', {to: k.id}); }
+}
+
 /* ---------- targeting & movement ---------- */
-function nearestEnemy(e, r, filt) {
+// all: also creatures that are asleep in their camp. Soldiers and buildings never bother with the woods.
+function nearestEnemy(e, r, filt, all) {
   let best = null, bd = r;
   for (const o of G.ents) {
     if (o.dead || o.team === e.team || o.kind === 'npc') continue;
+    if (o.kind === 'wild' && !all && e.kind !== undefined && !(o.tgt && (e.kind === 'hero' || e.kind === 'summon'))) continue;
     if (!canSee(e.team, o)) continue;
     if (filt && !filt(o)) continue;
     const d = dist(e, o) - o.r;
@@ -904,7 +971,7 @@ function fire(e, t) {
     const sp = e.kind === 'hero' ? lvlOf(e, 'split') : 0;
     if (sp) {
       // the nearest ones it can see, soldiers and heroes before buildings
-      const [n, f] = SPLIT(sp), near2 = G.ents.filter(o => !o.dead && o.team !== e.team && o !== t && o.kind !== 'npc' && dist(e, o) - o.r <= e.rng + 40 && canSee(e.team, o));
+      const [n, f] = SPLIT(sp), near2 = G.ents.filter(o => !o.dead && o.team !== e.team && o !== t && o.kind !== 'npc' && (o.kind !== 'wild' || o.tgt || t.kind === 'wild') && dist(e, o) - o.r <= e.rng + 40 && canSee(e.team, o));
       near2.sort((a, b) => isBld(a) - isBld(b) || dist(e, a) - dist(e, b) || a.id - b.id);
       for (const o of near2.slice(0, n)) {
         G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: o.id, sid: e.id, team: e.team, dmg: d * f, sp: 760, kind: 'hero', plain: 1});
@@ -1394,7 +1461,7 @@ function frontPoint(h) {
   const tw = G.ents.filter(e => e.kind === 'tower' && e.team === h.team && e.lane === h.lane && !e.dead).sort((a, b) => dist(b, CASTLE[h.team]) - dist(a, CASTLE[h.team]))[0];
   return tw ? {x: tw.x + (h.team ? -60 : 60), y: tw.y} : {x: CASTLE[h.team].x, y: CASTLE[h.team].y};
 }
-const enemiesNear = (h, r) => G.ents.filter(e => !e.dead && e.team !== h.team && e.kind !== 'npc' && dist(e, h) < r && canSee(h.team, e));
+const enemiesNear = (h, r) => G.ents.filter(e => !e.dead && e.team !== h.team && e.kind !== 'npc' && e.kind !== 'wild' && dist(e, h) < r && canSee(h.team, e));
 function aiThink(h) {
   if (h.hp < h.mhp * 0.4) { const i = h.items.findIndex(x => x && x.id === 'potH'); if (i >= 0) useItem(h, i); }
   const F = FOUNT[h.team];
@@ -1414,7 +1481,8 @@ function aiThink(h) {
   // home to heal, to spend, or for the ultimate once there are points for it; a hero saving for a treasure keeps its gold
   const ultDue = G.t > OPENS(hdef(h).ult) && h.ap >= 8 && !tierOf(h, hdef(h).ult), rich = h.want ? 0 : h.gold;
   const soft = !h.ranged && hdef(h).role !== 'Bulwarks';   // fighters in the thick of it need to leave earlier than archers
-  if (h.hp < h.mhp * (soft ? 0.42 : 0.3) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
+  const calm = h.jg && !enemiesNear(h, 900).length;   // creatures let go of whoever walks away, so the jungler can stay longer
+  if (h.hp < h.mhp * (calm ? 0.25 : soft ? 0.42 : 0.3) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
     h.goHome = 1; h.ord = null;
     if (tierOf(h, 'veil') && enemiesNear(h, 500).length) cast(h, 'veil', h);
     return;
@@ -1424,6 +1492,7 @@ function aiThink(h) {
     const shield = G.ents.filter(e => e.kind === 'creep' && !e.dead && e.team === h.team && dist(e, tw) < tw.rng).length;
     if (shield < 2 || h.hp < h.mhp * 0.5) { const a = datan2(h.y - tw.y, h.x - tw.x); h.ord = {t: 'move', x: h.x + dcos(a) * 200, y: h.y + dsin(a) * 200}; return; }
   }
+  if (h.jg && aiJungle(h)) return;
   const foes = enemiesNear(h, 650);
   if (foes.length) {
     const weak = foes.find(f => f.kind === 'hero' && f.hp < f.mhp * 0.4);
@@ -1438,6 +1507,21 @@ function aiThink(h) {
   if (aiTrip(h)) return;
   const p = frontPoint(h);
   h.ord = {t: 'move', x: p.x + rnd(-40, 40), y: p.y + rnd(-40, 40)};
+}
+// a round through the camps on its own half. With every camp empty, an enemy hero close by, or a player doing the job, it fights in its lane like the others.
+function aiJungle(h) {
+  if (enemiesNear(h, 560).some(e => e.kind === 'hero')) return false;
+  if (G.ents.some(o => o.kind === 'hero' && o.team === h.team && !o.ai && (o.wn || 0) >= 4 && G.t - o.wT < 150)) return false;
+  const can = i => CAMPS[i].team === h.team && G.camps[i].n > 0 && h.lvl >= CAMP_T[CAMPS[i].k].lvl;
+  if (h.jc === undefined || !can(h.jc)) {
+    let b, bd = 1e9; for (let i = 0; i < CAMPS.length; i++) if (can(i) && dist(CAMPS[i], h) < bd) { bd = dist(CAMPS[i], h); b = i; }
+    h.jc = b; if (b === undefined) return false;
+  }
+  const c = CAMPS[h.jc], mob = G.ents.filter(e => e.kind === 'wild' && e.camp === h.jc && !e.dead), up = mob.some(e => e.tgt);
+  if (!up && h.hp < h.mhp * 0.45) { h.goHome = 1; h.ord = null; return true; }
+  if (dist(h, c) > 420) { h.ord = {t: 'move', x: c.x, y: c.y}; return true; }
+  const t = mob.sort((a, b) => a.hp - b.hp || a.id - b.id)[0];
+  aiCast(h, t, mob); h.ord = {t: 'atk', id: t.id}; return true;
 }
 function aiCast(h, t, foes) {
   const ids = h.skills.map(s => s.id), soft = !isBld(t);
@@ -1473,6 +1557,8 @@ function aiCast(h, t, foes) {
     if (ok && !cast(h, id, {x: t.x, y: t.y})) return;
   }
 }
+// being attacked breaks the recall, and the player is told why the hero is still here
+function stopRecall(h) { if (!h.recall) return; h.recall = 0; say('You were attacked: recall interrupted.', 'bad', {to: h.id}); }
 function startRecall(h) { if (G.t < h.recallCd || h.dead) return false; h.recall = G.t + 3; h.ord = null; h.dash = null; return true; }
 
 /* ---------- update ---------- */
@@ -1488,11 +1574,11 @@ function queueCmd(c, at) {
 function command(c) {
   const h = get(c.h); if (!h || h.kind !== 'hero') return 'gone';
   switch (c.t) {
-    case 'move': if (h.dead) return ''; h.recall = 0; h.ord = {t: c.a ? 'amove' : 'move', x: clamp(+c.x || 0, 20, MW - 20), y: clamp(+c.y || 0, 20, MH - 20), id: 0, t0: G.t}; return '';
+    case 'move': if (h.dead) return ''; h.recall = 0; h.ord = {t: c.a ? 'amove' : 'move', x: clamp(+c.x || 0, 20, MW - 20), y: clamp(+c.y || 0, 20, MH - 20), id: 0}; return '';
     case 'atk': { const t = get(c.id); if (h.dead || !t || t.dead || t.team === h.team) return ''; h.recall = 0; h.ord = {t: 'atk', id: t.id}; return ''; }
     case 'stop': h.ord = null; h.recall = 0; h.stopT = G.t; return '';
     case 'hold': if (!h.dead) { h.ord = {t: 'hold', id: 0}; h.recall = 0; } return '';
-    case 'recall': return startRecall(h) ? '' : 'Recall is not ready.';
+    case 'recall': return startRecall(h) ? '' : h.dead ? 'Recall is not ready.' : `Recall is ready in ${Math.ceil(h.recallCd - G.t)} seconds.`;
     case 'buy': {
       const [k, v] = String(c.v).split(':');
       if (k === 'r') return buyRelic(h, v) || '';
@@ -1547,8 +1633,9 @@ function update(dt) {
   G.visT = (G.visT || 0) - dt;
   if (G.visT <= 0) {
     G.visT = 0.2; computeVision();
-    G.wind = [0, 1].map(t => G.ents.some(e => !e.dead && e.team !== t && e.kind !== 'npc' && dist(e, CASTLE[t]) < WIND_R) ? 0 : 1);
+    G.wind = [0, 1].map(t => G.ents.some(e => !e.dead && e.team !== t && e.kind !== 'npc' && e.kind !== 'wild' && dist(e, CASTLE[t]) < WIND_R) ? 0 : 1);
   }
+  G.camps.forEach((c, i) => { if (!c.n && G.t >= c.at) spawnCamp(i); });
   G.waveT -= dt;
   if (G.waveT <= 0) { G.waveT = WAVE_EVERY; spawnWave(); }
   G.merch.t -= dt;
@@ -1594,6 +1681,7 @@ function update(dt) {
     if (e.auraReg) heal(e, e.auraReg * dt);
     if (e.kind === 'creep' || e.kind === 'summon') creepUpdate(e, dt);
     else if (e.kind === 'hero') heroUpdate(e, dt);
+    else if (e.kind === 'wild') wildUpdate(e, dt);
     else if (e.kind === 'tower' || e.kind === 'castle') turretUpdate(e, dt);
   }
   separate();
@@ -1623,12 +1711,12 @@ function update(dt) {
   G.pend = G.pend.filter(q => !q.done);
   G.fx = G.fx.filter(f => G.t - f.t0 < f.life);
   const before = G.ents.length;
-  G.ents = G.ents.filter(e => !(e.dead && (e.kind === 'creep' || e.kind === 'summon')));
+  G.ents = G.ents.filter(e => !(e.dead && (e.kind === 'creep' || e.kind === 'summon' || e.kind === 'wild')));
   if (G.ents.length !== before) { idx = new Map(); for (const e of G.ents) idx.set(e.id, e); }
 }
 
 function separate() {
-  const list = G.ents.filter(e => !e.dead && (e.kind === 'creep' || e.kind === 'summon' || e.kind === 'hero') && !e.fly);
+  const list = G.ents.filter(e => !e.dead && (e.kind === 'creep' || e.kind === 'summon' || e.kind === 'hero' || e.kind === 'wild') && !e.fly);
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
     for (let j = i + 1; j < list.length; j++) {
@@ -1637,7 +1725,7 @@ function separate() {
       const d = dhypot(dx, dy) || 0.01;
       if (d < m) {
         const push = (m - d) / 2, ux = dx / d, uy = dy / d;
-        const wa = a.kind === 'hero' ? 0.3 : 1, wb = b.kind === 'hero' ? 0.3 : 1;
+        const wa = a.kind === 'hero' ? (a.recall ? 0 : 0.3) : 1, wb = b.kind === 'hero' ? (b.recall ? 0 : 0.3) : 1;   // a recalling hero stands fast
         a.x -= ux * push * wa; a.y -= uy * push * wa; b.x += ux * push * wb; b.y += uy * push * wb;
       }
     }
@@ -1669,6 +1757,7 @@ function creepUpdate(e, dt) {
   if (owner && !owner.dead) {
     const f = petTarget(e, owner);
     if (f) t = f;
+    else if (owner.recall && e.ms) t = null;   // no picking fights while their hero recalls
     else if (t && e.ms && dist(e, owner) > 400) { t = null; e.acqT = 0.8; }   // its hero walked on: follow
   }
   // soldiers give up a chase: once they have run 450 from where it began without reaching the target,
@@ -1720,14 +1809,14 @@ function heroUpdate(h, dt) {
   const F = FOUNT[h.team];
   if (h.dead) {
     if (G.t >= h.respawn && !G.over) {
-      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0; h.rootT = h.silT = h.poisT = h.furT = h.titT = h.elxT = h.hasT = h.veilT = h.shT = 0;
+      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0; h.rootT = h.silT = h.poisT = h.furT = h.titT = h.stoT = h.elxT = h.hasT = h.veilT = h.shT = 0;
       say('You are back at your fountain.', 'ok', {to: h.id});
     }
     return;
   }
   for (const k in h.cds) if (h.cds[k] > 0) h.cds[k] -= dt;
   const regen = h.hreg + (h.innate === 'stand' && h.hp < h.mhp * 0.35 ? h.mhp * 0.025 : 0);
-  heal(h, (regen + (h.ireg || 0)) * dt); h.mp = Math.min(h.mmp, h.mp + (h.mreg + (h.imreg || 0) + (h.auraMp || 0)) * dt);
+  heal(h, (regen + (h.ireg || 0) + (h.stoT > G.t ? 6 + h.lvl : 0)) * dt); h.mp = Math.min(h.mmp, h.mp + (h.mreg + (h.imreg || 0) + (h.auraMp || 0)) * dt);
   if (h.icd > 0) h.icd -= dt;
   if (dist(h, F) < 360) { heal(h, h.mhp * 0.2 * dt); h.mp = Math.min(h.mmp, h.mp + h.mmp * 0.2 * dt); }
   if (h.recall) {
@@ -1752,13 +1841,8 @@ function heroUpdate(h, dt) {
   }
   if (o && o.t === 'amove') {
     let t = get(o.id);
-    // Whoever stands where you clicked comes first, then anyone on the way there. An enemy behind the hero does not
-    // hold them back: the click always gets them moving. Soldiers and heroes before buildings.
-    if (!t || t.dead || isBld(t) || dist(h, t) > 520 || !canSee(h.team, t)) {
-      const at = e => dhypot(e.x - o.x, e.y - o.y) < 130 + e.r, gone = G.t - (o.t0 || 0) > 0.8;
-      const way = e => at(e) || (e.x - h.x) * (o.x - h.x) + (e.y - h.y) * (o.y - h.y) > 0 || (gone && !isBld(e) && inRange(h, e));
-      t = nearestEnemy(h, 520, e => !isBld(e) && at(e)) || nearestEnemy(h, 380, e => !isBld(e) && way(e)) || nearestEnemy(h, 380, way); o.id = t ? t.id : 0;
-    }
+    // soldiers, heroes and creatures first; buildings only while nobody is there to fight
+    if (!t || t.dead || isBld(t) || dist(h, t) > 520 || !canSee(h.team, t)) { t = nearestEnemy(h, 380, e => !isBld(e), 1) || nearestEnemy(h, 380); o.id = t ? t.id : 0; }
     if (t) { if (!tryAttack(h, t)) walk(h, t.x, t.y, dt, 50); return; }
     if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; }
     return;
@@ -1799,7 +1883,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, H: terrainH});
+R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, CAMPS, H: terrainH});
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 
@@ -1841,11 +1925,12 @@ function drawMini() {
   const d = w / 250;
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogC, 0, 0, w, h);
   for (const n of NEUT) { const x = n.x * sx, y = n.y * sy, r = 3.4 * d; mctx.beginPath(); mctx.moveTo(x, y - r); mctx.lineTo(x + r, y); mctx.lineTo(x, y + r); mctx.lineTo(x - r, y); mctx.closePath(); mctx.fillStyle = '#7fe0d0'; mctx.fill(); mctx.strokeStyle = '#06201c'; mctx.lineWidth = d; mctx.stroke(); }
+  for (const c of CAMPS) { mctx.beginPath(); mctx.arc(c.x * sx, c.y * sy, (1.8 + c.k * 0.5) * d, 0, 7); mctx.strokeStyle = '#ff9d3c'; mctx.lineWidth = 0.9 * d; mctx.stroke(); }
   mctx.fillStyle = '#c9a0ff'; mctx.beginPath(); mctx.arc(G.merch.x * sx, G.merch.y * sy, 4 * d, 0, 7); mctx.fill();
   for (const e of G.ents) {
     if ((e.dead && !isBld(e)) || !seen(e)) continue;
     const s = (e.kind === 'castle' ? 9 : isBld(e) ? 5 : e.kind === 'hero' ? 6 : 2.6) * d;
-    mctx.fillStyle = e.dead ? '#444' : e.id === G.me ? '#ffffff' : e.team ? '#ff4a5e' : '#ffd447';
+    mctx.fillStyle = e.dead ? '#444' : e.id === G.me ? '#ffffff' : e.kind === 'wild' ? '#ff9d3c' : e.team ? '#ff4a5e' : '#ffd447';
     if (e.kind === 'hero') { mctx.beginPath(); mctx.arc(e.x * sx, e.y * sy, s / 2, 0, 7); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); }
     else mctx.fillRect(e.x * sx - s / 2, e.y * sy - s / 2, s, s);
   }
@@ -1926,6 +2011,7 @@ const bkKind = () => sel.slice(3);
 const neutI = k => /^n\d$/.test(k) ? +k[1] : -1;
 const shopDef = k => neutI(k) >= 0 ? NEUT_DEF[NEUT[neutI(k)].k] : SHOP_DEF[k];
 let shopIn = false;   // your hero has been in reach of the selected shop
+const bark = k => { if (window.VOICE) VOICE.bark(k); };   // your hero answers (voice.js)
 function setSel(k, ent) {
   shopIn = false;
   sel = k || 'hero'; selBk = sel === 'ent' ? null : ent || null; selEnt = sel === 'ent' ? ent.id : 0;
@@ -1945,11 +2031,12 @@ function entName(e) {
   if (e.kind === 'hero') return e.name;
   if (e.kind === 'creep') return UT[e.ut] ? UT[e.ut].n : 'Soldier';
   if (e.kind === 'summon') return SUMMON_N[e.sm] || 'Summon';
+  if (e.kind === 'wild') return WT[e.ut].n;
   if (e.kind === 'barracks') return BK_DEF[e.bk] ? BK_DEF[e.bk].n : 'Barracks';
   return e.kind === 'castle' ? 'Castle' : e.kind === 'tower' ? ['North', 'Middle', 'South'][e.lane] + ' Tower' : 'Unit';
 }
 function entImg(e) {
-  return (e.kind === 'hero' ? imgs.hero[e.hid] : e.kind === 'creep' ? imgs.unit[e.ut] : e.kind === 'summon' ? imgs.unit[e.sm || 'warden'] : e.kind === 'barracks' ? imgs.bld[e.bk] : imgs.bld[e.kind + e.team]) || IC('camp');
+  return (e.kind === 'hero' ? imgs.hero[e.hid] : e.kind === 'creep' || e.kind === 'wild' ? imgs.unit[e.ut] : e.kind === 'summon' ? imgs.unit[e.sm || 'warden'] : e.kind === 'barracks' ? imgs.bld[e.bk] : imgs.bld[e.kind + e.team]) || IC('camp');
 }
 // the pictures and names of the attack and armour type beside the two numbers
 function typeStats(e) {
@@ -1962,11 +2049,11 @@ function typeStats(e) {
 function entInfo(e) {
   const own = e.team === myT(), side = FACTIONS[e.team] ? FACTIONS[e.team].name : 'Neutral';
   $('hname').textContent = entName(e);
-  $('htitle').textContent = e.kind === 'hero' ? `${e.pn ? e.pn + ' · ' : ''}${side}` : side + (own ? '' : ' (enemy)');
+  $('htitle').textContent = e.kind === 'hero' ? `${e.pn ? e.pn + ' · ' : ''}${side}` : e.kind === 'wild' ? CAMP_T[CAMPS[e.camp].k].n : side + (own ? '' : ' (enemy)');
   const sub = $('hsub'); sub.className = e.dead ? 'dead' : '';
   if (e.dead) { sub.textContent = e.kind === 'hero' ? `Fallen. Returns in ${Math.ceil(e.respawn - G.t)}s` : 'Destroyed.'; $('info').classList.remove('unit'); return; }
   $('info').classList.add('unit');
-  const lvl = e.kind === 'hero' ? `Level ${e.lvl} ${hdef(e).race} ${ROLE_ONE[hdef(e).role]}` : e.kind === 'creep' ? `Level ${e.clvl || 1} soldier` : e.kind === 'summon' ? 'Summoned' : 'Building';
+  const lvl = e.kind === 'hero' ? `Level ${e.lvl} ${hdef(e).race} ${ROLE_ONE[hdef(e).role]}` : e.kind === 'creep' ? `Level ${e.clvl || 1} soldier` : e.kind === 'summon' ? 'Summoned' : e.kind === 'wild' ? (e.tgt ? 'Wild creature, angry' : e.ret ? 'Wild creature, going home' : 'Wild creature, asleep') : 'Building';
   const dmg = e.dmg || e.kind === 'hero' ? dmgOf(e) : 0, ar = armorOf(e);   // with auras and effects, as in the status row
   sub.textContent = lvl;
   typeStats(e); $('sDmg').parentElement.parentElement.style.display = dmg ? '' : 'none';
@@ -1979,8 +2066,8 @@ const HERO_CARD = [
   {act: 'move', key: 'M', icon: 'move', n: 'Move', d: 'Then click the ground: walk there and ignore enemies on the way.'},
   {act: 'stop', key: 'S', icon: 'stop', n: 'Stop', d: 'Stop moving and stop attacking.'},
   {act: 'hold', key: 'H', icon: 'hold', n: 'Hold Position', d: 'Stay on this spot. Attacks enemies in range but never chases.'},
-  {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way. Pressing A twice does the same at the cursor.'},
-  {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Moving or taking damage cancels it. 20 second cooldown.'},
+  {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
+  {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Your hero stands still and does not fight. Moving or being attacked cancels it. 20 second cooldown.'},
   {slot: 5, key: 'F'}, {slot: 4, key: 'T'}, {slot: 6},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
 ];
@@ -2108,7 +2195,7 @@ $('inv').addEventListener('contextmenu', e => {
 function setTarg(t) {
   targ = t || null; document.body.dataset.targ = targ || ''; hover();
   const h = $('hint'); h.hidden = !targ;
-  if (targ) h.textContent = targ === 'move' ? 'Move: click a spot, or press M again to go to the cursor. Esc cancels.' : 'Attack: click an enemy or the ground, or press A again to go to the cursor. Esc cancels.';
+  if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
 }
 function aimPoint(m) {
   if (pointer && pointer.mouse && G.t - pointer.t < 30) return {x: pointer.wx, y: pointer.wy};
@@ -2215,6 +2302,7 @@ const TIPS = {
     if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
       if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>${typeLines(e)}`; }
       if (e.kind === 'creep' && UT[e.ut]) return tHead(UT[e.ut].n) + `<p>${UT[e.ut].d}</p>${SP_TXT[UT[e.ut].sp] ? `<p class="nx">${SP_TXT[UT[e.ut].sp]}</p>` : ''}${typeLines(e)}` + (e.team !== myT() && e.bty ? tRows([['Gold for the last hit', `${Math.round(e.bty * 0.8)} - ${Math.round(e.bty * 1.2)}`]]) : '');
+      if (e.kind === 'wild') return tHead(WT[e.ut].n) + `<p>${WT[e.ut].d}</p><p class="nx">Lives in the woods and sleeps until it is hurt. Follows an attacker a short way, then goes home and heals. Whoever clears a camp gets 15% of their health and mana back. The camp fills again ${CAMP_EVERY} seconds after it was cleared.</p>${typeLines(e)}` + tRows([['Gold for the last hit', `${Math.round(e.bty * 0.8)} - ${Math.round(e.bty * 1.2)}`]]);
       if (e.kind === 'tower') return tHead(entName(e)) + `<p>Shoots at enemies in range, and turns on heroes who attack an allied hero near it. Destroying it gives every hero on the other side 150 gold.</p>${typeLines(e)}`;
       if (e.kind === 'barracks') return tHead(entName(e)) + `<p>${BK_DEF[e.bk].d} While it stands, its soldiers march down this lane. Destroying it gives every hero on the other side 100 gold.</p>${typeLines(e)}`;
       return e.kind === 'castle' ? castleTip(e.team) + typeLines(e) : tHead(entName(e)) + '<p>Summoned by a hero. It attacks what its hero attacks, defends its hero, and fades after a while.</p>' + typeLines(e); }
@@ -2263,7 +2351,7 @@ const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipO
 /* ----- learning skills ----- */
 function learned(id, r) {
   const m = me(); if (!m) return;
-  if (r) note(r); else R3.sfx('level');
+  if (r) note(r); else { R3.sfx('level'); bark('learn'); }
   updateCmd(); refreshTip();
 }
 const PANELS = ['quests', 'allies', 'logp'];
@@ -2340,6 +2428,7 @@ function statusOf(e) {
     if (dist(e, F) < 360) put('fount', 'fount', 'Fountain', 1, '<p>Restores 20% of health and mana every second.</p>');
     if (e.innate === 'stand' && e.hp < e.mhp * 0.35) put('stand', INNATE_ICON.stand, esc(hdef(e).idesc.split(': ')[0]), 1, '<p>Below 35% health: regenerates 2.5% of its health every second.</p>');
     if (left(e.titT)) put('titan', 'titan', SK.titan.n, 1, `<p>+${20 + 15 * e.titL}% damage, +${3 + 3 * e.titL} armour and 30% less damage from skills.</p>`, left(e.titT));
+    if (left(e.stoT)) put('stones', 'stones', 'Strength of the Stones', 1, `<p>+15% attack damage and ${6 + e.lvl} health per second, from a Cairn Walker.</p>`, left(e.stoT));
     if (left(e.furT)) put('fury', 'fury', SK.fury.n, 1, `<p>Attacks ${20 + 6 * e.furL}% faster and moves 10% faster.</p>`, left(e.furT));
     if (left(e.veilT)) put('veil', 'veil', SK.veil.n, 1, '<p>Enemies cannot see it, and it moves 25% faster. Attacking or casting ends this.</p>', left(e.veilT));
     if (left(e.elxT)) put('elixir', 'elixir', 'Elixir of Wrath', 1, '<p>+25% attack damage and +4 armour.</p>', left(e.elxT));
@@ -2503,7 +2592,7 @@ function hover() {
   const m = me(), at = mouseAt; let cur = '', h = null, sh = null;
   if (m && at && !drag && !steer) { h = R3.pickEntity(at.x, at.y, pickable); sh = h ? null : R3.pickShop(at.x, at.y); }
   R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
-  const foe = h && h.team !== m.team && h.team <= 1;
+  const foe = h && h.team !== m.team && (h.team <= 1 || h.kind === 'wild');
   if (steer && steer.walk) cur = 'steer';
   else if (targ) cur = targ === 'move' ? 'move' : foe ? 'attack' : 'strike';
   else if (steer && steer.foe || foe) cur = 'attack';
@@ -2533,14 +2622,14 @@ function endDrag() {
   const x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
   const inBox = e => { const p = R3.screenOf(e.x, e.y, 12); return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1; };
   const m = me();
-  if (m && !m.dead && inBox(m)) { setSel('hero'); return; }
+  if (m && !m.dead && inBox(m)) { setSel('hero'); bark('sel'); return; }
   const own = G.ents.find(e => !e.dead && e.team === myT() && e.kind !== 'hero' && !isBld(e) && inBox(e));
   if (own) setSel('ent', own);
 }
 // right click (or a tap on a touch screen): walk there, or attack the enemy under the cursor
 function order(ev, m, w) {
   if (m.dead) return;
-  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m)); startSteer(ev, tgt ? 1 : 0);
+  const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m)); startSteer(ev, tgt ? 1 : 0); bark(tgt ? 'atk' : 'move');
   if (tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
   else { send({t: 'move', x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: '#9fe07a', life: 0.4}); }
 }
@@ -2578,6 +2667,7 @@ function press(ev) {
   if (targ) {
     const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m), true);
     const mode = targ; setTarg(null); if (m.dead) return;
+    bark(mode === 'amove' ? 'atk' : 'move');
     if (mode === 'amove' && tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
     else { send({t: 'move', a: mode === 'amove' ? 1 : 0, x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: mode === 'amove' ? '#ff4a3a' : '#fff1c9', life: mode === 'amove' ? 0.6 : 0.4}); }
     return;
@@ -2585,7 +2675,7 @@ function press(ev) {
   if (ev.button === 2) { order(ev, m, w); return; }
   // left click: select what is under the cursor
   const e = R3.pickEntity(ev.clientX, ev.clientY, pickable);
-  if (e && e.id === m.id) { setSel('hero'); return; }
+  if (e && e.id === m.id) { setSel('hero'); bark('sel'); return; }
   if (e && e.kind === 'barracks' && e.team === myT()) { setSel('bk:' + e.bk, e); return; }
   const sh = !e || e.team === myT() ? R3.pickShop(ev.clientX, ev.clientY) : null;
   if (sh) { setSel(sh); return; }
@@ -2609,7 +2699,7 @@ addEventListener('keydown', ev => {
   if (k === 'tab') { if (!ev.repeat) showScore(true); ev.preventDefault(); return; }
   if (k === 'escape' && !$('score').hidden) { showScore(false); ev.preventDefault(); return; }
   if (k === 'escape' && targ) { setTarg(null); ev.preventDefault(); return; }
-  if (k === 'escape' || k === 'f1') { if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') { if (NET) menuOpen = !menuOpen; else setPause(!G.paused); } ev.preventDefault(); return; }
+  if (k === 'escape' || k === 'f1') { if (k === 'f1') bark('sel'); if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') { if (NET) menuOpen = !menuOpen; else setPause(!G.paused); } ev.preventDefault(); return; }
   if (k === 'p' || k === 'f10') { setPause(!G.paused); ev.preventDefault(); return; }
   if (k === 'f9') { togglePanel('quests'); ev.preventDefault(); return; }
   if (k === 'f11') { togglePanel('allies'); ev.preventDefault(); return; }
@@ -2621,8 +2711,6 @@ addEventListener('keydown', ev => {
   if (!c) return;
   if (ev.repeat) { ev.preventDefault(); return; }   // a key held a little too long counts once
   if ('shba'.includes(k)) { steer = null; hover(); }   // stop, hold, recall and attack-move replace the held walk
-  // the same key again: go where the cursor is, without a click (touchpads swallow a tap made right after a key press)
-  if (c.act && c.act === targ && mouseAt) { press({button: 0, buttons: 1, clientX: mouseAt.x, clientY: mouseAt.y, pointerType: 'mouse'}); ev.preventDefault(); return; }
   runCmd(c); ev.preventDefault();
 });
 
@@ -2657,7 +2745,7 @@ cmdHook = (c, r) => {
     case 'cast': if (r === 'mana') note('Not enough mana.'); else if (r === 'cooldown') note('Spell is not ready yet.'); else if (r === 'notarget') note('No target in range.'); else if (r === 'silenced') note('You are hushed and cannot cast.'); else if (r === 'rooted') note('Roots hold you in place.'); break;
     case 'learn': learned(c.s, r); break;
     case 'forget': if (r) note(r); else { say(`You forgot ${SK[c.s].n}. +${c.pts} skill points.`, 'ok'); R3.sfx('coin'); } cardCache = null; refreshTip(); hud(); break;
-    case 'recall': if (r) note(r); else say('Recalling home in 3 seconds. Moving cancels it.'); break;
+    case 'recall': if (r) note(r); else say('Recalling home in 3 seconds. Moving or being attacked cancels it.'); break;
   }
 };
 

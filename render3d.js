@@ -178,7 +178,7 @@ function artTree(key) {
   return R;
 }
 const RIDE = {lancerR: 'thrust', boarR: 'throw', striderR: 'slam'};
-const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam', trader: 'staff'};
+const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam', trader: 'staff', barkling: 'dual', cairn: 'slam'};
 const artUnit = id => ART_STYLE[id] ? artBiped(id, ART_STYLE[id]) : artTree(id);
 function loadArt(onProg) {
   const jobs = Object.keys(ART_FILES).length + GROUND_TEX.length; let done = 0;
@@ -615,7 +615,7 @@ const LOOK = {
 };
 // how big each soldier stands in the world
 const USCALE = {pike: 1, sling: 0.9, lancer: 1.1, priest: 1.05, storm: 1.05, ward: 1.12, kite: 1, bombard: 1.05, golem: 1.4, kestrel: 1.15, drake: 1.3,
-  thornling: 0.72, spitter: 1, ram: 1.25, boar: 1.12, strider: 1.15, bat: 0.85, moth: 1.15, hex: 1.05, rot: 1.15, colossus: 1.5, hydra: 1.3};
+  thornling: 0.72, spitter: 1, ram: 1.25, boar: 1.12, strider: 1.15, bat: 0.85, moth: 1.15, hex: 1.05, rot: 1.15, colossus: 1.5, hydra: 1.3, barkling: 0.72, sporecap: 0.95, shagtusk: 1.25, cairn: 1.5};
 const WARDEN = () => biped('warden', {bulk: 1.2, legC: '#4c7a55', armC: '#9fc6a0', skin: '#bfe3c0', style: 'slam', top: 26,
   torso: [['dod', [7.5], '#9fc6a0', [0, 7, 0]], ['dod', [4], '#bfe3c0', [1, 15.5, 0]], ...pads('#4c7a55', 11, 7, 1.3)],
   armBase: [['box', [3.5, 10, 3.5], '#9fc6a0', [0, -5, 0]], ['dod', [3.6], '#4c7a55', [0, -11, 0]]],
@@ -1037,6 +1037,8 @@ function buildTerrainCanvas(TS, map) {
   for (let i = 0; i < 700 * AF; i++) { const x = R() * (C.MW + PAD * 2) - PAD, y = R() * (C.MH + PAD * 2) - PAD, e = x > C.riverX(y);
     g.fillStyle = e ? ['rgba(150,70,40,.22)', 'rgba(110,60,70,.2)', 'rgba(170,130,50,.22)'][i % 3] : ['rgba(70,140,50,.25)', 'rgba(150,170,70,.18)', 'rgba(40,100,40,.22)'][i % 3];
     g.beginPath(); g.ellipse(x, y, 20 + R() * 70, 12 + R() * 34, R() * 3, 0, 7); g.fill(); }
+  // the camps: bare trodden earth, thinning out towards the trees
+  for (const c of C.CAMPS || []) for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = 135 * Math.sqrt(R()), s = (1 - d / 175) * 46; g.fillStyle = c.k === 2 ? 'rgba(112,106,92,.2)' : 'rgba(118,90,56,.2)'; g.beginPath(); g.ellipse(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, s, s * 0.7, R() * 3, 0, 7); g.fill(); }
   // cliff faces and plateau rims, read from the height field
   for (let y = -PAD; y < C.MH + PAD; y += 10) for (let x = -PAD; x < C.MW + PAD; x += 10) {
     const sl = (Math.abs(H(x + 5, y) - H(x - 5, y)) + Math.abs(H(x, y + 5) - H(x, y - 5))) / 10;
@@ -1104,7 +1106,25 @@ function dressNature() {
   plant('deadtree', N.dead, () => '#c8bcae');
   for (const k of [0, 1]) plant('rock' + k, N.rocks.filter((t, i) => (i % 3 === 0) === !!k), (m, t) => t.s > 1.2 ? '#a8a39a' : '#bab4a8', t => _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r * 2, 0)), _s.set(t.s * 1.1, t.s, t.s)));
   plant('shroom', N.shrooms, () => '#ffffff');
+  buildCamps();
   for (const r of RUINS) { const m = ART.ruin.clone(true); m.position.set(r.x, H(r.x, r.y), r.y); m.rotation.y = r.r; scene.add(m); }
+}
+// the campsites in the woods: a worn hollow ringed with what its dwellers dragged home
+let campMesh = null;
+function buildCamps() {
+  if (campMesh) scene.remove(campMesh); campMesh = new T.Group(); scene.add(campMesh);
+  const rock = ['ico', [8, 0], '#8f8878', [0, 5, 0], [0.4, 0.3, 0], [1.2, 0.9, 1]], G = {
+    log: P([['cyl', [6, 7, 46, 8], '#6b4a33', [0, 6, 0], [0, 0, PI / 2]], ['cyl', [5, 5, 0.8, 8], '#c9a06a', [23.2, 6, 0], [0, 0, PI / 2]], ['cyl', [5.6, 5.6, 0.8, 8], '#c9a06a', [-23.2, 6, 0], [0, 0, PI / 2]], ['cyl', [2, 2.6, 12, 6], '#5a3d29', [6, 13, 3], [0.4, 0, 0.3]], ['ico', [6, 0], '#5a7a38', [-8, 12, 0], 0, [1.6, 0.4, 1]]]),
+    stone: P([rock, ['ico', [5, 0], '#a49c8a', [10, 3, 5]], ['ico', [4, 0], '#7d766a', [-9, 3, 4]], ['ico', [5, 0], '#5a7a38', [-1, 11, 0], 0, [1.2, 0.35, 1]]]),
+    bones: P([['cyl', [1, 1, 16, 5], '#e8dcc0', [0, 1.4, 0], [0, 0.4, PI / 2]], ['cyl', [1, 1, 13, 5], '#ddd0b2', [2, 1.6, 5], [0, -0.7, PI / 2]], ['sph', [3.6, 7, 5], '#e8dcc0', [9, 3, -4], 0, [1.3, 0.9, 1]], ...[0, 1, 2].map(i => ['tor', [5, 0.7, 4, 8, PI], '#ddd0b2', [-8 - i * 3.4, 0.5, 3], [0, PI / 2, 0]])]),
+    menhir: P([['box', [11, 44, 8], '#8f8878', [0, 20, 0], [0.06, 0, 0.08]], ['box', [9, 5, 6.6], '#a49c8a', [2, 43, 0], [0.06, 0, 0.3]], ['ico', [6, 0], '#5a7a38', [0, 2, 3], 0, [1.6, 0.6, 1]], ['tor', [3, 0.7, 4, 9], '#6fe8d8', [0.6, 30, 4.6], [0.06, 0, 0]]]),
+  };
+  const L = {log: [], stone: [], bones: [], menhir: []}, R = mulberry(57);
+  for (const c of C.CAMPS || []) { const n = 9, a0 = R() * 6;
+    for (let i = 0; i < n; i++) { if (i % 3 === 2 && c.k < 2) continue; const a = a0 + i / n * PI * 2 + R() * 0.25, d = 118 + R() * 22, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
+      L[c.k === 2 ? (i % 2 ? 'stone' : 'menhir') : c.k === 1 ? (i % 3 ? 'stone' : 'log') : (i % 3 ? 'log' : 'stone')].push({x, y, r: -a + PI / 2 + (R() - 0.5) * 0.5, s: 0.8 + R() * 0.35}); }
+    for (let i = 0; i < 1 + c.k; i++) { const a = R() * 6.28, d = 62 + R() * 30; L.bones.push({x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, r: R() * 6, s: 0.8 + R() * 0.4}); } }
+  for (const k in L) { if (!L[k].length) continue; const m = new T.InstancedMesh(G[k], V, L[k].length); L[k].forEach((t, i) => m.setMatrixAt(i, _m.compose(_p.set(t.x, H(t.x, t.y) - 0.5, t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(t.s, t.s, t.s)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; campMesh.add(m); }
 }
 // fountains, shops and the merchant; built again once the models are there
 let statics = [];
@@ -1259,6 +1279,7 @@ function buildTerrain() {
     list.forEach((t, i) => { fn(t, _m); m.setMatrixAt(i, _m); if (colorFn) m.setColorAt(i, col.set(colorFn(t))); });
     m.castShadow = shadow; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); NATURE.old.push(m); return m;
   };
+  for (let i = rocks.length; i--;) if ((C.CAMPS || []).some(c => Math.hypot(c.x - rocks[i].x, c.y - rocks[i].y) < 112)) rocks.splice(i, 1);   // nobody sleeps inside a boulder
   Object.assign(NATURE, {leafy, pines, dead, rocks, shrooms});
   const place = (t, dy, sx, sy) => _m.compose(_p.set(t.x, H(t.x, t.y) + dy * t.s, t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(sx * t.s, sy * t.s, sx * t.s));
   const trunk = new T.CylinderGeometry(2.6, 4, 24, 6); trunk.translate(0, 12, 0);
@@ -1540,7 +1561,7 @@ function resetViews() {
 function makeView(e) {
   let R;
   if (e.kind === 'hero') R = heroRig(e.hid, e.team);
-  else if (e.kind === 'creep' || e.kind === 'summon') R = unitRig(e.kind === 'summon' ? (e.sm || 'warden') : e.ut);
+  else if (e.kind === 'creep' || e.kind === 'summon' || e.kind === 'wild') R = unitRig(e.kind === 'summon' ? (e.sm || 'warden') : e.ut);
   else R = buildingRig(e);
   const yaw = e.kind === 'castle' ? 0 : -(e.fa ?? (e.team ? PI : 0));
   const v = {rig: R, walk: Math.random() * 6, mv: 0, yaw, lx: e.x, ly: e.y, atkT: e.atkT ?? -99, castT: e.castT ?? -99, hp: e.hp, kb: 0, seed: Math.random() * 9, roll: 0, deadAt: e.dead ? -99 : 0, wasDead: !!e.dead};
@@ -1703,7 +1724,7 @@ function frameGame(G, me, dt) {
       bar(e.x, gh + top + 6, e.y, 46, e.hp / e.mhp, e.team !== myTeam ? '#e0566c' : '#f2c14e', 5);
       bar(e.x, gh + top, e.y, 46, e.mp / e.mmp, '#5a8fd8', 3);
       if (hr < heroRings.length) { const r = heroRings[hr++]; r.visible = true; r.position.set(e.x, gh + 1.5, e.y); r.material.color.set(e.id === meId() ? 0xfff1c9 : e.team !== myTeam ? 0xff5a6a : 0x9fd06a); r.scale.setScalar(e.id === meId() ? 0.001 : 1); }
-    } else bar(e.x, gh + top, e.y, e.r * 2.6, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team !== myTeam ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
+    } else bar(e.x, gh + top, e.y, e.r * 2.6, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team > 1 ? '#e0a24a' : e.team !== myTeam ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
   }
   for (let i = hr; i < heroRings.length; i++) heroRings[i].visible = false;
   // vanished units -> ghosts
@@ -1721,15 +1742,14 @@ function frameGame(G, me, dt) {
   const ps = pickId && G.ents.find(e => e.id === pickId && !e.dead);
   ringPick.visible = !!ps && !isHidden(ps);
   if (ringPick.visible) { const s = ringScale(ps); ringPick.position.set(ps.x, H(ps.x, ps.y) + 2.4, ps.y); ringPick.scale.setScalar(s); ringPick.material.color.set(ps.team === myTeam ? 0x52e052 : ps.team > 1 ? 0xf0d040 : 0xff4a3a); }
-  // enemy towers near your hero show how far they shoot
+  // an enemy tower that has picked your hero as its target shows how far it shoots, so you see the way out
   let tr = 0;
   if (me && !me.dead) for (const e of G.ents) {
     if (tr >= towerRings.length) break;
-    if ((e.kind !== 'tower' && e.kind !== 'castle') || e.dead || e.team === myTeam) continue;
-    const reach = e.rng + e.r + (me.r || 16), d = Math.hypot(e.x - me.x, e.y - me.y);
-    if (d > reach + 260) continue;
+    if ((e.kind !== 'tower' && e.kind !== 'castle') || e.dead || e.team === myTeam || e.tgt !== me.id) continue;
+    const reach = e.rng + e.r + (me.r || 16);
     const r = towerRings[tr++]; r.visible = true; r.position.set(e.x, H(e.x, e.y) + 1.5, e.y); r.scale.setScalar(reach);
-    r.material.opacity = cl(1 - (d - reach) / 260, 0, 1) * (d < reach ? 0.75 : 0.45);
+    r.material.opacity = 0.7 + 0.15 * Math.sin(now * 6);
   }
   for (let i = tr; i < towerRings.length; i++) towerRings[i].visible = false;
   // recalling heroes: a pale blue circle at their feet that closes in as the recall completes
@@ -1949,7 +1969,7 @@ function iconImages(heroes, units, kinds) {
     .concat(units.map(k => ['u:' + k, () => unitRig(k, 1), -0.5, ['pike', 'lancer', 'ward'].includes(k) ? 0.8 : 1]))
     .concat((kinds || []).map(([k, team]) => ['b:' + k, () => buildingRig({kind: 'barracks', team, bk: k}), team && ART[k] ? PI - 0.7 : -0.7, 0.92]))
     .concat([0, 1].flatMap(team => [['b:tower' + team, () => buildingRig({kind: 'tower', team}), team && ART.tower1 ? PI - 0.7 : -0.7, 0.85], ['b:castle' + team, () => buildingRig({kind: 'castle', team}), team && ART.castle1 ? PI - 0.7 : -0.7, 0.85]]))
-    .concat(['wisp', 'turret', 'guardian', 'warden', 'clay'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
+    .concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn'].map(k => ['u:' + k, () => unitRig(k, 1), -0.5]));
   const all = snapshots(list, 160), out = {hero: {}, unit: {}, bld: {}};
   for (const k in all) { const [t, id] = k.split(':'); out[t === 'h' ? 'hero' : t === 'u' ? 'unit' : 'bld'][id] = all[k]; }
   return out;
@@ -1992,6 +2012,7 @@ window.R3 = {
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf,
   zoomBy(f) { zoom = cl(zoom * f, 0.6, 2.1); },
+  audio() { return AC; }, isMuted() { return muted; },
   setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.35; },
   sfx,
 };

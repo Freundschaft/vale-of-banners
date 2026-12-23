@@ -273,6 +273,7 @@ const D = {
     line(g, [[8, 10], [27, 26]], '#d8b07a', 4); line(g, [[56, 10], [37, 26]], '#d8b07a', 4); circ(g, 27, 26, 4, '#8a5a2c'); circ(g, 37, 26, 4, '#8a5a2c'); },
   phalanx(g) { bg(g, '#3a4f7a', '#0a101c'); for (const x of [14, 32, 50]) { line(g, [[x, 58], [x, 14]], '#8a6a45', 3); poly(g, [[x, 4], [x + 4, 15], [x - 4, 15]], '#eef2f6'); }
     for (const x of [14, 50, 32]) { circ(g, x, 42, 12, grad(g, x - 10, 32, x + 10, 54, ['#7fa0d8', '#2c4680']), '#e9c46a', 2.5); circ(g, x, 42, 3.5, '#e9c46a'); } },
+  stones(g) { bg(g, '#2a6a66', '#061614'); for (const [x, y, w, h] of [[16, 46, 32, 10], [19, 35, 26, 10], [22, 25, 20, 9], [26, 16, 12, 8]]) poly(g, [[x, y + 2], [x + 3, y], [x + w - 2, y + 1], [x + w, y + h - 2], [x + w - 3, y + h], [x + 1, y + h - 1]], grad(g, x, y, x, y + h, ['#d8d0be', '#776f62']), '#1a1814'); glow(g, '#6ffff0', 8); g.fillStyle = '#9ffff0'; for (const y of [33.5, 44.5, 23.5]) g.fillRect(25, y, 14, 1.6); },
   fount(g) { bg(g, '#2a6a7a', '#06161c'); poly(g, [[8, 40], [56, 40], [50, 56], [14, 56]], grad(g, 8, 40, 8, 56, ['#dcd3c0', '#7d7463']), '#2a241a'); g.beginPath(); g.ellipse(32, 40, 24, 6, 0, 0, P2); g.fillStyle = '#5ac8e8'; g.fill();
     glow(g, '#bff4ff', 8); for (const [dx, h] of [[-15, 16], [15, 16], [-7, 6], [7, 6]]) { g.beginPath(); g.moveTo(32, 38); g.quadraticCurveTo(32 + dx * .7, h, 32 + dx, 38); g.strokeStyle = '#d8f8ff'; g.lineWidth = 3; g.stroke(); } },
   // attack types

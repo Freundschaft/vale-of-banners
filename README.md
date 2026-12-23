@@ -50,3 +50,7 @@ Any hero can learn any skill. Skill points come from levels (2 each) and enemy h
 ## Keys worth knowing
 
 Hold **Tab** for the scoreboard. Right-click a skill in its shop to forget it.
+
+## Hero voices
+
+The voices are computer-generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and changed with ffmpeg effects. `tools/voice/make.py` makes them; the model itself is not part of this repository.

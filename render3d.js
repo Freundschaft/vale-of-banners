@@ -916,7 +916,7 @@ function shopModel(kind, team) {
   return g;
 }
 const shopGlows = [], shopPosT = [{}, {}]; let myTeam = 0;
-let ringSel, ringPick, towerRings = [], recallRings = [], auraDiscs = [], auraTex = null;
+let aim = null, aimM = null, pickLay = null, guideMark = null, guideAt = null, ringSel, ringPick, towerRings = [], recallRings = [], auraDiscs = [], auraTex = null;
 // aura colours: Rally Horn (damage), Bark Skin (armour), Hymn (healing), Strider war drums (soldiers' damage)
 const AURA_COL = {glow: 0xffc85a, clear: 0x6ab8ff, bulw: 0xc8d8e8, march: 0x6fe0a8, titan: 0xff8a3a, fury: 0xff4a2a, ward: 0xffc04a, veil: 0x9a8ad8, horn: 0xff7a3a, bark: 0x7fd65a, hymn: 0xffe07a, drums: 0xff9a4a, wind: 0x8fe0ff};
 function makeAuraTex() {
@@ -929,13 +929,56 @@ function makeAuraTex() {
   const gr = g.createRadialGradient(m, m, 20, m, m, 118); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.8, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(255,255,255,.25)'); g.fillStyle = gr; g.beginPath(); g.arc(m, m, 118, 0, 7); g.fill();
   const t = new T.CanvasTexture(c); return t;
 }
+// ----- aiming a skill: its reach around the hero, its shape on the ground and rings under whoever it would hit -----
+// Every piece is a small grid laid over the hills, so it follows the ground.
+function aimTex(sides) {   // u runs from the hero (or the middle) outwards, v along the edge
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    let e = 127 - x; if (sides) e = Math.min(e, y * 1.2, (127 - y) * 1.2);
+    const i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = e < 5 ? 235 : 40 + 75 * Math.exp(-(e - 5) / 16);
+  }
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function aimGrid(nu, nv, tex, op) {
+  const pos = new Float32Array((nu + 1) * (nv + 1) * 3), uv = [], idx = [], g = new T.BufferGeometry();
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { uv.push(i / nu, j / nv); if (i < nu && j < nv) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } }
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({map: tex || null, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, fog: false}));
+  m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m);
+  m.lay = f => { let k = 0; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = f(i / nu, j / nv); pos[k++] = p[0]; pos[k++] = H(p[0], p[1]) + 3; pos[k++] = p[1]; } g.attributes.position.needsUpdate = true; m.visible = true; };
+  return m;
+}
+function drawAim(now) {
+  if (!aimM) { const t = aimTex(0), s = aimTex(1); aimM = {disc: aimGrid(10, 72, t, 0.8), wedge: aimGrid(14, 20, s, 0.8), reach: aimGrid(1, 128, null, 0.7), see: aimGrid(1, 96, null, 0.35), hits: []}; }
+  for (const k of ['disc', 'wedge', 'reach', 'see']) aimM[k].visible = false;
+  for (const r of aimM.hits) r.visible = false;
+  if (!aim) return;
+  const a = aim, col = a.far ? 0xffb84a : 0x7fe6a0, ring = (m, x, y, r, w) => m.lay((u, v) => [x + Math.cos(v * PI * 2) * (r - w + w * u), y + Math.sin(v * PI * 2) * (r - w + w * u)]);
+  if (a.rng) { ring(aimM.reach, a.hx, a.hy, a.rng, 6); aimM.reach.material.color.set(col); }
+  if (a.at) {
+    if (a.k === 'spot') {
+      aimM.disc.lay((u, v) => [a.x + Math.cos(v * PI * 2) * a.r * u, a.y + Math.sin(v * PI * 2) * a.r * u]); aimM.disc.material.color.set(col);
+      if (a.see) { ring(aimM.see, a.x, a.y, a.see, 4); aimM.see.material.color.set(col); }
+    } else if (a.k === 'cone') { aimM.wedge.lay((u, v) => { const g = a.ang + (v * 2 - 1) * a.a; return [a.hx + Math.cos(g) * a.len * u, a.hy + Math.sin(g) * a.len * u]; }); aimM.wedge.material.color.set(col); }
+    else if (a.k === 'line') { const c = Math.cos(a.ang), s = Math.sin(a.ang); aimM.wedge.lay((u, v) => { const l = a.len * u, w = (v * 2 - 1) * a.w; return [a.hx + c * l - s * w, a.hy + s * l + c * w]; }); aimM.wedge.material.color.set(col); }
+  }
+  a.hits.slice(0, 40).forEach((e, i) => {
+    const r = aimM.hits[i] || (aimM.hits[i] = ringMesh(0xff5a3c, 0.84, 1, 0.95)); r.visible = true; r.position.set(e.x, H(e.x, e.y) + 3.4, e.y); r.scale.setScalar((e.r + 9) * (1 + 0.05 * Math.sin(now * 9)));
+    r.material.color.set(a.far ? 0xffb84a : 0xff5a3c);
+  });
+}
 function buildShops() {
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
   auraTex = makeAuraTex();
   for (let i = 0; i < 24; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: auraTex, transparent: true, depthWrite: false, color: 0xffffff})); m.rotation.x = -PI / 2; m.renderOrder = 4; m.visible = false; scene.add(m); auraDiscs.push(m); }
   for (let i = 0; i < 10; i++) { const a = ringMesh(0x9fd8ff, 0.8, 1, 0.8), b = ringMesh(0xe8f6ff, 0.93, 1, 0.9); a.visible = b.visible = false; recallRings.push([a, b]); }
-  for (let i = 0; i < 3; i++) { const r = ringMesh(0xff4a3a, 0.985, 1, 0.55); r.geometry.dispose(); r.geometry = new T.RingGeometry(0.985, 1, 128); r.material.depthTest = false; r.visible = false; towerRings.push(r); }
+  { // the golden arrow of the first steps
+    guideMark = new T.Group(); const mat = new T.MeshBasicMaterial({color: 0xffc83a, depthTest: false, transparent: true, fog: false}), dark = new T.MeshBasicMaterial({color: 0x3a2408, depthTest: false, transparent: true, fog: false});
+    for (const [m, k, o] of [[dark, 1.22, 40], [mat, 1, 41]]) { const c = new T.Mesh(new T.ConeGeometry(15 * k, 26 * k, 4), m), b = new T.Mesh(new T.BoxGeometry(11 * k, 24 * k, 11 * k), m); c.rotation.x = Math.PI; b.position.y = 24; c.renderOrder = b.renderOrder = o; guideMark.add(c, b); }
+    guideMark.visible = false; scene.add(guideMark);
+  }
+  for (let i = 0; i < 4; i++) { const r = ringMesh(0xff4a3a, 0.985, 1, 0.55); r.geometry.dispose(); r.geometry = new T.RingGeometry(0.985, 1, 128); r.material.depthTest = false; r.visible = false; towerRings.push(r); }
   ringHovShop = ringMesh(0xffffff, 50, 53, 0.5); ringHovShop.visible = false;
 }
 
@@ -1689,7 +1732,7 @@ function frame(G, meId, dt, nowSec) {
     fogTex.needsUpdate = true;
   }
   if (G) frameGame(G, me, dt);
-  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = false; for (const r of heroRings.concat(towerRings, ...recallRings, auraDiscs)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
+  else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = guideMark.visible = false; if (pickLay) pickLay.visible = false; aim = null; if (aimM) drawAim(now); for (const r of heroRings.concat(towerRings, ...recallRings, auraDiscs)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
   cullNature();
   renderer.render(scene, camera);
@@ -1812,14 +1855,25 @@ function frameGame(G, me, dt) {
   const ps = pickId && G.ents.find(e => e.id === pickId && !e.dead);
   ringPick.visible = !!ps && !isHidden(ps);
   if (ringPick.visible) { const s = ringScale(ps); ringPick.position.set(ps.x, H(ps.x, ps.y) + 2.4, ps.y); ringPick.scale.setScalar(s); ringPick.material.color.set(ps.team === myTeam ? 0x52e052 : ps.team > 1 ? 0xf0d040 : 0xff4a3a); }
+  // under a building the circle follows the slope, or the hill would swallow half of it
+  if (!pickLay) pickLay = aimGrid(1, 72, null, 0.95);
+  pickLay.visible = false;
+  if (ringPick.visible && ['tower', 'castle', 'barracks'].includes(ps.kind)) { const s = ringScale(ps); ringPick.visible = false; pickLay.lay((u, v) => { const r = s * (27 + 3.5 * u), g = v * PI * 2; return [ps.x + Math.cos(g) * r, ps.y + Math.sin(g) * r]; }); pickLay.material.color.copy(ringPick.material.color); }
+  drawAim(now);
+  guideMark.visible = !!guideAt; if (guideAt) { guideMark.position.set(guideAt.x, H(guideAt.x, guideAt.y) + 105 + 10 * Math.sin(now * 4), guideAt.y); guideMark.rotation.y = now * 1.5; }
   // an enemy tower that has picked your hero as its target shows how far it shoots, so you see the way out
   let tr = 0;
+  // and any tower or castle you click shows it too: gold for your side, red for the enemy
+  if (ps && (ps.kind === 'tower' || ps.kind === 'castle') && !isHidden(ps)) {
+    const r = towerRings[tr++], own = ps.team === myTeam; r.visible = true; r.position.set(ps.x, H(ps.x, ps.y) + 1.5, ps.y); r.scale.setScalar(ps.rng + ps.r + 16);
+    r.material.color.set(own ? 0xffd447 : 0xff4a3a); r.material.opacity = own ? 0.6 : 0.75;
+  }
   if (me && !me.dead) for (const e of G.ents) {
     if (tr >= towerRings.length) break;
-    if ((e.kind !== 'tower' && e.kind !== 'castle') || e.dead || e.team === myTeam || e.tgt !== me.id) continue;
+    if ((e.kind !== 'tower' && e.kind !== 'castle') || e.dead || e.team === myTeam || e.tgt !== me.id || (tr && ps && e.id === ps.id)) continue;
     const reach = e.rng + e.r + (me.r || 16);
     const r = towerRings[tr++]; r.visible = true; r.position.set(e.x, H(e.x, e.y) + 1.5, e.y); r.scale.setScalar(reach);
-    r.material.opacity = 0.7 + 0.15 * Math.sin(now * 6);
+    r.material.color.set(0xff4a3a); r.material.opacity = 0.7 + 0.15 * Math.sin(now * 6);
   }
   for (let i = tr; i < towerRings.length; i++) towerRings[i].visible = false;
   // recalling heroes: a pale blue circle at their feet that closes in as the recall completes
@@ -2077,6 +2131,8 @@ window.R3 = {
   init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
+  setAim(a) { aim = a; },
+  setGuide(p) { guideAt = p; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf,

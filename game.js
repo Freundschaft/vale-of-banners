@@ -212,7 +212,7 @@ const SK = {
   ember:  {n: 'Ember Lance', ab: 'EL', k: 'active', cd: 7, mp: 70, d: l => `Hurls a lance of fire 480 far, burning everything in its path for ${60 + 35 * l}.`},
   shatter:{n: 'Shatterfall', ab: 'SF', k: 'active', cd: 10, mp: 95, d: l => `Drops stones on a spot: ${50 + 28 * l} damage in a wide circle and 30% slow for 2s.`},
   mend:   {n: 'Mending Wave', ab: 'MW', k: 'active', cd: 14, mp: 100, d: l => `Heals you and allies within 300 for ${60 + 30 * l}.`},
-  lunge:  {n: 'Lunge', ab: 'LU', k: 'active', cd: 12, mp: 60, d: l => `Dash up to 420 toward the cursor and strike on landing for ${40 + 22 * l}.`},
+  lunge:  {n: 'Lunge', ab: 'LU', k: 'active', cd: 12, mp: 60, d: l => `Dash to a spot up to 420 away and strike everything within 120 of the landing for ${40 + 22 * l}.`},
   whirl:  {n: 'Whirl', ab: 'WH', k: 'active', cd: 8, mp: 70, d: l => `Spin, hitting everything within 190 for ${40 + 26 * l}.`},
   rime:   {n: 'Rime Burst', ab: 'RB', k: 'active', cd: 12, mp: 90, d: l => `Frost around you: ${30 + 18 * l} damage and 45% slow for 3s.`},
   heavy:  {n: 'Heavy Blow', ab: 'HB', k: 'passive', ex: 'keen', d: l => `${8 + 1.5 * l}% chance on attack to stun for 1s and deal ${20 + 8 * l} extra. Can't be combined with Keen Edge.`},
@@ -224,7 +224,7 @@ const SK = {
   horn:   {n: 'Rally Horn', ab: 'RH', k: 'passive', d: l => `Aura: soldiers and heroes within 540 deal ${5 + 3 * l}% more damage.`},
   stone:  {n: 'Stoneskin', ab: 'ST', k: 'passive', d: l => `+${(1 + 0.8 * l).toFixed(1)} armour.`},
   wisp:   {n: 'Ember Wisps', ab: 'EW', k: 'active', cd: 16, mp: 90, d: l => `Calls ${l >= 3 ? 3 : 2} ember wisps for 20s. They attack what you attack and throw fire for ${14 + 7 * l}; ${180 + 60 * l} health each.`},
-  turret: {n: 'Bolt Turret', ab: 'BT', k: 'active', cd: 14, mp: 80, d: l => `Builds a turret at the cursor, up to 300 away, for 20s: ${400 + 120 * l} health, bolts for ${18 + 9 * l} at range 360.`},
+  turret: {n: 'Bolt Turret', ab: 'BT', k: 'active', cd: 14, mp: 80, d: l => `Builds a turret on a spot up to 300 away, for 20s: ${400 + 120 * l} health, bolts for ${18 + 9 * l} at range 360.`},
   chain:  {n: 'Chain Spark', ab: 'CS', k: 'ult', cd: 22, mp: 140, d: l => `Ultimate. Lightning jumps between ${4 + l} enemies, ${120 + 80 * l} damage each.`},
   wardens:{n: 'Call Wardens', ab: 'CW', k: 'ult', cd: 45, mp: 150, d: l => `Ultimate. Summons ${l >= 3 ? 3 : 2} stone wardens with ${500 + 250 * l} health for 25s. They attack what you attack.`},
   second: {n: 'Second Wind', ab: 'SW', k: 'ult', d: l => `Ultimate, passive. A killing blow instead leaves you at ${30 + 15 * l}% health. Recharges in ${180 - 30 * l}s.`},
@@ -323,6 +323,15 @@ const SHOP_ITEMS = shop => IKEYS.filter(k => (ITEMS[k].shop || 'curio') === shop
 const istat = (h, k) => (h.items || []).reduce((s, it) => s + (it && ITEMS[it.id].st ? ITEMS[it.id].st[k] || 0 : 0), 0);
 // Skill points: 4 at the start, 2 per hero level, 1 for killing an enemy hero, or bought for gold.
 // A skill has 10 levels of 2 points, an ultimate 3 levels of 8 points from minute 12, a special skill one level of 5 points from minute 8.
+// how a skill is aimed: at a spot (an area of radius r, up to rng away), in a direction (a line or a cone), or at one enemy.
+// Skills that are not in here work around the hero and need no aiming.
+const AIM = {
+  ember: {k: 'line', len: 480, w: 45}, gale: {k: 'cone', len: 300, a: Math.acos(0.8)},
+  shatter: {k: 'spot', rng: 480, r: 170}, roots: {k: 'spot', rng: 420, r: 130}, hush: {k: 'spot', rng: 480, r: 200},
+  barrage: {k: 'spot', rng: 480, r: 220}, eclipse: {k: 'spot', rng: 540, r: 280}, lunge: {k: 'spot', rng: 420, r: 120, clip: 1},
+  turret: {k: 'spot', rng: 300, r: 30, build: 1, see: 360}, grove: {k: 'spot', rng: 300, r: 40, build: 1},
+  hurl: {k: 'unit', rng: 420}, siphon: {k: 'unit', rng: 380}, chain: {k: 'unit', rng: 480, bld: 1},
+};
 const SKK = id => { const k = SK[id] && SK[id].k; return k === 'ult' || k === 'special' ? k : k === 'active' || k === 'passive' ? 'skill' : ''; };
 // Split Shot: how many more enemies an attack hits, and for what share of its damage
 const SPLIT = l => [1 + Math.ceil(l / 2), 0.4 + 0.025 * l];
@@ -759,6 +768,8 @@ function hurt(t, amt, src, atk, quiet, ty) {
   return d;
 }
 
+// burning sap and searing brand: the stronger one counts and runs its own time; a weaker one neither lengthens it nor inherits its strength
+function poison(t, d, sec, by) { if (t.poisT > G.t && t.poisD > d) return; t.poisD = d; t.poisT = G.t + sec; t.poisS = by; }
 function onHit(a, t, dmg, plain) {
   if (!t || t.dead) return;
   let d = dmg, crit = false;
@@ -781,7 +792,7 @@ function onHit(a, t, dmg, plain) {
   const dealt = hurt(t, d, a, true, false, ty);
   if (!t.dead && !bld) {
     if (sp === 'daze' && rand() < 0.12) t.stunT = Math.max(t.stunT || 0, 0.7);
-    if (sp === 'poison') { t.poisT = G.t + 4; t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, (a.dmg || 10) * 0.5); t.poisS = 0; }
+    if (sp === 'poison') poison(t, (a.dmg || 10) * 0.5, 4, 0);
     if (sp === 'snare' && G.t >= (a.snT || 0)) { t.slowA = Math.max(t.slowA || 0, 0.9); t.slowT = Math.max(t.slowT || 0, 2); a.snT = G.t + 8; }
     if (sp === 'wither') t.witherT = G.t + 4;
   }
@@ -799,7 +810,7 @@ function onHit(a, t, dmg, plain) {
   if (sp === 'shell') splash(a, t, d * 0.6, 120);
   if (a.kind === 'hero' && !plain) {
     const lc = lvlOf(a, 'leech'), ls = (lc ? 0.06 + 0.02 * lc : 0) + (a.lsteal || 0); if (ls) heal(a, dealt * ls);
-    const br = bld ? 0 : lvlOf(a, 'brand'); if (br && !t.dead) { t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, 6 + 4 * br); t.poisT = G.t + 3; t.poisS = a.id; }
+    const br = bld ? 0 : lvlOf(a, 'brand'); if (br && !t.dead) poison(t, 6 + 4 * br, 3, a.id);
     const hw = lvlOf(a, 'hew'); if (hw) splash(a, t, d * (0.14 + 0.03 * hw), 140);
     if (a.innate === 'cleave') splash(a, t, d * 0.3, 150);
     if (crit && (a.id === G.me || t.id === G.me)) fx({k: 'text', x: t.x, y: t.y - 28, s: Math.round(dealt) + '!', col: '#ff4a3a', life: 1.1});
@@ -1182,32 +1193,48 @@ function aiWant(h) {
   if (h.want && !h.items.some(x => x && x.id === h.want)) return h.want;
   h.want = null;
   const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
-  if (h.lvl < 6 || gear < 3 || rand() > 0.35) return null;
-  const opts = AI_BEST[hdef(h).pri].filter(id => !h.items.some(x => x && x.id === id));
+  if (h.lvl < 6 || gear < 3 || rand() > 0.5) return null;
+  const opts = AI_BEST[hdef(h).pri].filter(id => !h.items.some(x => x && x.id === id) && ITEMS[id].cost <= h.gold + 1300);   // nothing that would take half the match to save for
   return h.want = opts.length ? pick(opts) : null;
 }
-// walk to the nearest shop that sells what the hero has saved for; false when there is nothing to do there
+// errands between the lanes: the treasure or relic the hero has saved for, or strong draughts when the apothecary is close. False when there is nothing to do.
 function aiTrip(h) {
-  const it = h.want && ITEMS[h.want]; if (!it || h.gold < it.cost || h.hp < h.mhp * 0.5) return false;
-  const n = NEUT.filter(n => n.k === it.shop).sort((a, b) => dist(a, h) - dist(b, h))[0];
-  if (dist(h, n) > NEUT_R - 30) { h.ord = {t: 'move', x: n.x, y: n.y + 60}; return true; }
-  if (h.items.indexOf(null) < 0) {   // no room: the cheapest piece goes
-    let ci = -1, cc = 1e9; h.items.forEach((x, i) => { if (ITEMS[x.id].cost < cc) { cc = ITEMS[x.id].cost; ci = i; } });
-    sellItem(h, ci);
+  if (h.hp < h.mhp * 0.55 || enemiesNear(h, 450).some(e => e.kind === 'hero')) return false;
+  const go = p => { h.ord = {t: 'move', x: p.x, y: p.y + 60}; return true; };
+  const shop = k => NEUT.filter(n => n.k === k).sort((a, b) => dist(a, h) + dist(a, CASTLE[h.team]) - dist(b, h) - dist(b, CASTLE[h.team]))[0];   // of the two, the one that is close and on the safe side
+  const it = h.want && ITEMS[h.want];
+  if (it && h.gold >= it.cost) {
+    const n = shop(it.shop); if (dist(h, n) > NEUT_R - 30) return go(n);
+    if (h.items.indexOf(null) < 0) {   // no room: the cheapest piece goes
+      let ci = -1, cc = 1e9; h.items.forEach((x, i) => { if (ITEMS[x.id].cost < cc) { cc = ITEMS[x.id].cost; ci = i; } });
+      sellItem(h, ci);
+    }
+    buyItem(h, h.want); h.want = null; return false;
   }
-  buyItem(h, h.want); h.want = null; return false;
+  if (h.wantR && !h.relic && h.gold >= SK[h.wantR].cost) {
+    const d = dist(h, G.merch);
+    if (d < 220) { buyRelic(h, h.wantR); h.wantR = null; return false; }
+    if (d < Math.min(3200, (G.merch.t - 4) * h.ms)) return go({x: G.merch.x, y: G.merch.y - 60});   // only if the cart is still there on arrival
+  }
+  if (!h.want && !h.wantR && h.lvl >= 5 && h.gold >= 280 && !h.items.some(x => x && x.id === 'elixir') && h.items.indexOf(null) >= 0) {
+    const n = shop('herb'), d = dist(h, n);
+    if (d < NEUT_R - 30) { buyItem(h, 'elixir'); if (h.gold >= 170) buyItem(h, 'potX'); return false; }
+    if (d < 750) return go(n);
+  }
+  return false;
 }
 function restockMerchant() { G.merch.stock = MERCH_POOL.slice(); }
 
 function aiShop(h) {
   h.lastShop = G.t;
   aiLearn(h);
-  if (!h.relic && h.lvl >= 6 && h.gold >= 700 && atMerchant(h)) buyRelic(h, pick(['prospector', 'quarter']));
   if (!h.items.some(x => x && x.id === 'potH')) buyItem(h, 'potH');
   // a hero that has fallen behind on gear for its level gets some of the purse first
   const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
   if (gear < Math.floor(h.lvl / 2.5)) aiItems(h, h.gold * 0.6);
-  if (aiWant(h)) return;   // saving up
+  if (h.relic || h.wantR && G.t - h.wRT > 200) h.wantR = null;   // the cart was never in reach: the gold is better spent
+  else if (!h.wantR && !h.want && h.lvl >= 4 && G.t - (h.wRT || 0) > 200 && rand() < 0.35) { h.wantR = pick(['prospector', 'quarter']); h.wRT = G.t; }
+  if (h.wantR || aiWant(h)) return;   // saving up
   if (gear >= 3 && h.gold >= POINT_COST + 300 && rand() < 0.3) { buyPoint(h); aiLearn(h); }
   // then the army; the hero's own gear gets what is left beyond the next army purchase
   let guard = 20;
@@ -1294,7 +1321,13 @@ function recruitValue(team, r) {
 }
 
 /* ---------- skills ---------- */
-function cast(h, id, aim) {
+// close enough to cast on this spot or enemy? Directions always are, and a lunge simply goes as far as it can
+function castReach(h, id, p) {
+  const a = AIM[id]; if (!a || !a.rng || a.clip) return true;
+  return a.k === 'unit' ? dist(h, p) < a.rng + (a.bld ? 0 : p.r) : dhypot(p.x - h.x, p.y - h.y) <= a.rng;
+}
+const castable = (h, id, t) => !!(t && !t.dead && t.team !== h.team && t.kind !== 'npc' && (AIM[id].bld || !isBld(t)) && canSee(h.team, t));
+function cantCast(h, id) {
   const s = SK[id];
   if (!s || h.dead || h.stunT > 0 || h.recall) return 'busy';
   if (!s.cd) return 'passive';
@@ -1302,11 +1335,24 @@ function cast(h, id, aim) {
   if (h.silT > G.t) return 'silenced';
   if (h.mp < s.mp) return 'mana';
   if (id === 'lunge' && h.rootT > G.t) return 'rooted';
+  return '';
+}
+// a player's cast: out of reach, the hero walks up first and casts on arrival
+function castOrder(h, id, c) {
+  const no = cantCast(h, id), a = AIM[id]; if (no) return no;
+  let x = clamp(+c.x || 0, 0, MW), y = clamp(+c.y || 0, 0, MH), t = null;
+  if (a && a.k === 'unit' && c.id) { t = get(c.id); if (!castable(h, id, t)) return 'notarget'; x = t.x; y = t.y; }
+  if (castReach(h, id, t || {x, y})) return cast(h, id, {x, y, id: t ? t.id : 0});
+  h.ord = {t: 'cast', s: id, x, y, id: t ? t.id : 0}; return '';
+}
+function cast(h, id, aim) {
+  const s = SK[id], no = cantCast(h, id); if (no) return no;
   // skills thrown at one enemy take the one nearest to the cursor, within reach
   const reach = {hurl: 420, siphon: 380}[id];
   let foe = null;
   if (reach) {
-    foe = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 220, o => !isBld(o) && dist(o, h) < reach + o.r) || nearestEnemy(h, reach, o => !isBld(o));
+    if (aim.id) { foe = get(aim.id); if (!castable(h, id, foe) || !castReach(h, id, foe)) return 'notarget'; }
+    else foe = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 220, o => !isBld(o) && dist(o, h) < reach + o.r) || nearestEnemy(h, reach, o => !isBld(o));
     if (!foe) return 'notarget';
     aim = {x: foe.x, y: foe.y};
   }
@@ -1396,7 +1442,7 @@ function cast(h, id, aim) {
       fx({k: 'ring', x: h.x, y: h.y, r: 540, col: '#ffe9a0', life: 0.9});
       break;
     case 'chain': {
-      let cur = nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 260) || nearestEnemy(h, 480);
+      let cur = aim.id ? (castable(h, id, get(aim.id)) ? get(aim.id) : null) : nearestEnemy({x: aim.x, y: aim.y, team: h.team}, 260) || nearestEnemy(h, 480);
       if (!cur || dist(cur, h) > 480) { h.mp += s.mp; h.cds[id] = 0; return 'notarget'; }
       const hit = new Set(); let px = h.x, py = h.y;
       for (let i = 0; i < 4 + L && cur; i++) {
@@ -1468,7 +1514,8 @@ function frontPoint(h) {
 }
 const enemiesNear = (h, r) => G.ents.filter(e => !e.dead && e.team !== h.team && e.kind !== 'npc' && e.kind !== 'wild' && dist(e, h) < r && canSee(h.team, e));
 function aiThink(h) {
-  if (h.hp < h.mhp * 0.4) { const i = h.items.findIndex(x => x && x.id === 'potH'); if (i >= 0) useItem(h, i); }
+  if (h.hp < h.mhp * 0.4) { let i = h.items.findIndex(x => x && x.id === 'potX'); if (i < 0) i = h.items.findIndex(x => x && x.id === 'potH'); if (i >= 0) useItem(h, i); }
+  else if (!(h.elxT > G.t) && enemiesNear(h, 450).some(e => e.kind === 'hero')) { const i = h.items.findIndex(x => x && x.id === 'elixir'); if (i >= 0) useItem(h, i); }
   const F = FOUNT[h.team];
   // passing the fountain (after a respawn, say) is a chance to spend
   if (dist(h, F) < 400 && G.t - h.lastShop > 8 && h.gold >= 150) aiShop(h);
@@ -1484,7 +1531,7 @@ function aiThink(h) {
     return;
   }
   // home to heal, to spend, or for the ultimate once there are points for it; a hero saving for a treasure keeps its gold
-  const ultDue = G.t > OPENS(hdef(h).ult) && h.ap >= 8 && !tierOf(h, hdef(h).ult), rich = h.want ? 0 : h.gold;
+  const ultDue = G.t > OPENS(hdef(h).ult) && h.ap >= 8 && !tierOf(h, hdef(h).ult), rich = h.want || h.wantR ? 0 : h.gold;
   const soft = !h.ranged && hdef(h).role !== 'Bulwarks';   // fighters in the thick of it need to leave earlier than archers
   const calm = h.jg && !enemiesNear(h, 900).length;   // creatures let go of whoever walks away, so the jungler can stay longer
   if (h.hp < h.mhp * (calm ? 0.25 : soft ? 0.42 : 0.3) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
@@ -1497,6 +1544,7 @@ function aiThink(h) {
     const shield = G.ents.filter(e => e.kind === 'creep' && !e.dead && e.team === h.team && dist(e, tw) < tw.rng).length;
     if (shield < 2 || h.hp < h.mhp * 0.5) { const a = datan2(h.y - tw.y, h.x - tw.x); h.ord = {t: 'move', x: h.x + dcos(a) * 200, y: h.y + dsin(a) * 200}; return; }
   }
+  if (aiTrip(h)) return;
   if (h.jg && aiJungle(h)) return;
   const foes = enemiesNear(h, 650);
   if (foes.length) {
@@ -1509,7 +1557,6 @@ function aiThink(h) {
     }
     if (tgt) { aiCast(h, tgt, foes); h.ord = {t: 'atk', id: tgt.id}; return; }
   }
-  if (aiTrip(h)) return;
   const p = frontPoint(h);
   h.ord = {t: 'move', x: p.x + rnd(-40, 40), y: p.y + rnd(-40, 40)};
 }
@@ -1594,7 +1641,7 @@ function command(c) {
     }
     case 'use': return useItem(h, c.i | 0) || '';
     case 'sell': return sellItem(h, c.i | 0) || '';
-    case 'cast': return cast(h, c.s, {x: +c.x || 0, y: +c.y || 0}) || '';
+    case 'cast': return castOrder(h, c.s, c) || '';
     case 'learn': return learn(h, c.s) || '';
     case 'forget': return forget(h, c.s) || '';
     case 'pause':
@@ -1838,6 +1885,13 @@ function heroUpdate(h, dt) {
   if (h.ai) { h.think -= dt; if (h.think <= 0) { h.think = 0.3; aiThink(h); } }
   const o = h.ord;
   if (o && o.t === 'move') { if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; } return; }
+  if (o && o.t === 'cast') {
+    const t = o.id ? get(o.id) : null; if (o.id && !castable(h, o.s, t)) { h.ord = null; h.path = null; return; }
+    const p = t || o;
+    if (castReach(h, o.s, p)) { h.ord = null; h.path = null; cast(h, o.s, {x: p.x, y: p.y, id: o.id}); return; }
+    if (walk(h, p.x, p.y, dt, t ? 50 : 1)) { h.ord = null; h.path = null; }
+    return;
+  }
   if (o && o.t === 'hold') {
     let t = get(o.id);
     if (!t || t.dead || !inRange(h, t) || !canSee(h.team, t)) { t = nearestEnemy(h, h.rng + 40); o.id = t && inRange(h, t) ? t.id : 0; t = o.id ? t : null; }
@@ -1931,6 +1985,7 @@ function drawMini() {
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogC, 0, 0, w, h);
   for (const n of NEUT) { const x = n.x * sx, y = n.y * sy, r = 3.4 * d; mctx.beginPath(); mctx.moveTo(x, y - r); mctx.lineTo(x + r, y); mctx.lineTo(x, y + r); mctx.lineTo(x - r, y); mctx.closePath(); mctx.fillStyle = '#7fe0d0'; mctx.fill(); mctx.strokeStyle = '#06201c'; mctx.lineWidth = d; mctx.stroke(); }
   for (const c of CAMPS) { mctx.beginPath(); mctx.arc(c.x * sx, c.y * sy, (1.8 + c.k * 0.5) * d, 0, 7); mctx.strokeStyle = '#ff9d3c'; mctx.lineWidth = 0.9 * d; mctx.stroke(); }
+  if (VALE.guideAt) { mctx.strokeStyle = '#ffd447'; mctx.lineWidth = 2 * d; mctx.beginPath(); mctx.arc(VALE.guideAt.x * sx, VALE.guideAt.y * sy, (5 + 2.5 * Math.sin(performance.now() / 180)) * d, 0, 7); mctx.stroke(); }
   mctx.fillStyle = '#c9a0ff'; mctx.beginPath(); mctx.arc(G.merch.x * sx, G.merch.y * sy, 4 * d, 0, 7); mctx.fill();
   for (const e of G.ents) {
     if ((e.dead && !isBld(e)) || !seen(e)) continue;
@@ -2113,6 +2168,7 @@ function updateCmd() {
     if (m && c) {
       if (c.slot !== undefined) {
         const id = slotSkill(m, c.slot), t = id ? tierOf(m, id) : 0, s = SK[id];
+        on = !!id && targ === 'cast:' + id;
         if (t) { src = IC(id); lvl = t; pas = !s.cd; if (s.cd) { const left = Math.max(0, m.cds[id] || 0); frac = Math.min(1, left / (s.cd * (m.cdr || 1))); secs = left; nomana = m.mp < s.mp; } }
       } else if (c.relic) { if (m.relic) { src = IC(m.relic); pas = true; } }
       else if (c.icon) {
@@ -2151,6 +2207,7 @@ function runCmd(c) {
   if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot), c.slot);
   if (c.buy) return buy(c.buy);
   if (c.relic) return;
+  if (c.act === 'stop' || c.act === 'hold' || c.act === 'recall') setTarg(null);
   if (c.act === 'stop') { send({t: 'stop'}); return; }
   if (c.act === 'hold') { send({t: 'hold'}); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(c.act);   // pressing it again keeps it on; Esc or a right click ends it
@@ -2198,20 +2255,46 @@ $('inv').addEventListener('contextmenu', e => {
   send({t: 'sell', i: +b.dataset.inv, nm: ITEMS[it.id].n});
 });
 
+const castId = () => targ && targ.startsWith('cast:') ? targ.slice(5) : '';   // the skill being aimed
 function setTarg(t) {
-  targ = t || null; document.body.dataset.targ = targ || ''; hover();
+  targ = t || null; document.body.dataset.targ = castId() ? 'cast' : targ || ''; hover();
   const h = $('hint'); h.hidden = !targ;
-  if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
+  if (castId()) { const id = castId(), k = AIM[id].k; h.textContent = `${SK[id].n}: click ${k === 'unit' ? 'an enemy' : k === 'spot' ? 'a spot' : 'a direction'}. Esc or right-click cancels.`; }
+  else if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
 }
 function aimPoint(m) {
   if (pointer && pointer.mouse && G.t - pointer.t < 30) return {x: pointer.wx, y: pointer.wy};
   const t = nearestEnemy(m, 700);
   return t ? {x: t.x, y: t.y} : {x: m.x + Math.cos(m.fa || 0) * 300, y: m.y + Math.sin(m.fa || 0) * 300};
 }
+const CASTNO = {mana: 'Not enough mana.', cooldown: 'Spell is not ready yet.', notarget: 'No target in range.', silenced: 'You are hushed and cannot cast.', rooted: 'Roots hold you in place.'};
+// what the skill being aimed would do from here, for the picture: its reach, its shape and the enemies in it
+function aimView(V) {
+  const id = castId(), a = id && AIM[id], m = a && V && V.ents.find(e => e.id === V.me); if (!m) return null;
+  const o = {k: a.k, hx: m.x, hy: m.y, rng: a.rng || 0, r: a.r || 0, see: a.see || 0, build: a.build, len: a.len, w: a.w, a: a.a, hits: []};
+  const w = mouseAt && R3.pick(mouseAt.x, mouseAt.y); if (!w) return o;
+  let x = w.x, y = w.y; const ang = Math.atan2(y - m.y, x - m.x), d = Math.hypot(x - m.x, y - m.y);
+  if (a.clip && d > a.rng) { x = m.x + Math.cos(ang) * a.rng; y = m.y + Math.sin(ang) * a.rng; }
+  Object.assign(o, {at: 1, x, y, ang, far: a.k === 'spot' && !a.clip && d > a.rng});
+  const foes = V.ents.filter(e => !e.dead && e.team !== m.team && e.kind !== 'npc' && seen(e));
+  if (a.k === 'unit') {
+    const h = R3.pickEntity(mouseAt.x, mouseAt.y, e => enemyOf(m)(e) && (a.bld || !isBld(e)), true), t = h && foes.find(e => e.id === h.id);
+    if (t) { o.hits = [t]; o.far = Math.hypot(t.x - m.x, t.y - m.y) >= a.rng + (a.bld ? 0 : t.r); }
+  } else if (!a.build) o.hits = foes.filter(e => {
+    if (a.k === 'spot') return Math.hypot(e.x - x, e.y - y) < a.r + e.r;
+    const ex = e.x - m.x, ey = e.y - m.y, ed = Math.hypot(ex, ey), f = ex * Math.cos(ang) + ey * Math.sin(ang);
+    if (a.k === 'cone') return ed <= a.len + e.r && (ed <= 40 || f / ed >= Math.cos(a.a));
+    const s = clamp(f, 0, a.len); return Math.hypot(ex - Math.cos(ang) * s, ey - Math.sin(ang) * s) < a.w + e.r;
+  });
+  return o;
+}
 function useSkill(id, slot) {
   const m = me(); if (!m || G.over || G.paused) return;
   if (!id) { note(`No ${SLOT_N(slot).toLowerCase()} here yet. The skill shops by your fountain teach them.`); return; }
   if (!SK[id].cd) return;
+  const no = cantCast(m, id); if (no) { if (targ) setTarg(null); if (CASTNO[no]) note(CASTNO[no]); return; }
+  if (AIM[id]) { setTarg('cast:' + id); return; }   // first the aim, then a click casts it
+  if (targ) setTarg(null);
   const a = aimPoint(m);
   send({t: 'cast', s: id, x: a.x, y: a.y});
 }
@@ -2220,7 +2303,7 @@ function useSkill(id, slot) {
 function skillTip(m, id, key) {
   const s = SK[id], t = tierOf(m, id), max = MAXL(id), kind = SKK(id), pts = PTS(id);
   let h = `<div class="tt">${esc(s.n)}${key ? ` (<span class="gold">${key}</span>)` : ''}${t && max > 1 ? ` <span class="gold">[Level ${t} of ${max}]</span>` : ''}</div>`;
-  h += `<div class="meta">${s.cd ? `<span class="mana">${s.mp} mana</span><span>${N1(s.cd * (m.cdr || 1))}s cooldown</span>` : '<span>Passive</span>'}${kind !== 'skill' ? `<span style="color:#e6c2ff">${kind === 'ult' ? 'Ultimate' : 'Special'}</span>` : ''}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div>`;
+  h += `<div class="meta">${s.cd ? `<span class="mana">${s.mp} mana</span><span>${N1(s.cd * (m.cdr || 1))}s cooldown</span><span>${AIM[id] ? {unit: 'Aim at an enemy', spot: 'Aim at a spot', line: 'Aim in a direction', cone: 'Aim in a direction'}[AIM[id].k] : 'Instant'}</span>` : '<span>Passive</span>'}${kind !== 'skill' ? `<span style="color:#e6c2ff">${kind === 'ult' ? 'Ultimate' : 'Special'}</span>` : ''}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div>`;
   h += `<p>${esc(s.d(Math.max(1, t)))}</p>`;
   if (s.ex) h += tDim(`Can't be combined with ${esc(SK[s.ex].n)}.`);
   if (t < max) {
@@ -2708,6 +2791,15 @@ function press(ev) {
   const w = R3.pick(ev.clientX, ev.clientY); if (!w) return;
   pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G.t};
   if (targ && ev.button === 2) setTarg(null);   // and the right click still does what it always does
+  if (castId()) {
+    const id = castId(), a = AIM[id]; if (m.dead) { setTarg(null); return; }
+    if (a.k === 'unit') {
+      const t = R3.pickEntity(ev.clientX, ev.clientY, e => enemyOf(m)(e) && (a.bld || !isBld(e)), true);
+      if (!t) { note('Click an enemy.'); return; }   // the aim stays on, as in the classics
+      setTarg(null); steer = null; send({t: 'cast', s: id, x: t.x, y: t.y, id: t.id}); fx({k: 'click', x: t.x, y: t.y, col: '#ff8f8f', life: 0.4});
+    } else { setTarg(null); steer = null; send({t: 'cast', s: id, x: w.x, y: w.y}); }
+    return;
+  }
   if (targ) {
     const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m), true);
     const mode = targ; setTarg(null); if (m.dead) return;
@@ -2732,7 +2824,7 @@ for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.p
 mini.addEventListener('pointerdown', pressMini);
 mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
 function pressMini(ev) {
-  const m = me(); if (!m || m.dead || G.over || G.paused) return;
+  const m = me(); if (!m || m.dead || G.over || G.paused || castId()) return;
   const r = mini.getBoundingClientRect();
   bark(targ === 'amove' ? 'atk' : 'move');
   send({t: 'move', a: targ === 'amove' ? 1 : 0, x: (ev.clientX - r.left) / r.width * MW, y: (ev.clientY - r.top) / r.height * MH}); setTarg(null);
@@ -2787,7 +2879,7 @@ cmdHook = (c, r) => {
     case 'buy': bought(c.v, r); break;
     case 'use': if (r === 'cooldown') note('Item is not ready yet.'); else if (r === 'full') note('Already full.'); else if (!r) R3.sfx('cast'); refreshTip(); break;
     case 'sell': if (r) note(r); else { say(`Sold ${c.nm || 'item'}.`, 'ok'); R3.sfx('coin'); } refreshTip(); hud(); break;
-    case 'cast': if (r === 'mana') note('Not enough mana.'); else if (r === 'cooldown') note('Spell is not ready yet.'); else if (r === 'notarget') note('No target in range.'); else if (r === 'silenced') note('You are hushed and cannot cast.'); else if (r === 'rooted') note('Roots hold you in place.'); break;
+    case 'cast': if (CASTNO[r]) note(CASTNO[r]); break;
     case 'learn': learned(c.s, r); break;
     case 'forget': if (r) note(r); else { say(`You forgot ${SK[c.s].n}. +${c.pts} skill points.`, 'ok'); R3.sfx('coin'); } cardCache = null; refreshTip(); hud(); break;
     case 'recall': if (r) note(r); else say('Recalling home in 3 seconds. Moving or being attacked cancels it.'); break;
@@ -2829,7 +2921,9 @@ function frame(ts) {
       const r = p ? 'Resume' : 'Back to the game'; if ($('resume').textContent !== r) $('resume').textContent = r;
     }
   }
-  R3.frame(viewG(), G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
+  if (castId()) { const q = me(), id = castId(); if (!q || q.dead || G.over || !tierOf(q, id)) setTarg(null); }
+  const vg = viewG(); R3.setAim(aimView(vg));
+  R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
   if (m && sel === 'hero') {
     const pa = m.atkT !== undefined ? (G.t - m.atkT) / 0.45 : 9, pc = m.castT !== undefined ? (G.t - m.castT) / 0.6 : 9;
@@ -2864,6 +2958,11 @@ let hidT = 0;
 setInterval(() => { const n = performance.now(); if (NET && document.hidden && hidT) netStep(Math.min(5, (n - hidT) / 1000), true); hidT = n; }, 250);
 // what lobby.js needs from the game
 const VALE = window.VALE = {
+  guideAt: null,   // where the first steps point to (guide.js); the minimap shows it too
+  places: {
+    shops: SHOPS, fount: FOUNT, barracks: t => G.ents.filter(e => e.kind === 'barracks' && e.team === t && !e.dead),
+    front: h => frontPoint(h), camps: h => CAMPS.filter((c, i) => c.team === h.team && G.camps[i].n > 0 && h.lvl + 1 >= CAMP_T[c.k].lvl),
+  },
   get G() { return G; }, HEROES, imgs: () => imgs, IC, esc, renderPick, showHeroDetail,
   get net() { return NET; },
   api: {

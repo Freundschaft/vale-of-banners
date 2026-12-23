@@ -1410,24 +1410,29 @@ function makeProj() {
 }
 
 /* ======================= sound ======================= */
-let AC = null, master = null, muted = false;
+let AC = null, master = null, muted = false, sfxVol = 0.8;
+try { const s = localStorage.getItem('vob-sfx'); if (s !== null && s !== '' && isFinite(+s)) sfxVol = Math.min(1, Math.max(0, +s)); } catch (e) { /* storage is off */ }
+const loudness = () => muted ? 0 : sfxVol * 1.8;   // loud enough to stand next to the heroes' voices
 const lastSnd = {};
 function unlock() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.35; master.connect(AC.destination); } catch (e) { AC = null; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = loudness();
+    const lim = AC.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.15;   // a big battle must not get louder and louder
+    master.connect(lim); lim.connect(AC.destination); } catch (e) { AC = null; }
 }
 let noiseBuf = null;
 function noise() { if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = AC.createBufferSource(); s.buffer = noiseBuf; return s; }
 function env(node, t, a, d, v) { const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(master); return g; }
 function tone(type, f0, f1, t, a, d, v) { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(o, t, a, d, v); o.start(t); o.stop(t + a + d + 0.05); }
 function nz(f, q, type, t, a, d, v) { const s = noise(), fl = AC.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 1; s.connect(fl); env(fl, t, a, d, v); s.start(t, Math.random() * 0.5); s.stop(t + a + d + 0.05); }
-function sfx(name, x, z, vol) {
-  if (!AC || muted || AC.state !== 'running') return;
+// own: your hero's sounds are never swallowed by the same sound from somebody else
+function sfx(name, x, z, vol, own) {
+  if (!AC || muted || sfxVol <= 0 || AC.state !== 'running') return;
   const d = x === undefined ? 0 : Math.hypot(x - target.x, z - target.z);
-  const v = (vol || 1) * cl(1 - d / 1300, 0, 1);
+  const v = (vol || 1) * Math.pow(cl(1 - d / 1300, 0, 1), 1.6);
   if (v < 0.04) return;
-  const gap = {hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05;
-  if (now - (lastSnd[name] || 0) < gap) return; lastSnd[name] = now;
+  const gap = {hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05, key = own ? name + '*' : name;
+  if (now - (lastSnd[key] || 0) < gap) return; lastSnd[key] = now;
   const t = AC.currentTime + 0.005;
   switch (name) {
     case 'hit': nz(1600 + Math.random() * 900, 2, 'bandpass', t, 0.003, 0.09, 0.5 * v); tone('triangle', 180, 90, t, 0.003, 0.08, 0.25 * v); break;
@@ -1442,7 +1447,10 @@ function sfx(name, x, z, vol) {
     case 'level': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, t + i * 0.09, 0.01, 0.3, 0.2 * v)); break;
     case 'horn': for (const [f, d] of [[196, 0], [294, 0.02], [392, 0.04]]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.97, t + d); o.frequency.linearRampToValueAtTime(f, t + d + 0.2); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 900; o.connect(fl); env(fl, t + d, 0.15, 1.3, 0.12); o.start(t + d); o.stop(t + d + 1.6); } break;
     case 'cast': tone('sine', 500, 1200, t, 0.03, 0.25, 0.15 * v); nz(3000, 2, 'bandpass', t, 0.05, 0.25, 0.12 * v); break;
-    case 'click': tone('square', 1200, 1200, t, 0.001, 0.03, 0.05); break;
+    case 'swing': nz(900 + Math.random() * 300, 1.2, 'bandpass', t, 0.05, 0.13, 0.5 * v); nz(2600, 1.5, 'bandpass', t + 0.03, 0.03, 0.09, 0.2 * v); break;
+    case 'step': nz(320 + Math.random() * 120, 1, 'lowpass', t, 0.004, 0.07, 0.5 * v); nz(1900 + Math.random() * 500, 1, 'bandpass', t + 0.01, 0.004, 0.04, 0.06 * v); break;
+    case 'click': nz(1500, 3, 'bandpass', t, 0.002, 0.04, 0.3 * v); tone('triangle', 520, 390, t, 0.003, 0.07, 0.12 * v); break;
+    case 'clickatk': nz(2800, 5, 'bandpass', t, 0.002, 0.09, 0.3 * v); tone('triangle', 330, 220, t, 0.003, 0.11, 0.16 * v); break;
   }
 }
 
@@ -1686,6 +1694,7 @@ function frameGame(G, me, dt) {
     if (e.kind === 'hero') { v.sc0 = v.sc0 || R.root.scale.x; v.big = (v.big || 1) + ((e.titT > G.t ? 1.4 : 1) - (v.big || 1)) * Math.min(1, dt * 4); R.root.scale.setScalar(v.sc0 * v.big); }   // Titan's Hour
     const sc = R.root.scale.x || 1;
     v.walk += d * 0.13 / sc; v.roll += d;
+    if (e.id === meIdNow && d < 60 && !e.dead) { v.stepD = (v.stepD || 0) + d; if (v.stepD > 105) { v.stepD = 0; sfx('step', e.x, e.y, 0.7, true); } }
     let ty = v.yaw;
     if (d > 0.6 && d < 60) ty = -Math.atan2(dy, dx); else if (e.fa !== undefined && (G.t - (e.atkT ?? -9) < 1 || e.castT !== undefined && G.t - e.castT < 0.6)) ty = -e.fa;
     v.yaw = lerpAngle(v.yaw, ty, Math.min(1, dt * 12));
@@ -1694,10 +1703,11 @@ function frameGame(G, me, dt) {
     const isRanged = e.rng > 150;
     if (e.atkT !== undefined && e.atkT !== v.atkT) {
       v.atkT = e.atkT;
-      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell') ? 'magic' : 'arrow', e.x, e.y, e.siege ? 0.6 : 0.6);
+      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell') ? 'magic' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
+      else if (e.id === meIdNow) sfx('swing', e.x, e.y, 1, true);
     }
     if (e.castT !== undefined && e.castT !== v.castT) {
-      v.castT = e.castT; sfx('cast', e.x, e.y);
+      v.castT = e.castT; sfx('cast', e.x, e.y, e.id === meIdNow ? 1.5 : 0.8, e.id === meIdNow);
       emit(e.x, gh + 30, e.y, 22, {add: 1, col: e.team ? ['#ff8f8f', '#ffd0d0'] : ['#ffe28a', '#fff6d0'], up: 50, spread: 35, life: 0.9, size: 10});
     }
     if (e.hp < v.hp - 0.5) {
@@ -1877,7 +1887,7 @@ function drawFx(G) {
       if (isNew) { emit(f.x2, y2, f.y2, 10, {add: 1, col: [f.col, '#ffffff'], up: 30, spread: 40, life: 0.4, size: 10}); if (f.col === '#cfe2ff') sfx('zap', f.x2, f.y2); }
     } else if (f.k === 'click') {
       const m = pooled('ring', n.ring++); m.position.set(f.x, gh + 2, f.y); m.scale.setScalar(6 + p * 16); m.material.color.set(f.col); m.material.opacity = a;
-      if (isNew) sfx('click');
+      if (isNew) sfx(f.col === '#ff8f8f' || f.col === '#ff4a3a' ? 'clickatk' : 'click');
     } else if (f.k === 'text' && isNew) {
       if (f.s && f.s[0] === '+') sfx('coin', f.x, f.y, 0.8);
       else if (f.s && f.s.endsWith('!')) sfx('clang', f.x, f.y, 1);
@@ -2013,7 +2023,8 @@ window.R3 = {
   screenOf,
   zoomBy(f) { zoom = cl(zoom * f, 0.6, 2.1); },
   audio() { return AC; }, isMuted() { return muted; },
-  setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.35; },
+  setMuted(m) { muted = m; if (master) master.gain.value = loudness(); },
+  get sfxVol() { return sfxVol; }, setSfxVol(v) { sfxVol = cl(v, 0, 1); if (master) master.gain.value = loudness(); try { localStorage.setItem('vob-sfx', String(sfxVol)); } catch (e) { /* storage is off */ } },
   sfx,
 };
 })();

@@ -30,10 +30,10 @@ function say(hid, kind, loud, over) {
 }
 const now = () => performance.now() / 1000;
 const mine = () => { const G = VALE.G; return G && G.ents.find(e => e.id === G.me); };
-// your own hero answers you, but not on every click
+// your own hero answers your orders, with a short breath in between so quick clicking does not turn into chatter
 function bark(kind) {
   const m = mine(); if (!m || m.dead) return;
-  const t = now(), wait = kind === 'sel' ? 2.5 : kind === 'learn' ? 4 : 7;
+  const t = now(), wait = kind === 'learn' ? 4 : 2.5;
   if (t - Math.max(kind === 'learn' ? 0 : lastOrder, lastBy[kind] || -99) < wait) return;
   if (say(m.hid, kind, 1)) lastOrder = lastBy[kind] = t;
 }
@@ -59,5 +59,7 @@ setInterval(() => {
 const sl = document.getElementById('voiceVol');
 if (sl) { sl.value = Math.round(vol * 100); sl.addEventListener('input', () => { vol = sl.value / 100; if (out) out.gain.value = vol; try { localStorage.setItem('vob-voice', String(vol)); } catch (e) { /* storage is off */ } });
   sl.addEventListener('change', () => { const m = mine(); R3.unlock(); if (m) say(m.hid, 'sel', 1, true); }); }
+const fxv = document.getElementById('sfxVol');
+if (fxv) { fxv.value = Math.round(R3.sfxVol * 100); fxv.addEventListener('input', () => R3.setSfxVol(fxv.value / 100)); fxv.addEventListener('change', () => { R3.unlock(); R3.sfx('clang'); }); }
 window.VOICE = {bark, say, load, get state() { return {vol, bufs: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, typeof b === 'string' ? b : +b.duration.toFixed(1)])), last: Object.assign({}, lastLine), playing: !!cur}; }};
 })();

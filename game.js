@@ -2145,10 +2145,10 @@ function runCmd(c) {
   if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot), c.slot);
   if (c.buy) return buy(c.buy);
   if (c.relic) return;
-  if (c.act === 'stop') { send({t: 'stop'}); return; }
-  if (c.act === 'hold') { send({t: 'hold'}); return; }
+  if (c.act === 'stop') { send({t: 'stop'}); R3.sfx('click'); return; }
+  if (c.act === 'hold') { send({t: 'hold'}); R3.sfx('click'); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(c.act);   // pressing it again keeps it on; Esc or a right click ends it
-  if (c.act === 'recall') send({t: 'recall'});
+  if (c.act === 'recall') { send({t: 'recall'}); R3.sfx('click'); }
 }
 $('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && b._c.buy) runCmd(b._c); });
 // right-click on a skill you know, in the shop that teaches it: forget it for half its points
@@ -2690,6 +2690,7 @@ mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
 function pressMini(ev) {
   const m = me(); if (!m || m.dead || G.over || G.paused) return;
   const r = mini.getBoundingClientRect();
+  bark(targ === 'amove' ? 'atk' : 'move'); R3.sfx(targ === 'amove' ? 'clickatk' : 'click');
   send({t: 'move', a: targ === 'amove' ? 1 : 0, x: (ev.clientX - r.left) / r.width * MW, y: (ev.clientY - r.top) / r.height * MH}); setTarg(null);
 }
 addEventListener('keydown', ev => {

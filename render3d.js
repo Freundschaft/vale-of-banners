@@ -1360,14 +1360,16 @@ function pick(cx, cy) {
   return hit ? {x: hit.x, y: hit.z} : null;
 }
 function screenOf(x, y, h) { _v.set(x, H(x, y) + (h || 0), y).project(camera); const r = canvas.getBoundingClientRect(); return {x: (_v.x + 1) / 2 * r.width + r.left, y: (1 - _v.y) / 2 * r.height + r.top, z: _v.z}; }
-function pickEntity(cx, cy, filt) {
+// tight: only a click right on the unit counts, not one near it
+function pickEntity(cx, cy, filt, tight) {
   if (!lastG) return null;
   const pk = 1.2 / zoom; let best = null, bd = 34 * pk;
   for (const e of lastG.ents) {
     if (e.dead || (filt && !filt(e)) || isHidden(e)) continue;
     const v = views.get(e.id); const h = v ? (v.rig.top * (v.rig.root.scale.x || 1)) * 0.5 + (v.rig.fly || 0) : 15;
     const s = screenOf(e.x, e.y, h), rad = e.kind === 'castle' ? 90 : e.kind === 'barracks' ? 62 : e.kind === 'tower' ? 50 : e.kind === 'hero' ? 34 : 26;
-    const d = Math.hypot(s.x - cx, s.y - cy) - rad * pk + 26 * pk;
+    const px = Math.hypot(s.x - cx, s.y - cy), d = px - rad * pk + 26 * pk;
+    if (tight && px > rad * pk * 0.6) continue;
     if (d < bd) { bd = d; best = e; }
   }
   return best;

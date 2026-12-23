@@ -49,4 +49,4 @@ Any hero can learn any skill. Skill points come from levels (2 each) and enemy h
 
 ## Keys worth knowing
 
-Hold **Tab** for the scoreboard. **O** raises the skills you know. Right-click a skill at your fountain to forget it.
+Hold **Tab** for the scoreboard. Right-click a skill in its shop to forget it.

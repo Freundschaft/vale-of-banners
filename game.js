@@ -100,29 +100,44 @@ const BK_DEF = {
 const BK_KINDS = [['yard', 'chapel', 'forge', 'roost'], ['warren', 'pens', 'hexlodge', 'totem']];
 const BK_SLOT = {forge: 0, chapel: 1, roost: 2, yard: 3, totem: 0, hexlodge: 1, pens: 2, warren: 3};
 // pj: how its attack looks (melee | ranged | flyer | healer | magic); sp: its trait, see SP_TXT
+// Attack against armour types: how much of an attack gets through, before armour points. Every attack and everything with health has a type.
+const ARMT = ['light', 'medium', 'heavy', 'fort', 'hero', 'none'];
+const ARMT_N = {light: 'Light', medium: 'Medium', heavy: 'Heavy', fort: 'Fortified', hero: 'Hero', none: 'Unarmoured'};
+const ATKT_N = {normal: 'Normal', pierce: 'Piercing', siege: 'Siege', magic: 'Magic', chaos: 'Chaos', hero: 'Hero', spell: 'Skills'};
+const TYPES = {
+  normal: {light: 1,    medium: 1.5,  heavy: 1,    fort: 0.7,  hero: 1,    none: 1},
+  pierce: {light: 1.3,  medium: 0.75, heavy: 0.85, fort: 0.4,  hero: 0.55, none: 1.1},
+  siege:  {light: 1,    medium: 0.5,  heavy: 1,    fort: 1.5,  hero: 0.5,  none: 1.25},
+  magic:  {light: 1.35, medium: 0.75, heavy: 2.2,  fort: 0.35, hero: 0.5,  none: 1},
+  chaos:  {light: 1,    medium: 1,    heavy: 1,    fort: 0.85, hero: 1,    none: 1},
+  hero:   {light: 1,    medium: 1,    heavy: 1,    fort: 0.5,  hero: 1,    none: 1},
+  spell:  {light: 1,    medium: 1,    heavy: 1,    fort: 1,    hero: 0.8,  none: 1},
+};
+const SUM_T = {wisp: ['magic', 'light'], turret: ['pierce', 'heavy'], clay: ['normal', 'heavy'], guardian: ['normal', 'heavy'], warden: ['normal', 'heavy']};
+const typesOf = e => e.kind === 'hero' ? ['hero', 'hero'] : e.kind === 'creep' ? [UT[e.ut].atk, UT[e.ut].def] : e.kind === 'summon' ? SUM_T[e.sm] || ['normal', 'heavy'] : e.kind === 'castle' ? ['chaos', 'fort'] : ['pierce', 'fort'];
 const UT = {
-  pike:     {b: 'yard', n: 'Pikeman', hp: 340, dmg: 15, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
-  sling:    {b: 'yard', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
-  lancer:   {b: 'yard', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
-  priest:   {b: 'chapel', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
-  storm:    {b: 'chapel', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
-  ward:     {b: 'chapel', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
-  kite:     {b: 'forge', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', sight: [1080, 660], d: 'Clockwork interceptor built to clear the sky.'},
-  bombard:  {b: 'forge', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
-  golem:    {b: 'forge', n: 'Bastion Golem', hp: 1400, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
-  kestrel:  {b: 'roost', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', sight: [960, 540], d: 'Rider on a great falcon who shoots through armour.'},
-  drake:    {b: 'roost', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.25, pj: 'melee', sp: 'breath', sight: [960, 540], d: 'A great golden beast that breathes fire.'},
-  thornling:{b: 'warren', n: 'Thornling', hp: 160, dmg: 8, ai: 0.9, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
-  spitter:  {b: 'warren', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
-  ram:      {b: 'warren', n: 'Root Ram', hp: 900, dmg: 80, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
-  boar:     {b: 'pens', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
-  strider:  {b: 'pens', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
-  bat:      {b: 'pens', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 40, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', sight: [840, 840], d: 'A shrieking cloud that drinks blood.'},
-  moth:     {b: 'pens', n: 'Gloom Moth', hp: 280, dmg: 21, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 38, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', sight: [960, 540], d: 'Its dust makes everything it touches sluggish.'},
-  hex:      {b: 'hexlodge', n: 'Hexweaver', hp: 250, dmg: 20, ai: 1.5, rng: 450, ms: 190, ar: 0, bty: 34, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
-  rot:      {b: 'hexlodge', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 450, ms: 190, ar: 0, bty: 36, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
-  colossus: {b: 'totem', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 75, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
-  hydra:    {b: 'totem', n: 'Fen Hydra', hp: 2700, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
+  pike:     {b: 'yard', atk: 'normal', def: 'heavy', n: 'Pikeman', hp: 340, dmg: 15, ai: 1.1, rng: 60, ms: 185, ar: 3, bty: 37, xp: 30, cost: 110, r: 11, tier: 1, pj: 'melee', sp: 'phalanx', d: 'Drilled spearman who holds the line.'},
+  sling:    {b: 'yard', atk: 'pierce', def: 'medium', n: 'Slinger', hp: 240, dmg: 17, ai: 1.1, rng: 240, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'daze', d: 'Hurls stones from behind the pikes.'},
+  lancer:   {b: 'yard', atk: 'normal', def: 'heavy', n: 'Lancer', hp: 520, dmg: 24, ai: 1.5, rng: 60, ms: 270, ar: 3, bty: 60, xp: 46, cost: 230, r: 15, tier: 1, pj: 'melee', sp: 'charge', d: 'Fast horseman who hits hardest on the first pass.'},
+  priest:   {b: 'chapel', atk: 'magic', def: 'none', n: 'Lantern Priest', hp: 230, dmg: 9, ai: 1.6, rng: 300, ms: 190, ar: 0, bty: 34, xp: 40, cost: 250, r: 10, tier: 2, heal: 45, pj: 'healer', sp: 'heal', d: 'Mends the most wounded soldier nearby.'},
+  storm:    {b: 'chapel', atk: 'magic', def: 'none', n: 'Stormcaller', hp: 240, dmg: 24, ai: 2.0, rng: 450, ms: 190, ar: 0, bty: 36, xp: 46, cost: 300, r: 10, tier: 2, pj: 'magic', sp: 'chain', d: 'Throws lightning that leaps between enemies.'},
+  ward:     {b: 'chapel', atk: 'normal', def: 'medium', n: 'Spellward', hp: 450, dmg: 18, ai: 1.2, rng: 60, ms: 205, ar: 4, bty: 52, xp: 42, cost: 280, r: 12, tier: 2, spellRes: 0.6, pj: 'melee', sp: 'burn', d: 'Hunter of spellcasters, hard to hurt with magic.'},
+  kite:     {b: 'forge', atk: 'pierce', def: 'heavy', n: 'Gyro Kite', hp: 220, dmg: 22, ai: 0.8, rng: 360, ms: 300, ar: 1, bty: 32, xp: 38, cost: 240, r: 11, tier: 2, fly: 1, pj: 'flyer', sp: 'antiair', sight: [1080, 660], d: 'Clockwork interceptor built to clear the sky.'},
+  bombard:  {b: 'forge', atk: 'siege', def: 'heavy', n: 'Bombard', hp: 360, dmg: 50, ai: 3.4, rng: 690, ms: 150, ar: 2, bty: 56, xp: 55, cost: 400, r: 15, tier: 3, siege: 1, pj: 'ranged', sp: 'shell', sight: [840, 720], d: 'Lobs exploding shells. Wrecks buildings and packed ranks.'},
+  golem:    {b: 'forge', atk: 'normal', def: 'fort', n: 'Bastion Golem', hp: 1100, dmg: 30, ai: 1.8, rng: 75, ms: 150, ar: 7, bty: 75, xp: 72, cost: 460, r: 21, tier: 3, pj: 'melee', sp: 'taunt', d: 'A walking wall of stone that draws enemy soldiers onto itself.'},
+  kestrel:  {b: 'roost', atk: 'pierce', def: 'light', n: 'Kestrel Rider', hp: 300, dmg: 21, ai: 1.1, rng: 270, ms: 260, ar: 1, bty: 50, xp: 45, cost: 300, r: 12, tier: 2, fly: 1, pj: 'flyer', sp: 'pierce', sight: [960, 540], d: 'Rider on a great falcon who shoots through armour.'},
+  drake:    {b: 'roost', atk: 'chaos', def: 'heavy', n: 'Dawn Drake', hp: 2600, dmg: 70, ai: 1.7, rng: 95, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, cleave: 0.25, pj: 'melee', sp: 'breath', sight: [960, 540], d: 'A great golden beast that breathes fire.'},
+  thornling:{b: 'warren', atk: 'normal', def: 'light', n: 'Thornling', hp: 160, dmg: 8, ai: 0.96, rng: 60, ms: 205, ar: 1, bty: 20, xp: 18, cost: 110, r: 9, tier: 1, pj: 'melee', sp: 'pair', d: 'Small, quick and cheap. They come in pairs.'},
+  spitter:  {b: 'warren', atk: 'pierce', def: 'medium', n: 'Spitter', hp: 210, dmg: 15, ai: 1.6, rng: 330, ms: 195, ar: 0, bty: 40, xp: 32, cost: 130, r: 10, tier: 1, pj: 'ranged', sp: 'poison', d: 'Spits burning sap that keeps eating at its target.'},
+  ram:      {b: 'warren', atk: 'siege', def: 'heavy', n: 'Root Ram', hp: 900, dmg: 125, ai: 2.6, rng: 90, ms: 155, ar: 6, bty: 62, xp: 58, cost: 400, r: 18, tier: 3, siege: 1, pj: 'melee', sp: 'bldonly', d: 'A living battering ram. Ignores soldiers and heroes and charges straight at buildings.'},
+  boar:     {b: 'pens', atk: 'normal', def: 'heavy', n: 'Boar Rider', hp: 520, dmg: 23, ai: 1.3, rng: 60, ms: 280, ar: 3, bty: 55, xp: 45, cost: 220, r: 15, tier: 1, pj: 'melee', sp: 'snare', d: 'Raider with a bramble net.'},
+  strider:  {b: 'pens', atk: 'pierce', def: 'light', n: 'Thornback Strider', hp: 720, dmg: 19, ai: 1.45, rng: 300, ms: 200, ar: 3, bty: 58, xp: 55, cost: 320, r: 17, tier: 2, aura: 0.15, pj: 'ranged', sp: 'drums', d: 'Carries the war drums.'},
+  bat:      {b: 'pens', atk: 'pierce', def: 'light', n: 'Bat Swarm', hp: 380, dmg: 25, ai: 0.9, rng: 90, ms: 300, ar: 1, bty: 40, xp: 42, cost: 280, r: 12, tier: 2, fly: 1, pj: 'melee', sp: 'drain', sight: [840, 840], d: 'A shrieking cloud that drinks blood.'},
+  moth:     {b: 'pens', atk: 'magic', def: 'light', n: 'Gloom Moth', hp: 280, dmg: 17, ai: 1.2, rng: 330, ms: 260, ar: 0, bty: 38, xp: 38, cost: 260, r: 11, tier: 2, fly: 1, slowHit: 0.3, pj: 'magic', sp: 'dust', sight: [960, 540], d: 'Its dust makes everything it touches sluggish.'},
+  hex:      {b: 'hexlodge', atk: 'magic', def: 'none', n: 'Hexweaver', hp: 250, dmg: 16, ai: 1.5, rng: 450, ms: 190, ar: 0, bty: 34, xp: 40, cost: 260, r: 10, tier: 2, pj: 'magic', sp: 'wither', d: 'Curses whatever it strikes.'},
+  rot:      {b: 'hexlodge', atk: 'magic', def: 'none', n: 'Rot Shaman', hp: 260, dmg: 16, ai: 1.8, rng: 450, ms: 190, ar: 0, bty: 36, xp: 45, cost: 300, r: 10, tier: 2, pj: 'healer', sp: 'mend', d: 'Swamp healer who knits a whole group of soldiers back together.'},
+  colossus: {b: 'totem', atk: 'normal', def: 'heavy', n: 'Moss Colossus', hp: 1450, dmg: 34, ai: 1.7, rng: 70, ms: 150, ar: 6, bty: 75, xp: 70, cost: 450, r: 21, tier: 3, pj: 'melee', sp: 'thorns', d: 'Huge mound of moss and thorn that hurts whoever hits it.'},
+  hydra:    {b: 'totem', atk: 'chaos', def: 'heavy', n: 'Fen Hydra', hp: 2700, dmg: 60, ai: 1.7, rng: 110, ms: 175, ar: 5, bty: 130, xp: 160, cost: 900, r: 26, tier: 4, pj: 'melee', sp: 'heads', d: 'A great three-headed beast.'},
 };
 const SP_TXT = {
   phalanx: 'Phalanx: +1 armour for each other Pikeman beside it, up to +3.',
@@ -132,19 +147,19 @@ const SP_TXT = {
   chain: 'Chain lightning: each bolt jumps to 2 more enemies for 60% and 40% damage.',
   burn: 'Mana burn: each hit burns 20 mana from a hero and deals it as extra damage. Takes 60% less damage from hero skills.',
   antiair: 'Interceptor: 2.5x damage to flyers, but only 60% damage to ground targets.',
-  shell: 'Shells: 60% splash damage within 120. 2.5x damage to buildings.',
+  shell: 'Shells: 60% splash damage within 120, and 60% more damage to buildings.',
   taunt: 'Taunt: every 5 seconds, nearby enemy soldiers are forced to attack it.',
-  pierce: 'Piercing shot: ignores armour.',
+  pierce: 'Barbed shot: ignores armour points.',
   breath: 'Dawnfire: every 10 seconds it breathes fire around its target, hitting everything within 120. Its bite splashes 25%.',
   pair: 'Pairs: each purchase sends two Thornlings per wave.',
   poison: 'Burning sap: the target takes extra damage over 4 seconds.',
-  bldonly: 'Battering ram: attacks only buildings, for 2.5x damage.',
+  bldonly: 'Battering ram: attacks only buildings.',
   snare: 'Bramble net: every 8 seconds its hit pins the target, slowing it by 90% for 2 seconds.',
   drums: 'War drums: soldiers within 540 deal 15% more damage.',
   drain: 'Blood drinker: heals for 60% of the damage it deals.',
   dust: 'Gloom dust: slows its target by 30% for 1.5 seconds.',
   wither: 'Wither: its target deals 30% less damage for 4 seconds.',
-  mend: 'Swamp mending: every 4 seconds, heals all wounded allies within 250 for 34.',
+  mend: 'Swamp mending: every 4 seconds, heals all wounded allies within 250 for 26.',
   thorns: 'Thorn hide: attackers in melee take 30% of the damage they deal.',
   heads: 'Three heads: every attack bites its target and, at half strength, up to two more enemies.',
 };
@@ -599,9 +614,11 @@ function newGame(heroId, seed, setup) {
     add({kind: 'castle', team, x: CASTLE[team].x, y: CASTLE[team].y, r: 70, mhp: 36000, dmg: 120, ai: 1.1, rng: 390, ar: 12});
     for (let lane = 0; lane < 3; lane++) {
       for (const [l, x, y] of TOWERS) if (l === lane) {
+        // 68 piercing damage a second, as in the original. The two towers of a pair stand closer here than there, so the range is a little shorter
+        // than the original's 700 x 0.6; it still outreaches every hero.
         // the middle lane is turned by half a turn for the other side, the outer lanes are mirrored
         const p = team ? PO(-x, lane === 1 ? -y : y) : PO(x, y);
-        add({kind: 'tower', team, lane, x: p.x, y: p.y, r: 30, mhp: 5000, dmg: 90, ai: 1.1, rng: 420, ar: 9});
+        add({kind: 'tower', team, lane, x: p.x, y: p.y, r: 30, mhp: 5000, dmg: 68, ai: 1, rng: 370, ar: 9});
       }
       BK_KINDS[team].forEach((bk, i) => { const q = bkPos(team, lane, i); add({kind: 'barracks', bk, team, lane, x: q.x, y: q.y, r: 34, mhp: 3500, ar: 8}); });
     }
@@ -685,11 +702,12 @@ function assistsFor(t, k) {
   t.dmgBy = {};
   return out;
 }
-function hurt(t, amt, src, atk, quiet) {
+// ty: the attack type; without one it counts as a skill
+function hurt(t, amt, src, atk, quiet, ty) {
   if (!t || t.dead || amt <= 0) return 0;
   if (atk && t.innate === 'evade' && rand() < 0.2) { if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
   const a = armorOf(t);
-  let d = amt * (a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 1.2);
+  let d = amt * TYPES[ty || 'spell'][typesOf(t)[1]] * (a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 1.2);
   if (t.innate === 'wall') d *= 0.85;
   if (!atk && t.spellRes && src && (src.kind === 'hero' || src.kind === 'summon')) d *= 1 - t.spellRes;
   if (!atk && t.titT > G.t) d *= 0.7;
@@ -727,14 +745,15 @@ function onHit(a, t, dmg, plain) {
     const hb = lvlOf(a, 'heavy');
     if (hb && rand() < 0.08 + 0.015 * hb) { d += 20 + 8 * hb; if (!isBld(t)) t.stunT = Math.max(t.stunT, 1); crit = true; }
   }
-  if (isBld(t)) d *= a.siege ? 2.5 : a.kind === 'hero' ? (a.innate === 'tinker' ? 0.81 : 0.6) * (tierOf(a, 'wallbreak') ? 1.6 : 1) : 0.45;
-  else if (a.siege && t.kind !== 'summon') d *= 0.6;  // siege shot is made for walls: soldiers and heroes take less, as in the original
+  const ty = a.atk || typesOf(a)[0];
+  if (isBld(t) && a.kind === 'hero') d *= (a.innate === 'tinker' ? 1.35 : 1) * (tierOf(a, 'wallbreak') ? 1.6 : 1);
   const sp = a.sp, bld = isBld(t);
+  if (sp === 'shell' && bld) d *= 1.6;
   if (sp === 'charge') { if (G.t - (a.lastHitT ?? -9) > 2.5) d *= 3; a.lastHitT = G.t; }
   if (sp === 'antiair') d *= t.fly ? 2.5 : 0.6;
   if (sp === 'pierce') { const ar = armorOf(t); if (ar > 0) d /= 1 - (0.06 * ar) / (1 + 0.06 * ar); }
   if (sp === 'burn' && t.kind === 'hero') { const b = Math.min(t.mp, 20); t.mp -= b; d += b; }
-  const dealt = hurt(t, d, a, true);
+  const dealt = hurt(t, d, a, true, false, ty);
   if (!t.dead && !bld) {
     if (sp === 'daze' && rand() < 0.12) t.stunT = Math.max(t.stunT || 0, 0.7);
     if (sp === 'poison') { t.poisT = G.t + 4; t.poisD = Math.max(t.poisT > G.t ? t.poisD || 0 : 0, (a.dmg || 10) * 0.5); t.poisS = 0; }
@@ -748,10 +767,10 @@ function onHit(a, t, dmg, plain) {
       let nx = null, nd = 220;
       for (const o of G.ents) if (!o.dead && o.team !== a.team && o.kind !== 'npc' && !isBld(o) && !hit.has(o.id) && dist(o, from) < nd && canSee(a.team, o)) { nd = dist(o, from); nx = o; }
       if (!nx) break;
-      hurt(nx, d * k, a, true); hit.add(nx.id); fx({k: 'beam', x: from.x, y: from.y, x2: nx.x, y2: nx.y, col: a.team ? '#c8ff6a' : '#9fd8ff', life: 0.25}); from = nx;
+      hurt(nx, d * k, a, true, false, ty); hit.add(nx.id); fx({k: 'beam', x: from.x, y: from.y, x2: nx.x, y2: nx.y, col: a.team ? '#c8ff6a' : '#9fd8ff', life: 0.25}); from = nx;
     }
   }
-  if (sp === 'breath' && G.t >= (a.brT || 0) && !a.dead) { a.brT = G.t + 10; aoe(a.team, t.x, t.y, 120, (a.dmg || 70) * 0.8, a); fx({k: 'ring', x: t.x, y: t.y, r: 120, col: '#ff9a40', life: 0.6}); }
+  if (sp === 'breath' && G.t >= (a.brT || 0) && !a.dead) { a.brT = G.t + 10; aoe(a.team, t.x, t.y, 120, (a.dmg || 70) * 0.8, a, 0, 0, ty); fx({k: 'ring', x: t.x, y: t.y, r: 120, col: '#ff9a40', life: 0.6}); }
   if (sp === 'shell') splash(a, t, d * 0.6, 120);
   if (a.kind === 'hero' && !plain) {
     const lc = lvlOf(a, 'leech'), ls = (lc ? 0.06 + 0.02 * lc : 0) + (a.lsteal || 0); if (ls) heal(a, dealt * ls);
@@ -766,12 +785,13 @@ function onHit(a, t, dmg, plain) {
   if (a.slowHit && !isBld(t)) { t.slowA = Math.max(t.slowA, a.slowHit); t.slowT = Math.max(t.slowT, 1.5); }
 }
 function splash(a, t, d, r) {
-  for (const e of G.ents) if (!e.dead && e.team !== a.team && e !== t && e.kind !== 'npc' && dist(e, t) < r + e.r) hurt(e, d, a, false);
+  const ty = a.atk || typesOf(a)[0];
+  for (const e of G.ents) if (!e.dead && e.team !== a.team && e !== t && e.kind !== 'npc' && dist(e, t) < r + e.r) hurt(e, d, a, false, false, ty);
 }
-function aoe(team, x, y, r, d, src, slow, slowT) {
+function aoe(team, x, y, r, d, src, slow, slowT, ty) {
   let n = 0;
   for (const e of G.ents) if (!e.dead && e.team !== team && dhypot(e.x - x, e.y - y) < r + e.r) {
-    hurt(e, d, src, false); n++;
+    hurt(e, d, src, false, false, ty); n++;
     if (slow && !isBld(e)) { e.slowA = Math.max(e.slowA, slow); e.slowT = Math.max(e.slowT, slowT); }
   }
   return n;
@@ -789,7 +809,7 @@ function addXp(h, x) {
   while (h.lvl < 20 && h.xp >= xpNeed(h.lvl)) {
     h.xp -= xpNeed(h.lvl); h.lvl++; h.ap += 2; refreshHero(h); heal(h, h.mhp * 0.15);
     fx({k: 'ring', x: h.x, y: h.y, r: 70, col: '#f2c14e', life: 0.9});
-    say(`Level ${h.lvl}! +2 skill points. Press O to raise your skills; new ones are taught by your fountain.`, 'ok', {to: h.id});
+    say(`Level ${h.lvl}! +2 skill points. Spend them at the skill shops by your fountain.`, 'ok', {to: h.id});
     if (h.ai) aiLearn(h);
   }
 }
@@ -878,7 +898,7 @@ function fire(e, t) {
   if (e.kind === 'hero') { unveil(e, true); if (e.innate === 'ambush' && G.t - e.lastAtk > 3) e.amb = 1; e.lastAtk = G.t; }
   const d = dmgOf(e);
   if (e.rng > 150) {
-    G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: t.id, sid: e.id, team: e.team, dmg: d, sp: e.siege ? 520 : 760, kind: e.kind, role: e.role, fly: e.fly ? 1 : 0, siege: e.siege ? 1 : 0, usp: e.sp});
+    G.proj.push({x: e.x, y: e.y, ox: e.x, oy: e.y, tid: t.id, sid: e.id, team: e.team, dmg: d, sp: e.siege ? 520 : 760, kind: e.kind, role: e.role, fly: e.fly ? 1 : 0, siege: e.siege ? 1 : 0, usp: e.sp, atk: typesOf(e)[0]});
     const sp = e.kind === 'hero' ? lvlOf(e, 'split') : 0;
     if (sp) {
       let n = 1 + Math.floor(sp / 4);
@@ -984,8 +1004,8 @@ function canLearn(h, id) {
     if (s.ex && tierOf(h, s.ex)) return `${s.n} can't be combined with ${SK[s.ex].n}.`;
     if (freeSlot(h, id) < 0) return kind === 'skill' ? `You already have ${SLOTS} skills. Forget one first.` : kind === 'ult' ? 'You already have an ultimate. Forget it first.' : 'You already have a special skill. Forget it first.';
     if (G.t < OPENS(id)) return `${s.n} is taught from minute ${OPENS(id) / 60}.`;
-    if (!atFountain(h)) return 'New skills are taught at the skill shops by your fountain.';
   }
+  if (!atFountain(h)) return 'Skills are taught at the skill shops by your fountain.';
   if (h.ap < PTS(id)) return `That takes ${PTS(id)} skill points. You have ${h.ap}.`;
   return '';
 }
@@ -1159,6 +1179,12 @@ function armyStats(team) {
   const d = Math.max(1, n);
   return {n, fly: fly / d, small: small / d, ranged: ranged / d, big: big / d, armour: armour / d, melee, casters};
 }
+// how well a soldier's attack and armour types suit the army it will meet
+function matchUp(team, r) {
+  const c = G.counts[1 - team]; let n = 0, out = 0, inn = 0;
+  for (const f of UOF[1 - team]) { const F = UT[f], k = c[f] * F.cost / F.tier; if (!k) continue; n += k; out += k * TYPES[UT[r].atk][F.def]; inn += k * TYPES[F.atk][UT[r].def]; }
+  return n ? clamp(out / n, 0.6, 1.7) * clamp(n / inn, 0.7, 1.4) : 1;
+}
 function recruitValue(team, r) {
   const U = UT[r], w = G.wave, mine = armyStats(team), foe = armyStats(1 - team);
   if (U.tier === 3 && w < 4) return 0;
@@ -1190,7 +1216,7 @@ function recruitValue(team, r) {
   if (U.rng <= 150 && !U.fly && mine.melee < mine.n * 0.4) v *= 1.4;
   // fresh barracks types are worth trying early
   if (!G.counts[team][r] && w >= 2) v *= 1.15;
-  return v * U.cost / 200;
+  return v * matchUp(team, r) * U.cost / 200;
 }
 
 /* ---------- skills ---------- */
@@ -1582,7 +1608,7 @@ function update(dt) {
     const dx = t.x - p.x, dy = t.y - p.y, d = dhypot(dx, dy), s = p.sp * dt;
     if (d <= s + t.r * 0.5) {
       p.done = 1;
-      const src = get(p.sid) || {team: p.team, kind: p.kind, siege: p.siege, sp: p.usp, dmg: p.dmg, id: -1, x: p.x, y: p.y, dead: 1};
+      const src = get(p.sid) || {team: p.team, kind: p.kind, siege: p.siege, atk: p.atk, sp: p.usp, dmg: p.dmg, id: -1, x: p.x, y: p.y, dead: 1};
       if (p.spell) { hurt(t, p.dmg, src, false); if (!isBld(t)) t.stunT = Math.max(t.stunT || 0, p.stun); }
       else onHit(src, t, p.dmg, p.plain);
     } else { p.x += dx / d * s; p.y += dy / d * s; }
@@ -1641,7 +1667,7 @@ function creepUpdate(e, dt) {
     e.healT -= dt;
     if (e.healT <= 0) {
       e.healT = 4; let any = 0;
-      for (const o of G.ents) if (!o.dead && o.team === e.team && !isBld(o) && o.hp < o.mhp && dist(o, e) < 250) { heal(o, 34 * (1 + 0.12 * G.arm[e.team].vit) * (1 + 0.08 * ((e.clvl || 1) - 1))); any = 1; }
+      for (const o of G.ents) if (!o.dead && o.team === e.team && !isBld(o) && o.hp < o.mhp && dist(o, e) < 250) { heal(o, 26 * (1 + 0.12 * G.arm[e.team].vit) * (1 + 0.08 * ((e.clvl || 1) - 1))); any = 1; }
       if (any) fx({k: 'ring', x: e.x, y: e.y, r: 250, col: '#b8ff6a', life: 0.5});
     }
   }
@@ -1710,7 +1736,8 @@ function heroUpdate(h, dt) {
   }
   if (o && o.t === 'amove') {
     let t = get(o.id);
-    if (!t || t.dead || dist(h, t) > 520 || !canSee(h.team, t)) { t = nearestEnemy(h, 380); o.id = t ? t.id : 0; }
+    // soldiers and heroes first; buildings only while nobody is there to fight
+    if (!t || t.dead || isBld(t) || dist(h, t) > 520 || !canSee(h.team, t)) { t = nearestEnemy(h, 380, e => !isBld(e)) || nearestEnemy(h, 380); o.id = t ? t.id : 0; }
     if (t) { if (!tryAttack(h, t)) walk(h, t.x, t.y, dt, 50); return; }
     if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; }
     return;
@@ -1734,7 +1761,7 @@ function restore(s) {
   G = JSON.parse(s.g); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
   VIS[0].set(s.vis[0]); VIS[1].set(s.vis[1]); rebuildBlk(); return G;
 }
-if (typeof module !== 'undefined') module.exports = {snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, forget, buyPoint, NEUT, TEACH, hdef, get G() { return G; }, me, SK, HEROES};
+if (typeof module !== 'undefined') module.exports = {TYPES, typesOf, hurt, snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, forget, buyPoint, NEUT, TEACH, hdef, get G() { return G; }, me, SK, HEROES};
 if (typeof document === 'undefined') return;
 
 
@@ -1888,7 +1915,6 @@ function setSel(k, ent) {
   $('portImg').hidden = !shop; $('port').style.visibility = shop ? 'hidden' : '';   // the hero's portrait would show through the picture
   if (sel === 'ent') $('portImg').src = entImg(ent);
   else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : shopDef(sel).icon);
-  learning = false;
   cardCache = null; hud();
 }
 // any unit or building can be selected to look at it; your hero stays the one you command
@@ -1912,7 +1938,7 @@ function entInfo(e) {
   if (e.dead) { sub.textContent = e.kind === 'hero' ? `Fallen. Returns in ${Math.ceil(e.respawn - G.t)}s` : 'Destroyed.'; return; }
   const lvl = e.kind === 'hero' ? `Level ${e.lvl} · ` : e.kind === 'creep' ? `Level ${creepLvl(G.wave)} · ` : '';
   const dmg = e.kind === 'hero' ? dmgOf(e) : e.dmg, ar = e.kind === 'hero' ? armorOf(e) : e.ar;
-  sub.textContent = `${lvl}Health ${Math.ceil(e.hp)} / ${Math.round(e.mhp)} · Damage ${Math.round(dmg || 0)} · Armour ${Math.round((ar || 0) * 10) / 10}${e.rng ? ` · Range ${Math.round(e.rng)}` : ''}${e.ms ? ` · Speed ${Math.round(runSpeed(e))}${windy(e) ? ' (Homeward Wind)' : ''}` : ''}`;
+  sub.textContent = `${lvl}Health ${Math.ceil(e.hp)} / ${Math.round(e.mhp)} ${dmg ? ` · Damage ${Math.round(dmg)} (${ATKT_N[typesOf(e)[0]].toLowerCase()})` : ''} · Armour ${Math.round((ar || 0) * 10) / 10} (${ARMT_N[typesOf(e)[1]].toLowerCase()})${e.rng ? ` · Range ${Math.round(e.rng)}` : ''}${e.ms ? ` · Speed ${Math.round(runSpeed(e))}${windy(e) ? ' (Homeward Wind)' : ''}` : ''}`;
 }
 
 /* ----- command card ----- */
@@ -1922,24 +1948,14 @@ const HERO_CARD = [
   {act: 'hold', key: 'H', icon: 'hold', n: 'Hold Position', d: 'Stay on this spot. Attacks enemies in range but never chases.'},
   {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
   {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Moving or taking damage cancels it. 20 second cooldown.'},
-  {slot: 5, key: 'F'}, {slot: 4, key: 'T'},
-  {act: 'learn', key: 'O', icon: 'skills', n: 'Hero Skills', d: 'Raise the skills you know, each in the place where you cast it. Works anywhere, even in the middle of a fight. New skills are taught at the skill shops by your fountain; there you can also forget one here, with a right-click, for half its points.'},
+  {slot: 5, key: 'F'}, {slot: 4, key: 'T'}, {slot: 6},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
 ];
-// the learn page: the same slots and keys as the skills themselves, so nothing has to be learned twice
-const LEARN_CARD = [{learn: 6}, {relic: 1}, null, null, null, {learn: 5, key: 'F'}, {learn: 4, key: 'T'}, {act: 'learn', key: 'O', icon: 'cancel', n: 'Back', d: 'Return to your orders. Esc does the same.'},
-  {learn: 0, key: 'Q'}, {learn: 1, key: 'W'}, {learn: 2, key: 'E'}, {learn: 3, key: 'R'}];
-let learning = false;
-function setLearn(on) {
-  if (on && sel !== 'hero' && sel !== 'ent') setSel('hero');
-  if (learning === !!on) return;
-  learning = !!on; cardCache = null; tipFor = null; showTip(''); updateCmd();
-}
 let cardCache = null;
 function card() {
   if (cardCache && cardCache.sel === sel) return cardCache.list;
   let list;
-  if (sel === 'hero' || sel === 'ent') list = learning ? LEARN_CARD : HERO_CARD;
+  if (sel === 'hero' || sel === 'ent') list = HERO_CARD;
   else {
     const T = TEACH[sel];   // a skill shop: what it teaches, and a skill point for gold in the last place
     if (T) { list = T.map((g, i) => ({buy: 's:' + g, key: GRID[i]})); list[11] = {buy: 'p:1', key: GRID[11]}; cardCache = {sel, list}; return list; }
@@ -1972,9 +1988,6 @@ function updateCmd() {
       if (c.slot !== undefined) {
         const id = slotSkill(m, c.slot), t = id ? tierOf(m, id) : 0, s = SK[id];
         if (t) { src = IC(id); lvl = t; pas = !s.cd; if (s.cd) { const left = Math.max(0, m.cds[id] || 0); frac = Math.min(1, left / (s.cd * (m.cdr || 1))); secs = left; nomana = m.mp < s.mp; } }
-      } else if (c.learn !== undefined) {
-        const id = slotSkill(m, c.learn);
-        if (id) { const t = tierOf(m, id), max = MAXL(id); src = IC(id); can = !canLearn(m, id); dis = !can && t < max; lvl = t; price = t >= max ? 'Max' : PTS(id) + ' pts'; ult = c.learn >= SLOTS; }
       } else if (c.relic) { if (m.relic) { src = IC(m.relic); pas = true; } }
       else if (c.icon) {
         src = IC(c.icon);
@@ -2001,8 +2014,7 @@ function updateCmd() {
     b.classList.toggle('nomana', nomana);
     b.classList.toggle('off', dis); b.setAttribute('aria-disabled', String(dis));
     b.classList.toggle('on', on);
-    const isTree = c && c.act === 'learn', n = m ? m.ap : 0;
-    bad.hidden = !(isTree && n); if (isTree) bad.textContent = n; b.classList.toggle('glow', !!(isTree && !learning && m && m.skills.some(x => !canLearn(m, x.id)))); b.classList.toggle('can', can); b.classList.toggle('ult', ult);
+    bad.hidden = true; b.classList.toggle('can', can); b.classList.toggle('ult', ult);
     cd.style.setProperty('--cd', frac.toFixed(3));
     const st = secs > 0.05 ? (secs < 10 ? secs.toFixed(1) : String(Math.ceil(secs))) : '';
     if (cdt.textContent !== st) cdt.textContent = st;
@@ -2012,19 +2024,17 @@ function runCmd(c) {
   const m = me(); if (!m || !G || G.over || !c) return;
   if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot), c.slot);
   if (c.buy) return buy(c.buy);
-  if (c.learn !== undefined) { const id = slotSkill(m, c.learn); if (id) send({t: 'learn', s: id}); else note(`No ${SLOT_N(c.learn).toLowerCase()} yet. The skill shops by your fountain teach them.`); return; }
   if (c.relic) return;
-  if (c.act === 'learn') return setLearn(!learning);
   if (c.act === 'stop') { send({t: 'stop'}); return; }
   if (c.act === 'hold') { send({t: 'hold'}); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(targ === c.act ? null : c.act);
   if (c.act === 'recall') send({t: 'recall'});
 }
-$('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && (b._c.buy || b._c.learn !== undefined)) runCmd(b._c); });
-// right-click on a skill you know, at your fountain: forget it for half its points
+$('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && b._c.buy) runCmd(b._c); });
+// right-click on a skill you know, in the shop that teaches it: forget it for half its points
 $('cmd').addEventListener('contextmenu', e => {
   e.preventDefault(); const b = e.target.closest('.cbtn'), c = b && b._c, m = me(); if (!c || !m || G.over) return;
-  const id = c.learn !== undefined ? slotSkill(m, c.learn) : c.buy && c.buy[0] === 's' ? c.buy.slice(2) : null;
+  const id = c.buy && c.buy[0] === 's' ? c.buy.slice(2) : null;
   if (id && tierOf(m, id)) send({t: 'forget', s: id, pts: refundOf(m, id)});
 });
 function buy(g) { if (me()) send({t: 'buy', v: g}); }
@@ -2090,9 +2100,9 @@ function skillTip(m, id, key) {
   if (t < max) {
     if (t) h += `<p class="nx">Next level: ${esc(s.d(t + 1))}</p>`;
     const r = canLearn(m, id);
-    h += r ? `<p class="req">${esc(r)}</p>` : `<p class="nx">${learning || TEACH[sel] ? 'Click' : 'Press O'} to learn${max > 1 ? ` level ${t + 1}` : ' it'} for ${pts} skill points. You have ${m.ap}.</p>`;
+    h += r ? `<p class="req">${esc(r)}</p>` : `<p class="nx">${TEACH[sel] ? 'Click' : 'Go to its skill shop'} to learn${max > 1 ? ` level ${t + 1}` : ' it'} for ${pts} skill points. You have ${m.ap}.</p>`;
   }
-  if (t && (learning || TEACH[sel])) h += tDim(`Right-click at your fountain to forget it for ${refundOf(m, id)} skill points.`);
+  if (t && TEACH[sel]) h += tDim(`Right-click to forget it for ${refundOf(m, id)} skill points.`);
   return h;
 }
 const emptySlot = (i, key) => `<div class="tt">${SLOT_N(i)}${key ? ` (<span class="gold">${key}</span>)` : ''}</div><p>Empty. ${i === SLOTS ? 'The Elder Stone by your fountain teaches ultimates from minute 12, for 8 skill points a level.' : i > SLOTS ? 'The Elder Stone by your fountain teaches special skills from minute 8, for 5 skill points.' : 'The Hall of Arms, the Spellwright\'s Tower and the Warden\'s Shrine by your fountain teach skills, for 2 skill points a level.'}</p>`;
@@ -2102,14 +2112,14 @@ function buyTip(g, key) {
   const away = shopOpen(m) ? '' : `<p class="req">${sel === 'merch' ? 'Walk up to the merchant\'s cart to buy.' : neutI(sel) >= 0 ? 'Walk your hero up to this shop to buy.' : isBkSel() ? `Your hero must stand near a ${BK_DEF[bkKind()].n} or at the fountain to recruit.` : 'Your hero must be at your base to buy.'}</p>`;
   if (t === 's') return skillTip(m, id, key);
   if (t === 'p') return `<div class="tt">Skill point${hk}</div><div class="meta">${gold}${POINT_COST}</span></div><p>One more skill point for your hero. You also get 2 with every level and 1 for every enemy hero you kill.</p>${away}`;
-  if (t === 'u') { const R = UT[id], lanes = [0, 1, 2].filter(l => G.ents.some(e => e.kind === 'barracks' && e.team === myT() && e.lane === l && e.bk === R.b && !e.dead)).length; return `<div class="tt">Recruit ${R.n}${hk}</div><div class="meta">${gold}${unitCost(m, id)}</span><span>${G.counts[myT()][id]} of 10 per lane</span><span>${lanes} of 3 lanes</span></div><p>${R.d}</p><p class="gold">${SP_TXT[R.sp] || ''}</p><p style="color:var(--dim)">${TIER_TXT[R.tier]}. Health ${R.hp}, damage ${R.dmg}, armour ${R.ar}, range ${R.rng}. Soldiers are level ${creepLvl(G.wave + 1)} now and gain a level every 8 waves.</p>${away}`; }
+  if (t === 'u') { const R = UT[id], lanes = [0, 1, 2].filter(l => G.ents.some(e => e.kind === 'barracks' && e.team === myT() && e.lane === l && e.bk === R.b && !e.dead)).length; return `<div class="tt">Recruit ${R.n}${hk}</div><div class="meta">${gold}${unitCost(m, id)}</span><span>${G.counts[myT()][id]} of 10 per lane</span><span>${lanes} of 3 lanes</span></div><p>${R.d}</p><p class="gold">${SP_TXT[R.sp] || ''}</p><p class="ty">${atkLine(R.atk)}</p><p class="ty">${defLine(R.def)}</p><p style="color:var(--dim)">${TIER_TXT[R.tier]}. Health ${R.hp}, damage ${R.dmg}, armour ${R.ar}, range ${R.rng}. Soldiers are level ${creepLvl(G.wave + 1)} now and gain a level every 8 waves.</p>${away}`; }
   if (t === 'a') return `<div class="tt">${ARMORY[id].n}${hk} <span class="gold">[Rank ${G.arm[myT()][id]} of 10]</span></div><div class="meta">${gold}${armCost(m, id)}</span></div><p>${ARMORY[id].d}</p>${away}`;
   if (t === 'i') return `<div class="tt">${ITEMS[id].n}${hk}</div><div class="meta">${gold}${ITEMS[id].cost}</span><span>${ITEMS[id].use ? 'Consumable' : 'Item'}</span></div><p>${ITEMS[id].d}</p>${away}`;
   const s = SK[id]; return `<div class="tt">${esc(s.n)}${hk}</div><div class="meta">${gold}${s.cost}</span><span>${s.k === 'tome' ? 'Tome' : 'Relic'}</span></div><p>${esc(s.d())}</p>${m.relic && s.k === 'relic' && m.relic !== id ? `<p class="req">Replaces your ${esc(SK[m.relic].n)}.</p>` : ''}${away}`;
 }
 function cmdTip(b) {
   const c = b._c, m = me(); if (!c || !m) return '';
-  if (c.slot !== undefined || c.learn !== undefined) { const i = c.slot ?? c.learn, id = slotSkill(m, i); return id ? skillTip(m, id, c.key) : emptySlot(i, c.key); }
+  if (c.slot !== undefined) { const i = c.slot, id = slotSkill(m, i); return id ? skillTip(m, id, c.key) : emptySlot(i, c.key); }
   if (c.buy) return buyTip(c.buy, c.key);
   if (c.relic) return m.relic ? `<div class="tt">${esc(SK[m.relic].n)}</div><p>${esc(SK[m.relic].d())}</p>` : `<div class="tt">Relic slot</div><p>Empty. Relics are sold by the wandering merchant: click its cart (violet on the minimap).</p>`;
   return `<div class="tt">${c.n} (<span class="gold">${c.key}</span>)</div><p>${c.d}</p>`;
@@ -2125,6 +2135,11 @@ const tHead = (t, v) => `<div class="tt">${t}${v !== undefined && v !== '' ? ` <
 const tRows = rows => rows.filter(Boolean).map(([k, v]) => `<div class="ln"><span>${k}</span><b>${v}</b></div>`).join('');
 const tDim = t => `<p class="dm">${t}</p>`;
 const learnedLines = (m, ids) => ids.filter(id => lvlOf(m, id)).map(id => `<p class="nx">${esc(SK[id].n)}: ${esc(SK[id].d(lvlOf(m, id)))}</p>`).join('');
+const pct = v => Math.round(v * 100) + '%';
+// "150% to medium, 70% to fortified": only what differs from the full damage
+const atkLine = a => { const t = TYPES[a], x = ARMT.filter(k => t[k] !== 1).sort((p, q) => t[q] - t[p]); return `${ATKT_N[a]} attack: ${x.length ? x.map(k => `${pct(t[k])} to ${ARMT_N[k].toLowerCase()}`).join(', ') : 'full damage to everything'}.`; };
+const defLine = d => { const x = Object.keys(TYPES).filter(a => TYPES[a][d] !== 1).sort((p, q) => TYPES[q][d] - TYPES[p][d]); return `${ARMT_N[d]}${d === 'none' ? '' : ' armour'}: takes ${x.length ? x.map(a => `${pct(TYPES[a][d])} from ${ATKT_N[a].toLowerCase()}`).join(', ') : 'full damage from everything'}.`; };
+const typeLines = e => { const [a, d] = typesOf(e); return (e.kind === 'barracks' ? '' : `<p class="ty">${atkLine(a)}</p>`) + `<p class="ty">${defLine(d)}</p>`; };
 function attrTip(m, k) {
   const d = hdef(m), i = ['str', 'agi', 'int'].indexOf(k), v = m[k], b = m.abon ? m.abon[i] : 0, up = v - d.at[i];
   const gives = k === 'str' ? [['Health from levels and items', '+' + 22 * up], ['Health regeneration', N1(0.065 * v) + ' per second']]
@@ -2141,12 +2156,13 @@ const TIPS = {
     const d = hdef(m), a = dmgOf(m), it = m.idmg || 0;
     return tHead('Damage', `${Math.round(a * 0.9)} - ${Math.round(a * 1.1)}`) + `<p>What one normal attack deals, before the target's armour.</p>`
       + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.titT > G.t && [SK.titan.n, `+${20 + 15 * m.titL}%`], m.elxT > G.t && ['Elixir of Wrath', '+25%'], m.witherT > G.t && ['Withered', '-30%'],
-        ['Attacks every', atkTime(m).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(m))], ['Against buildings', Math.round((d.innate === 'tinker' ? 81 : 60) * (tierOf(m, 'wallbreak') ? 1.6 : 1)) + '%']])
+        ['Attacks every', atkTime(m).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(m))], ['Against buildings', pct(TYPES.hero.fort * (d.innate === 'tinker' ? 1.35 : 1) * (tierOf(m, 'wallbreak') ? 1.6 : 1))]])
+      + `<p class="ty">${atkLine('hero')}</p>`
       + learnedLines(m, ['keen', 'heavy', 'leech', 'hew', 'brand', 'split']);
   },
   arm(m) {
     const a = armorOf(m), it = m.iar || 0, au = m.auraAr || 0, st = lvlOf(m, 'stone') ? 1 + 0.8 * lvlOf(m, 'stone') : 0;
-    return tHead('Armour', N1(a)) + `<p>${a >= 0 ? `You take <b>${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}% less damage</b> from attacks and skills.` : 'Below zero: you take 20% more damage.'}</p>`
+    return tHead('Armour', N1(a)) + `<p class="ty">${defLine('hero')}</p><p>${a >= 0 ? `Your armour points take off <b>another ${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}%</b> of all damage.` : 'Below zero: you take 20% more damage.'}</p>`
       + tRows([['Hero and agility', N1(m.ar0 - it - st)], st && [SK.stone.n, '+' + N1(st)], it && ['Items', '+' + N1(it)], m.titT > G.t && [SK.titan.n, '+' + (3 + 3 * m.titL)], m.elxT > G.t && ['Elixir of Wrath', '+4'], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)], au && ['Ally aura', '+' + N1(au)]]) + (m.innate === 'wall' ? '<p class="nx">Stone Wall takes off another 15% after armour.</p>' : '') + learnedLines(m, ['thorn']);
   },
   inn(m) { const [n, t] = hdef(m).idesc.split(': '); return tHead(esc(n)) + '<div class="meta"><span>Innate</span><span>Always active</span></div>' + `<p>${esc(t[0].toUpperCase() + t.slice(1))}</p>`
@@ -2158,23 +2174,23 @@ const TIPS = {
     + '<p>Earned whenever an enemy dies within 720 of you, shared between the allied heroes there. Each level raises your attributes and gives 2 skill points.</p>'; },
   who(m) {
     if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
-      if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>`; }
-      if (e.kind === 'creep' && UT[e.ut]) return tHead(UT[e.ut].n) + `<p>${UT[e.ut].d}</p>${SP_TXT[UT[e.ut].sp] ? `<p class="nx">${SP_TXT[UT[e.ut].sp]}</p>` : ''}` + (e.team !== myT() && e.bty ? tRows([['Gold for the last hit', `${Math.round(e.bty * 0.8)} - ${Math.round(e.bty * 1.2)}`]]) : '');
-      if (e.kind === 'tower') return tHead(entName(e)) + `<p>Shoots at enemies in range, and turns on heroes who attack an allied hero near it. Destroying it gives every hero on the other side 150 gold.</p>`;
-      if (e.kind === 'barracks') return tHead(entName(e)) + `<p>${BK_DEF[e.bk].d} While it stands, its soldiers march down this lane. Destroying it gives every hero on the other side 100 gold.</p>`;
-      return e.kind === 'castle' ? castleTip(e.team) : tHead(entName(e)) + '<p>Summoned by a hero. It fades after a while.</p>'; }
+      if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>${typeLines(e)}`; }
+      if (e.kind === 'creep' && UT[e.ut]) return tHead(UT[e.ut].n) + `<p>${UT[e.ut].d}</p>${SP_TXT[UT[e.ut].sp] ? `<p class="nx">${SP_TXT[UT[e.ut].sp]}</p>` : ''}${typeLines(e)}` + (e.team !== myT() && e.bty ? tRows([['Gold for the last hit', `${Math.round(e.bty * 0.8)} - ${Math.round(e.bty * 1.2)}`]]) : '');
+      if (e.kind === 'tower') return tHead(entName(e)) + `<p>Shoots at enemies in range, and turns on heroes who attack an allied hero near it. Destroying it gives every hero on the other side 150 gold.</p>${typeLines(e)}`;
+      if (e.kind === 'barracks') return tHead(entName(e)) + `<p>${BK_DEF[e.bk].d} While it stands, its soldiers march down this lane. Destroying it gives every hero on the other side 100 gold.</p>${typeLines(e)}`;
+      return e.kind === 'castle' ? castleTip(e.team) + typeLines(e) : tHead(entName(e)) + '<p>Summoned by a hero. It fades after a while.</p>' + typeLines(e); }
     if (sel !== 'hero') return tHead($('hname').textContent) + `<p>${sel === 'merch' ? 'Sells relics and tomes, and moves to another spot every 90 seconds.' : isBkSel() ? BK_DEF[bkKind()].d : shopDef(sel).d}</p>` + tDim('Esc goes back to your hero.');
     const d = hdef(m); return tHead(`${esc(d.name)} ${esc(d.title)}`, `[Level ${m.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p>` + tDim('Highest level: 20.');
   },
   port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + (sel === 'ent' ? tDim('Click here or press F1 to go back to your hero.') : ''),
-  hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap > 1 ? ` You have ${m.ap} skill points to spend.` : ''}</p>`,
+  hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap > 1 ? ` You have ${m.ap} skill points to spend at the skill shops by your fountain.` : ''}</p>`,
   hp(m) { if (sel !== 'hero') return tHead('Health') + '<p>Health of what you have selected.</p>';
     return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)]])
       + `<p>Strength raises both. Your fountain heals you quickly.</p>` + tDim(`If you die now, you return after ${Math.round(6 + m.lvl * 1.5)}s and lose up to ${15 * m.lvl} gold.`); },
   mp(m) { if (sel !== 'hero') return tHead('Mana') + '<p>Mana of what you have selected.</p>';
     return tHead('Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`) + tRows([['Regeneration', `${N1(m.mreg + (m.imreg || 0))} per second`], m.auraMp && ['Ally aura', `+${N1(m.auraMp)} per second`]]) + '<p>Spent on skills. Intelligence raises both. Your fountain refills it quickly.</p>'; },
   gold: m => tHead('Gold', Math.floor(m.gold)) + '<p>Buys soldiers, army upgrades, items and relics. Click a building in your base to spend it. The best items are sold between the lanes.</p>' + tRows([['Last hit on a soldier', 'its bounty, 20 and up'], ['Soldier killed by your army', '+1'], ['Enemy tower destroyed', '+150'], ['Enemy barracks destroyed', '+100'], ['Enemy hero killed', '40 + 15 per level']]),
-  ap: m => tHead('Skill points', m.ap) + '<p>Learn new skills at the skill shops by your fountain. Press O anywhere to raise the ones you know.</p>' + tRows([['Each hero level', '+2'], ['Each enemy hero you kill', '+1'], ['At a skill shop', `${POINT_COST} gold each`], ['A skill level costs', 2], ['A special skill, from minute 8', 5], ['An ultimate level, from minute 12', 8]]),
+  ap: m => tHead('Skill points', m.ap) + '<p>Spend them at the skill shops by your fountain, on new skills or on higher levels of the ones you know.</p>' + tRows([['Each hero level', '+2'], ['Each enemy hero you kill', '+1'], ['At a skill shop', `${POINT_COST} gold each`], ['A skill level costs', 2], ['A special skill, from minute 8', 5], ['An ultimate level, from minute 12', 8]]),
   kda: m => tHead('Kills / deaths / assists') + tRows([['Enemy heroes killed', m.kills], ['Deaths', m.deaths], ['Assists', m.assists || 0], ['Soldiers killed', m.ck]]) + '<p>You get an assist when you hurt a hero in the 10 seconds before it dies. Hold Tab for the scoreboard.</p>',
   tod: () => tHead('Time of day', $('todt').textContent) + `<p>${isNight(G.t) ? 'Night: everyone sees less far until 6:00.' : 'Day: night falls at 18:00, and everyone sees less far then.'}</p>` + tRows([['Hero sight by day', SIGHT.hero[0]], ['Hero sight by night', SIGHT.hero[1]]]),
   clock: () => tHead('Game time', mmss(G.t)) + '<p>How long this battle has lasted.</p>',
@@ -2207,7 +2223,7 @@ const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipO
 /* ----- learning skills ----- */
 function learned(id, r) {
   const m = me(); if (!m) return;
-  if (r) note(r); else { R3.sfx('level'); if (m.ap < 2) setLearn(false); }   // out of points: back to the orders
+  if (r) note(r); else R3.sfx('level');
   updateCmd(); refreshTip();
 }
 const PANELS = ['quests', 'allies', 'logp'];
@@ -2227,7 +2243,7 @@ function renderPanels(force) {
     const html = `<h3>Main quest</h3><ul>${it(G.over && G.winT === T, `Destroy the ${FN} castle in the ${T ? 'west' : 'east'}.`)}${it(false, 'Keep your own castle standing.')}</ul>
       <h3>Optional</h3><ul>${it(down('tower') === 16, `Bring down the ${FN} towers (${down('tower')} of 16).`)}${it(down('barracks') === 12, `Destroy the ${FN} barracks (${down('barracks')} of 12). Each lane has four; every one destroyed stops its kind of soldier in that lane.`)}
       ${it(me().lvl >= 10, `Reach hero level 10 (now ${me().lvl}).`)}${T ? '' : it(G.counts[0].drake > 0, 'Recruit a Dawn Drake at a Kestrel Roost. It marches every 4th wave.')}</ul>
-      <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li><li>Any hero can learn any five skills, one special skill from minute 8 and one ultimate from minute 12. The skill shops stand by your fountain.</li><li>The best items are sold in the woods between the lanes: teal diamonds on the minimap.</li></ul>`;
+      <h3>Hints</h3><ul><li>Every 8 waves, soldiers on both sides gain a level.</li><li>At night (18:00 to 6:00) everyone sees less far. You only see what your side's units and buildings can see.</li><li>Your hero grows through Strength (health), Agility (armour, attack speed) and Intelligence (mana). The Wayfarer's Lodge sells charms that raise them.</li><li>Any hero can learn any five skills, one special skill from minute 8 and one ultimate from minute 12. The skill shops stand by your fountain.</li><li>Attack and armour types matter: piercing shots are good against light armour, normal attacks against medium, magic against heavy, and siege against buildings. Point at a soldier in a barracks, or click any unit and point at its line, to see its types.</li><li>The best items are sold in the woods between the lanes: teal diamonds on the minimap.</li></ul>`;
     if (force || html !== panelSig) { $('questBody').innerHTML = html; panelSig = html; }
   }
   if (!$('allies').hidden) {
@@ -2434,7 +2450,7 @@ cv.addEventListener('pointerdown', ev => {
   pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G.t};
   if (targ && ev.button === 2) { setTarg(null); return; }
   if (targ) {
-    const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m));
+    const tgt = R3.pickEntity(ev.clientX, ev.clientY, enemyOf(m), true);
     const mode = targ; setTarg(null); if (m.dead) return;
     if (mode === 'amove' && tgt) { send({t: 'atk', id: tgt.id}); fx({k: 'click', x: tgt.x, y: tgt.y, col: '#ff8f8f', life: 0.4}); }
     else { send({t: 'move', a: mode === 'amove' ? 1 : 0, x: w.x, y: w.y}); fx({k: 'click', x: w.x, y: w.y, col: mode === 'amove' ? '#ff8f8f' : '#fff1c9', life: 0.4}); }
@@ -2465,7 +2481,6 @@ addEventListener('keydown', ev => {
   if (k === 'tab') { if (!ev.repeat) showScore(true); ev.preventDefault(); return; }
   if (k === 'escape' && !$('score').hidden) { showScore(false); ev.preventDefault(); return; }
   if (k === 'escape' && targ) { setTarg(null); ev.preventDefault(); return; }
-  if (k === 'escape' && learning) { setLearn(false); ev.preventDefault(); return; }
   if (k === 'escape' || k === 'f1') { if (sel !== 'hero') setSel('hero'); else if (anyPanel()) closePanels(); else if (k === 'escape') { if (NET) menuOpen = !menuOpen; else setPause(!G.paused); } ev.preventDefault(); return; }
   if (k === 'p' || k === 'f10') { setPause(!G.paused); ev.preventDefault(); return; }
   if (k === 'f9') { togglePanel('quests'); ev.preventDefault(); return; }
@@ -2473,9 +2488,7 @@ addEventListener('keydown', ev => {
   if (k === 'f12') { togglePanel('logp'); ev.preventDefault(); return; }
   if (G.paused) return;
   if (k >= '1' && k <= '6') { useInv(+k - 1); ev.preventDefault(); return; }
-  let c = card().find(c => c && c.key && c.key.toLowerCase() === k);
-  if (!c && k === 'o') { setLearn(true); ev.preventDefault(); return; }   // from a shop too
-  if (!c && learning) c = HERO_CARD.find(c => c.act && c.key.toLowerCase() === k);   // orders still work while choosing a skill
+  const c = card().find(c => c && c.key && c.key.toLowerCase() === k);
   if (!c) return;
   if ('shba'.includes(k)) { steer = null; hover(); }   // stop, hold, recall and attack-move replace the held walk
   runCmd(c); ev.preventDefault();

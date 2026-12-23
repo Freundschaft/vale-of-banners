@@ -12,7 +12,7 @@ function load(hid) {
   bufs[hid] = 'loading';
   const list = lines ? Promise.resolve() : fetch('assets/voice/lines.json' + V()).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { lines = j; });
   list.then(() => fetch('assets/voice/' + hid + '.mp3' + V())).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
-    .then(b => ac.decodeAudioData(b)).then(b => { bufs[hid] = b; }).catch(() => { bufs[hid] = 'none'; });   // no voice is no reason to stop the game
+    .then(b => ac.decodeAudioData(b)).then(b => { bufs[hid] = b; }).catch(() => { bufs[hid] = 'none'; }).then(() => { if (wish === hid) greet(hid); });   // no voice is no reason to stop the game
 }
 // say one line of this kind; loud: 0..1; over: cut off what is being said
 function say(hid, kind, loud, over) {
@@ -27,6 +27,16 @@ function say(hid, kind, loud, over) {
   if (cur) { try { cur.stop(); } catch (e) { /* already over */ } }
   const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; v.gain.value = loud; s.connect(v); v.connect(g);
   s.onended = () => { if (cur === s) cur = null; }; s.start(0, l[1], l[2] + 0.12); cur = s; return true;
+}
+// on the hero selection: the hero you click introduces themselves; if the voice is still loading, as soon as it is there
+let wish = null;
+function greet(hid) {
+  R3.unlock(); wish = null; const ac = R3.audio(), b = bufs[hid]; if (!ac) return;
+  if (window.VALE && VALE.G) return;   // the battle has begun
+  if (cur) { try { cur.stop(); } catch (e) { /* already over */ } cur = null; }
+  if (!b || b === 'loading') { wish = hid; load(hid); return; }
+  if (ac.state !== 'running') { ac.resume().then(() => { if (!(window.VALE && VALE.G)) say(hid, 'sel', 1, true); }); return; }
+  say(hid, 'sel', 1, true);
 }
 const now = () => performance.now() / 1000;
 const mine = () => { const G = VALE.G; return G && G.ents.find(e => e.id === G.me); };
@@ -61,5 +71,5 @@ if (sl) { sl.value = Math.round(vol * 100); sl.addEventListener('input', () => {
   sl.addEventListener('change', () => { const m = mine(); R3.unlock(); if (m) say(m.hid, 'sel', 1, true); }); }
 const fxv = document.getElementById('sfxVol');
 if (fxv) { fxv.value = Math.round(R3.sfxVol * 100); fxv.addEventListener('input', () => R3.setSfxVol(fxv.value / 100)); fxv.addEventListener('change', () => { R3.unlock(); R3.sfx('clang'); }); }
-window.VOICE = {bark, say, load, get state() { return {vol, bufs: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, typeof b === 'string' ? b : +b.duration.toFixed(1)])), last: Object.assign({}, lastLine), playing: !!cur}; }};
+window.VOICE = {bark, greet, say, load, get state() { return {vol, bufs: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, typeof b === 'string' ? b : +b.duration.toFixed(1)])), last: Object.assign({}, lastLine), playing: !!cur}; }};
 })();

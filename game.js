@@ -1979,6 +1979,7 @@ $('roles').addEventListener('click', e => {
   pickFocus = b.dataset.hero;
   for (const x of document.querySelectorAll('#roles .hero')) x.classList.toggle('on', x === b);
   showHeroDetail(pickFocus);
+  if (window.VOICE && e.detail < 2) VOICE.greet(pickFocus);   // the second click of a double-click does not start the line again
   if (VALE.onHeroClick && VALE.onHeroClick(b.dataset.hero)) return;
 });
 $('roles').addEventListener('dblclick', e => { const b = e.target.closest('[data-hero]'); if (b && !document.body.classList.contains('inlobby')) startSolo(b.dataset.hero); });

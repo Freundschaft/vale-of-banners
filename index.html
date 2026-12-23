@@ -292,7 +292,15 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .mh{font-size:21px;color:var(--hi);text-align:center;margin-bottom:12px;letter-spacing:.06em}
 .mh::before,.mh::after{content:"";display:inline-block;width:46px;height:1px;margin:0 12px;vertical-align:middle;background:linear-gradient(90deg,transparent,#c99a45)}
 .mh::after{transform:scaleX(-1)}
-.loading{grid-column:1/-1;text-align:center;color:var(--dim);font:18px var(--fh);padding:60px 0}
+.prep{text-align:center;color:var(--dim)}
+.prep[hidden]{display:none}
+#prep{position:fixed;right:24px;bottom:42px;width:min(340px,70vw);padding:10px 16px 12px;background:#14100bf0;box-shadow:0 0 0 1px #000,0 0 0 3px #6b5028;z-index:3}
+.prep p{margin:0 0 6px}
+.pbar{height:10px;background:#0c0b10;border:1px solid #000;box-shadow:0 0 0 2px #6b5028;overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(#ffe08a,#c98a24);transform:scaleX(0);transform-origin:0 0;transition:transform .5s ease-out}
+.hero.sk{cursor:default;animation:sk 1.2s ease-in-out infinite alternate}
+@keyframes sk{from{opacity:.45}to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.hero.sk{animation:none}}
 .roles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 @media(max-width:700px){.roles{grid-template-columns:repeat(3,1fr)}}
 .role{display:grid;gap:8px;align-content:start}
@@ -496,8 +504,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
       <div class="mcols">
         <div class="panel frame wood mpick">
           <h3 class="mh">Choose your hero</h3>
-          <div class="roles" id="roles"></div>
+          <div class="roles" id="roles"><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div></div>
           <div class="hdet well" id="hdet"></div>
+          <div id="prep" class="prep" role="status"><p id="prepT">Loading the valley…</p><div class="pbar"><i id="prepF"></i></div></div>
         </div>
         <aside class="panel frame wood mside">
           <h3 class="mh">Play online</h3>
@@ -547,6 +556,10 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt fsBtn" type="button">Full screen</button><button class="btn alt" id="guideBtn" type="button">First steps</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
   </section>
 
+  <section class="ovl" id="prepOv" hidden>
+    <div class="panel cpanel frame wood prep"><h2 style="color:var(--hi)">Almost there</h2><p id="prepT2">Loading the valley…</p><div class="pbar"><i id="prepF2"></i></div></div>
+  </section>
+
   <section class="ovl" id="waitOv" hidden>
     <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">Waiting</h2><p class="note" id="waitWho"></p><div class="mrow"><button class="btn alt" id="waitDrop" type="button" hidden>Go on without them</button></div></div>
   </section>
@@ -562,17 +575,17 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122315';</script>
+<script>window.VALE_V = '2026122316';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122315"></script>
-<script src="render3d.js?v=2026122315"></script>
-<script src="game.js?v=2026122315"></script>
+<script src="icons.js?v=2026122316"></script>
+<script src="render3d.js?v=2026122316"></script>
+<script src="game.js?v=2026122316"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122315"></script>
-<script src="music.js?v=2026122315"></script>
-<script src="guide.js?v=2026122315"></script>
-<script src="net.js?v=2026122315"></script>
-<script src="gamelist.js?v=2026122315"></script>
-<script src="lobby.js?v=2026122315"></script>
+<script src="voice.js?v=2026122316"></script>
+<script src="music.js?v=2026122316"></script>
+<script src="guide.js?v=2026122316"></script>
+<script src="net.js?v=2026122316"></script>
+<script src="gamelist.js?v=2026122316"></script>
+<script src="lobby.js?v=2026122316"></script>
 </body>
 </html>

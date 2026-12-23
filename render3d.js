@@ -1286,12 +1286,15 @@ function buildWater() {
   for (const pd of PONDS) waterDisc(pd.x, pd.y, pd.r * 1.12, -7, 10, 36, (x, z) => -7 - H(x, z), o);
   const m = new T.Mesh(waterGeo(o.pos, o.dat, o.idx), waterMaterial()); m.receiveShadow = true; return m;
 }
-function buildTerrain() {
+async function buildTerrain(step) {
   terrainCanvas = buildTerrainCanvas(0.125, true);
+  await step(0.2);
   const tex = new T.CanvasTexture(buildTerrainCanvas(TS)); tex.anisotropy = 8;
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
+  await step(0.4);
   splatTex = new T.CanvasTexture(buildSplat()); groundU.splat.value = splatTex; groundU.worldK.value.set(C.MW, C.MH);
   groundMat = groundMaterial(tex); applyGroundDetail();
+  await step(0.55);
   // the ground is laid in tiles, so that only those in view are drawn
   const TN = 40;
   for (let tj = 0; tj * TN * HS < Hh; tj++) for (let ti = 0; ti * TN * HS < W; ti++) {
@@ -1636,7 +1639,9 @@ function setFog(grid, w, h, cell) {
 /* ======================= init ======================= */
 let selPos = null;
 let started = false, merchRig = null, selShop = null, hovShop = null, ringHovShop;
-function init(cfg) {
+// step(part done) lets the page breathe between the heavy parts
+async function init(cfg, step) {
+  step = step || (() => {});
   C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); target.set(C.MW / 2, 0, C.MH / 2);
   canvas = document.getElementById('cv'); labelsEl = document.getElementById('labels');
   renderer = new T.WebGLRenderer({canvas, antialias: true});
@@ -1653,10 +1658,12 @@ function init(cfg) {
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -1000, right: 1000, top: 1000, bottom: -1000, near: 50, far: 3000});
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
-  buildTerrain();
-  placeStatics();
-  buildTorches();
+  await step(0.1); await buildTerrain(step);
+  await step(0.75); placeStatics();
+  await step(0.85); buildTorches();
   buildShops();
+  await step(0.9); dressNature();
+  await step(0.95);
   PA = makePoints(true); PN = makePoints(false);
   makeBars(); makeProj();
   ringMe = ringMesh(0xfff1c9, 30, 34, 0.9); ringTgt = ringMesh(0xff5a5a, 26, 30, 0.85); ringHover = ringMesh(0xffffff, 26, 28, 0.5);

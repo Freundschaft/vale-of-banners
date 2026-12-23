@@ -1946,7 +1946,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, CAMPS, H: terrainH});
+const buildValley = step => R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, CAMPS, H: terrainH}, step);
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 
@@ -2029,12 +2029,16 @@ function showHeroDetail(id) {
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
     <p class="inn">${h.idesc}</p>
     <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
-    <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero in the online game.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">Play alone as ${h.name}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
+    <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero in the online game.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Play alone as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
 }
 $('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
 $('roles').addEventListener('mouseleave', () => showHeroDetail(pickFocus || HEROES[0].id));
 $('roles').addEventListener('focusin', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
-function startSolo(id) { R3.unlock(); bldMem.clear(); newGame(id); beginUI(); }
+function startSolo(id) {
+  R3.unlock();
+  if (!ready) { wantHero = id; showHeroDetail(id); return; }   // starts by itself once the valley is built
+  bldMem.clear(); newGame(id); beginUI();
+}
 $('roles').addEventListener('click', e => {
   const b = e.target.closest('[data-hero]'); if (!b) return;
   R3.unlock();
@@ -2048,7 +2052,7 @@ $('roles').addEventListener('dblclick', e => { const b = e.target.closest('[data
 $('hdet').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) startSolo(b.dataset.go); });
 // everything the interface does when a game begins, alone or online
 function beginUI() {
-  endFinale(); $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
+  endFinale(); $('pick').hidden = true; $('prepOv').hidden = ready; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
   $('log').innerHTML = ''; logHtml = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
   menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
   $('heroBtnImg').src = imgs.hero[me().hid] || '';
@@ -2970,24 +2974,33 @@ const VALE = window.VALE = {
     shops: SHOPS, fount: FOUNT, barracks: t => G.ents.filter(e => e.kind === 'barracks' && e.team === t && !e.dead),
     front: h => frontPoint(h), camps: h => CAMPS.filter((c, i) => c.team === h.team && G.camps[i].n > 0 && h.lvl + 1 >= CAMP_T[c.k].lvl),
   },
-  get G() { return G; }, HEROES, imgs: () => imgs, IC, esc, renderPick, showHeroDetail,
+  get G() { return G; }, HEROES, imgs: () => imgs, drawIcons: () => R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team])), IC, esc, renderPick, showHeroDetail,
   get net() { return NET; },
   api: {
     start(seed, setup, team, slot, net) { NET = net; bldMem.clear(); newGame(null, seed, setup); G.me = G.slots[team][slot]; beginUI(); },
     G: () => G, queueCmd, hash: stateHash, heroExists: id => HEROES.some(h => h.id === id),
-    snapshot, restore(s, team, slot) { restore(s); G.me = G.slots[team][slot]; bldMem.clear(); tickAcc = 0; $('pick').hidden = true; $('heroBtnImg').src = imgs.hero[me().hid] || ''; },
+    snapshot, restore(s, team, slot) { restore(s); G.me = G.slots[team][slot]; bldMem.clear(); tickAcc = 0; $('pick').hidden = true; $('prepOv').hidden = ready; $('heroBtnImg').src = imgs.hero[me().hid] || ''; },
   },
   chat: showChat,
   // the host left: keep playing against the AI, alone
   goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
   onHeroClick: null, onLeave: null,
 };
+// The hero screen comes first, with pictures made beforehand (tools/art/icons.js); the valley is built behind it.
+let ready = false, wantHero = null;
+const prep = (text, f) => { for (const id of ['prepT', 'prepT2']) $(id).textContent = text; for (const id of ['prepF', 'prepF2']) $(id).style.transform = `scaleX(${f})`; };
+const breath = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });   // lets the browser paint; a hidden tab gets no frames
 async function start(d) {
-  // load the pre-built models and ground textures first; the hero list waits for them
-  $('roles').innerHTML = '<p class="loading" id="loadMsg">Loading the valley…</p>';
-  await R3.loadArt((n, of) => { const l = $('loadMsg'); if (l) l.textContent = `Loading the valley… ${Math.round(100 * n / of)}%`; });
-  imgs = R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team]));
+  const pic = (t, ids) => Object.fromEntries(ids.map(id => [id, `assets/icons/${t}/${id}.webp?v=${window.VALE_V || ''}`]));
+  imgs = {hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
+    unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
+  await breath();
+  await R3.loadArt((n, of) => prep('Loading the valley…', 0.6 * n / of));
+  prep('Building the valley…', 0.65);
+  await breath();
+  await buildValley(f => { prep('Building the valley…', 0.65 + 0.35 * f); return breath(); });
+  ready = true; $('prep').hidden = true; $('prepOv').hidden = true;
   // only restore saves made with the items version (heroes carry an items field)
   if (d && d.G && d.G.map === MW && d.G.sk === 2 && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
     G = d.G; G.gid = G.gid || Date.now() + ':' + Math.random(); if (G.rs === undefined) G.rs = 1; idx = new Map(); for (const e of G.ents) idx.set(e.id, e); rebuildBlk();
@@ -2996,6 +3009,8 @@ async function start(d) {
   if (!G) $('heroBtn').hidden = true;
   resize();
   requestAnimationFrame(frame);
+  if (wantHero && !G) startSolo(wantHero);
+  wantHero = null;
 }
 window.claude?.hot?.snapshot?.(() => ({G: G && !G.over ? G : null}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

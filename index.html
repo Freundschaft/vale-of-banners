@@ -107,6 +107,16 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #heroBtn .hb i,#heroBtn .mb i{position:absolute;left:0;top:0;bottom:0;background:#4fe04f}
 #heroBtn .mb i{background:#5a8fd8}
 #heroBtn.dead img{filter:grayscale(1) brightness(.5)}
+#heroBtn .rs{position:absolute;left:0;right:0;top:12px;font:800 34px/40px "Alegreya Sans";text-align:center;color:#fff;text-shadow:0 0 3px #000,0 2px 4px #000,0 0 10px #000}
+#heroBtn .rs[hidden]{display:none}
+#fallen{position:absolute;left:50%;top:calc(var(--topH) + 34px);transform:translateX(-50%);z-index:6;width:340px;padding:14px 0 16px;text-align:center;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(20,4,4,.82) 25%,rgba(20,4,4,0) 72%)}
+#fallen[hidden]{display:none}
+#fallen span{display:block;font:24px/1.1 var(--fh);color:#ff9a9a;text-shadow:0 1px 2px #000,0 0 8px #000}
+#fallenN{display:block;font:800 92px/88px "Alegreya Sans";font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 3px 0 #000,0 0 14px #000}
+#fallen.soon #fallenN{color:var(--hi)}
+#fallen small{display:block;font:700 15px "Alegreya Sans";color:var(--ink);text-shadow:0 1px 2px #000,0 0 6px #000}
+#fallen i{display:block;width:220px;height:10px;margin:8px auto 0;background:#0a0d14;border:1px solid #000;box-shadow:0 0 0 1px #8a6a2e,0 2px 6px rgba(0,0,0,.6)}
+#fallenF{display:block;height:100%;width:0;background:linear-gradient(#ff9a7a,#b0302a)}
 #heroBtn:hover{box-shadow:0 0 0 2px var(--hi),0 4px 10px rgba(0,0,0,.6)}
 @keyframes pulse{to{box-shadow:0 0 8px #c9a0ff}}
 #hint{position:absolute;left:50%;bottom:calc(var(--conH) + 18px);transform:translateX(-50%);z-index:7;padding:5px 14px;background:rgba(8,6,4,.88);border:1px solid #000;box-shadow:0 0 0 1px #8a6a2e;font-weight:700;color:var(--hi);pointer-events:none}
@@ -369,8 +379,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   <canvas id="cv" aria-label="Battlefield. Left-click selects, right-click moves or attacks."></canvas>
   <div id="labels"></div>
   <div id="log" aria-live="polite"></div>
-    <button id="heroBtn" type="button" data-tip="hero" aria-label="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
+    <button id="heroBtn" type="button" data-tip="hero" aria-label="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><b class="rs" id="heroBtnR" hidden></b><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
   <div id="hint" hidden></div>
+  <div id="fallen" hidden><span>You have fallen</span><b id="fallenN"></b><small>seconds until you return</small><i><b id="fallenF"></b></i></div>
   <div id="chan" hidden><span id="chanT">Recalling</span><i><b id="chanF"></b></i></div>
   <div id="selbox" hidden></div>
 
@@ -514,15 +525,15 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122309';</script>
+<script>window.VALE_V = '2026122310';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122309"></script>
-<script src="render3d.js?v=2026122309"></script>
-<script src="game.js?v=2026122309"></script>
+<script src="icons.js?v=2026122310"></script>
+<script src="render3d.js?v=2026122310"></script>
+<script src="game.js?v=2026122310"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122309"></script>
-<script src="net.js?v=2026122309"></script>
-<script src="gamelist.js?v=2026122309"></script>
-<script src="lobby.js?v=2026122309"></script>
+<script src="voice.js?v=2026122310"></script>
+<script src="net.js?v=2026122310"></script>
+<script src="gamelist.js?v=2026122310"></script>
+<script src="lobby.js?v=2026122310"></script>
 </body>
 </html>

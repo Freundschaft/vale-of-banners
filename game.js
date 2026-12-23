@@ -2758,6 +2758,17 @@ function snapPrev() {
   prevPos.clear(); for (const e of G.ents) if (!e.dead) prevPos.set(e.id, [e.x, e.y]);
   for (const p of G.proj) prevProj.set(p, [p.x, p.y]);
 }
+// while your hero is down: a large countdown in the upper middle of the picture, and the same number on the portrait
+let fallenAll = 0, fallenN = -1;
+function showFallen() {
+  const m = me(), on = !!(m && m.dead && !G.over), left = on ? Math.max(0, m.respawn - G.t) : 0, n = on ? Math.ceil(left) : -1;
+  if ($('fallen').hidden === on) { $('fallen').hidden = !on; $('heroBtnR').hidden = !on; fallenAll = left; }
+  if (!on) { fallenN = -1; return; }
+  $('fallenF').style.width = (fallenAll > 0 ? Math.min(100, 100 * left / fallenAll) : 0) + '%';
+  if (n === fallenN) return;
+  fallenN = n; $('fallenN').textContent = n; $('heroBtnR').textContent = n; $('fallen').classList.toggle('soon', n <= 3);
+  if (n > 0 && n <= 3) R3.sfx('click');
+}
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;
   // the game advances in fixed ticks (TICK) so every player's copy steps identically; leftover time carries over
@@ -2786,6 +2797,7 @@ function frame(ts) {
   updateCmd(); updateInv();
   { // the recall channel bar
     const r = m && !m.dead && m.recall ? clamp(1 - (m.recall - G.t) / 3, 0, 1) : -1;
+    showFallen();
     if ($('chan').hidden !== (r < 0)) $('chan').hidden = r < 0;
     if (r >= 0) $('chanF').style.width = (r * 100) + '%';
   }

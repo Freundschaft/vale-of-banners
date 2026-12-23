@@ -1,5 +1,5 @@
 // The heroes' voices. Display only: nothing in here touches the rules, so online games stay in step.
-// assets/voice/<hero>.mp3 holds all lines of one hero in a row, lines.json says where each begins (tools/voice/make.py).
+// assets/voice/<hero>.mp3 holds all lines of one hero in a row, lines.json says where each begins (tools/voice).
 (function () {
 const V = () => '?v=' + (window.VALE_V || '');
 let lines = null, vol = 0.8, out = null, cur = null, lastOrder = -99, lastBy = {}, seen = new Map(), seenG = null;

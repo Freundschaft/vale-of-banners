@@ -53,4 +53,4 @@ Hold **Tab** for the scoreboard. Right-click a skill in its shop to forget it.
 
 ## Hero voices
 
-The voices are computer-generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and changed with ffmpeg effects. `tools/voice/make.py` makes them; the model itself is not part of this repository.
+The voices are computer-generated with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions, not from recordings of real people, and finished with ffmpeg effects. `tools/voice/cast.py` holds the descriptions and lines; `gen.py` makes several takes, `pick.py` chooses the ones that sound like one person, `build.py` writes the files. The model itself is not part of this repository.

@@ -55,6 +55,10 @@ Hold **Tab** for the scoreboard. Right-click a skill in its shop to forget it.
 
 The voices are computer-generated with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions, not from recordings of real people, and finished with ffmpeg effects. `tools/voice/cast.py` holds the descriptions and lines; `gen.py` makes several takes, `pick.py` chooses the ones that sound like one person, `build.py` writes the files. The model itself is not part of this repository.
 
+## Fight and spell sounds
+
+The sounds in `assets/sfx` were generated for this game with [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) (Apache 2.0) and cut and levelled by `tools/sfx/build.py`. The others are synthesized in `render3d.js`.
+
 ## Music
 
 The music was composed for this game and is worked out note by note by `tools/music/make.py`, without recordings or samples. It has three layers (strings and harp, flute, battle drums) that the game fades with what happens around your hero.

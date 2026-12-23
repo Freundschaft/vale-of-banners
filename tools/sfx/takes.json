@@ -1,0 +1,4 @@
+{"clang": {"file": "t3/sword-w30-1.wav", "a": 0, "b": 1.0, "fade": 0.4, "level": 0.3},
+ "thunk": {"file": "t3/arrow-w10-1.wav", "a": "on", "b": 0.5, "fade": 0.25, "level": 0.3},
+ "swing": {"file": "t4/swing-1.wav", "a": 0, "b": 0.6, "fade": 0.3, "level": 0.3},
+ "crumble": {"file": "t4/crumble-1.wav", "a": 0, "b": 3.6, "fade": 0.8, "level": 0.35}}

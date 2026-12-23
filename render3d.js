@@ -1507,7 +1507,13 @@ const MADE = {
   cast: () => mk(1.1, d => { hiss(d, 0, 250, 900, s => 0.9 * Math.min(1, s / 0.16) * Math.exp(-Math.max(0, s - 0.16) / 0.13), 700, 4500); for (let i = 0; i < 9; i++) ring(d, 0.1 + rr(0, 0.16), rr(900, 2600), rr(0.12, 0.3), 0.035, [1, 2.4]); thud(d, 0.15, 85, 0.1, 0.4); }),
   zap: () => mk(0.6, d => { let on = 1; for (let k = 0; k < 14; k++) { const at = Math.pow(Math.random(), 1.8) * 0.26; hiss(d, at, 1200, 9000, s => on * rr(0.6, 1) * Math.exp(-s / 0.008)); } thud(d, 0, 70, 0.06, 0.4); hiss(d, 0, 300, 2500, fall(0.001, 0.05)); }),
 };
-const PEAK = {hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
+// Things that fly have two sounds, one when they leave and one when they land; what happens at once has just one.
+const CAST_SND = {ember: 'cast', barrage: 'cast', wisp: 'cast', fury: 'cast', titan: 'cast', hurl: 'swing', shatter: 'wind', lunge: 'swing', whirl: 'swing', gale: 'wind', rime: 'frost', chain: 'zap',
+  mend: 'magic', tide: 'magic', ward: 'magic', siphon: 'dark', hush: 'dark', veil: 'dark', eclipse: 'dark', roots: 'rock', grove: 'rock', clay: 'rock', wardens: 'rock', turret: 'clang'};
+const LAND_SND = {shatter: 'rock', barrage: 'boom', eclipse: 'boom'};
+const ALIKE = {thunk: 'hit', burn: 'boom', rock: 'boom', frost: 'zap', wind: 'swing', dark: 'cast', bolt: 'magic', bolthit: 'magic'};   // what stands in for a sound that did not load
+const lanceHits = new WeakMap();
+const PEAK = {burn: 0.34, rock: 0.45, frost: 0.28, wind: 0.28, dark: 0.26, bolt: 0.2, bolthit: 0.16, thunk: 0.2, hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
 const made = {}, lastMade = {}; let room = null;
 function makeSound(name) {
   return Array.from({length: name === 'crumble' ? 1 : 4}, () => {
@@ -1515,28 +1521,37 @@ function makeSound(name) {
     const b = AC.createBuffer(1, n, SR), o = b.getChannelData(0), end = 0.02 * SR; for (let i = 0; i < n; i++) o[i] = d[i] / p * Math.min(1, (n - i) / end); return b; });
 }
 function playMade(name, t, v) {
-  const list = made[name] || (made[name] = makeSound(name));
+  const list = made[name] || (made[name] = makeSound(ALIKE[name] || name));
   if (!room) {   // a little open-air echo
     room = AC.createConvolver(); const sr = AC.sampleRate, b = AC.createBuffer(2, Math.floor(0.5 * sr), sr);   // an echo must have the sound card's own rate
     for (let c = 0; c < 2; c++) { const o = b.getChannelData(c); let l = 0; for (let i = 0; i < o.length; i++) { l += 0.35 * (Math.random() * 2 - 1 - l); o[i] = l * Math.exp(-i / sr / 0.09); } }
     room.buffer = b; const w = AC.createGain(); w.gain.value = 0.3; room.connect(w); w.connect(master);
   }
   let i = Math.floor(Math.random() * list.length); if (i === lastMade[name]) i = (i + 1) % list.length; lastMade[name] = i;
-  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rr(0.9, 1.1); g.gain.value = PEAK[name] * Math.min(1.6, v);
-  s.connect(g); g.connect(master); g.connect(room); s.start(t);
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rr(0.88, 1.13); g.gain.value = PEAK[name] * Math.min(1.6, v);
+  s.connect(g); g.connect(master); g.connect(room); s.start(t, s.buffer.from || 0);
 }
 // made a few at a time while the hero is being chosen, so the first fight does not stutter
-function warmSounds() { const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
+// The recorded-sounding set (assets/sfx, see tools/sfx) takes their place as soon as it is loaded; the made ones stay as a fallback.
+const REC = ['clang', 'thunk', 'swing', 'crumble'];
+function loadSounds() {
+  for (const n of REC) fetch('assets/sfx/' + n + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
+    const d = b.getChannelData(0); let p = 0, i = 0; for (const x of d) p = Math.max(p, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < p * 0.02) i++;
+    b.from = Math.max(0, i / b.sampleRate - 0.002);   // an mp3 may begin with a moment of silence
+    made[n] = [b];
+  }).catch(() => { /* keep the made one */ });
+}
+function warmSounds() { loadSounds(); const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
 // own: your hero's sounds are never swallowed by the same sound from somebody else
 function sfx(name, x, z, vol, own) {
   if (!AC || muted || sfxVol <= 0 || AC.state !== 'running') return;
   const d = x === undefined ? 0 : Math.hypot(x - target.x, z - target.z);
   const v = (vol || 1) * Math.pow(cl(1 - d / 1300, 0, 1), 1.6);
   if (v < 0.04) return;
-  const gap = {hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05, key = own ? name + '*' : name;
+  const gap = {thunk: 0.08, hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05, key = own ? name + '*' : name;
   if (now - (lastSnd[key] || 0) < gap) return; lastSnd[key] = now;
   const t = AC.currentTime + 0.005;
-  if (MADE[name]) { playMade(name, t, v); return; }
+  if (MADE[name] || ALIKE[name]) { playMade(name, t, v); return; }
   switch (name) {
     case 'coin': tone('sine', 1320, 1320, t, 0.002, 0.08, 0.18 * v); tone('sine', 1980, 1980, t + 0.06, 0.002, 0.12, 0.14 * v); break;
     case 'level': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, t + i * 0.09, 0.01, 0.3, 0.2 * v)); break;
@@ -1806,11 +1821,11 @@ function frameGame(G, me, dt) {
     const isRanged = e.rng > 150;
     if (e.atkT !== undefined && e.atkT !== v.atkT) {
       v.atkT = e.atkT;
-      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell') ? 'magic' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
+      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell') || e.role === 'healer' || e.role === 'magic' || e.role === 'ranged' && e.team === 1 ? 'bolt' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
       else if (e.id === meIdNow) sfx('swing', e.x, e.y, 1, true);
     }
     if (e.castT !== undefined && e.castT !== v.castT) {
-      v.castT = e.castT; sfx('cast', e.x, e.y, e.id === meIdNow ? 1.5 : 0.8, e.id === meIdNow);
+      v.castT = e.castT; sfx(CAST_SND[e.castS] || 'cast', e.x, e.y, e.id === meIdNow ? 1.5 : 0.8, e.id === meIdNow);
       emit(e.x, gh + 30, e.y, 22, {add: 1, col: e.team ? ['#ff8f8f', '#ffd0d0'] : ['#ffe28a', '#fff6d0'], up: 50, spread: 35, life: 0.9, size: 10});
     }
     if (e.hp < v.hp - 0.5) {
@@ -1936,6 +1951,7 @@ function drawProjectiles(G) {
     if (p.lance) {
       const y = H(p.x, p.y) + 22, yaw = -Math.atan2(p.vy, p.vx);
       put('orb', p.x, y, p.y, 0, 0, 9, '#ffb347');
+      if (p.hit && p.hit.length > (lanceHits.get(p.hit) || 0)) { lanceHits.set(p.hit, p.hit.length); sfx('burn', p.x, p.y, 0.9); }
       for (let i = 0; i < 3; i++) emit(p.x - p.vx * 0.01 * i, y, p.y - p.vy * 0.01 * i, 1, {add: 1, col: ['#ff7a2a', '#ffd36b'], up: 15, spread: 20, life: 0.5, size: 18});
       continue;
     }
@@ -1955,17 +1971,17 @@ function drawProjectiles(G) {
     if (p.siege || p.spell) {
       put('rock', p.x, y, p.y, now * 5, now * 3, p.team ? 6 : 5.4, p.team ? '#6b4a33' : '#2e2e33'); streak(90, 18, side);
       if (Math.random() < 0.4) emit(p.x, y, p.y, 1, {col: '#9a948a', up: 2, spread: 2, life: 0.6, size: 9, grow: 1});
-      if (rem < 25) { emit(t.x, H(t.x, t.y) + 10, t.y, 16, {add: 1, col: ['#ff9a40', '#ffd36b'], up: 50, spread: 60, life: 0.5, size: 14}); sfx('boom', t.x, t.y, 0.7); }
+      if (rem < 25) { emit(t.x, H(t.x, t.y) + 10, t.y, 16, {add: 1, col: ['#ff9a40', '#ffd36b'], up: 50, spread: 60, life: 0.5, size: 14}); sfx(p.spell ? 'rock' : 'boom', t.x, t.y, 0.7); }
     } else if (p.kind === 'tower' || p.kind === 'castle') {
       put('orb', p.x, y, p.y, 0, 0, 6, p.team ? '#ff6a7a' : '#ffe28a'); streak(110, 20, side);
       emit(p.x, y, p.y, 1, {add: 1, col: p.team ? '#ff6a7a' : '#ffe28a', up: 0, spread: 3, life: 0.35, size: 14});
     } else {
       const hid = src && lastG.ents.find(e => e.id === p.sid);
       const magic = (hid && hid.kind === 'hero' && (hid.hid === 'oriel' || hid.hid === 'pell')) || p.role === 'healer' || p.role === 'magic';
-      if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, mine ? 7 : 5.4, col); streak(mine ? 95 : 62, mine ? 20 : 14, side); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); }
+      if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, mine ? 7 : 5.4, col); streak(mine ? 95 : 62, mine ? 20 : 14, side); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); if (rem < 26) sfx('bolthit', t.x, t.y, mine ? 1 : 0.45, mine); }
       else if (p.role === 'ranged' && p.team === 1) { put('orb', p.x, y, p.y, 0, 0, 4.8, '#c4f07a'); streak(58, 13, side); emit(p.x, y, p.y, 1, {add: 1, col: '#9bd06a', up: 0, spread: 2, life: 0.25, size: 6}); }
       else if (p.role === 'ranged') { put('rock', p.x, y, p.y, now * 9, now * 7, 3.6, '#e8e2d6'); streak(56, 12, side); }
-      else { put('arrow', p.x, y, p.y, yaw, pitch, mine ? 2.8 : 2.1, '#ffffff'); streak(mine ? 105 : 66, mine ? 20 : 13, side); }
+      else { put('arrow', p.x, y, p.y, yaw, pitch, mine ? 2.8 : 2.1, '#ffffff'); streak(mine ? 105 : 66, mine ? 20 : 13, side); if (rem < 26) sfx('thunk', t.x, t.y, mine ? 1 : 0.45, mine); }   // the pause between equal sounds keeps one arrow to one thud
     }
   }
   for (const k in PJ) { PJ[k].count = n[k]; PJ[k].instanceMatrix.needsUpdate = true; if (PJ[k].instanceColor) PJ[k].instanceColor.needsUpdate = true; }
@@ -1981,24 +1997,24 @@ function drawFx(G) {
       const m = pooled('ring', n.ring++); m.position.set(f.x, gh + 3, f.y); m.scale.setScalar(f.r * (0.35 + 0.65 * ease(p))); m.material.color.set(f.col); m.material.opacity = a * 0.9;
       if (f.fill) { const d = pooled('disc', n.disc++); d.position.set(f.x, gh + 2.5, f.y); d.scale.setScalar(f.r); d.material.color.set(f.col); d.material.opacity = a * 0.35; }
       if (isNew) {
-        if (f.fill) { emit(f.x, gh + 10, f.y, 50, {add: 1, col: [f.col, '#ffffff'], up: 80, spread: f.r * 0.9, life: 0.8, size: 16, jit: f.r * 0.6}); emit(f.x, gh + 5, f.y, 20, {col: '#8a7a5a', up: 40, spread: f.r * 0.6, life: 1, size: 24, grow: 1, jit: f.r}); sfx('boom', f.x, f.y, 0.9); }
+        if (f.fill) { emit(f.x, gh + 10, f.y, 50, {add: 1, col: [f.col, '#ffffff'], up: 80, spread: f.r * 0.9, life: 0.8, size: 16, jit: f.r * 0.6}); emit(f.x, gh + 5, f.y, 20, {col: '#8a7a5a', up: 40, spread: f.r * 0.6, life: 1, size: 24, grow: 1, jit: f.r}); if (!f.q) sfx(LAND_SND[f.sn] || 'boom', f.x, f.y, 0.9); }
         else if (f.col === '#f2c14e') { emit(f.x, gh + 10, f.y, 40, {add: 1, col: ['#f2c14e', '#fff1c9'], up: 90, spread: 30, life: 1.4, size: 10}); if (lastG && lastG.ents.some(e => e.id === meIdNow && Math.hypot(e.x - f.x, e.y - f.y) < 40)) sfx('level'); }
-        else if (f.col === '#bff0a0') { emit(f.x, gh + 10, f.y, 40, {add: 1, col: ['#bff0a0', '#ffffff'], up: 60, spread: f.r * 0.5, life: 1.2, size: 10, jit: f.r * 0.5}); sfx('magic', f.x, f.y); }
-        else if (f.col === '#bfe6ff') { emit(f.x, gh + 6, f.y, 50, {add: 1, col: ['#bfe6ff', '#ffffff'], up: 30, spread: f.r, life: 1, size: 12}); sfx('zap', f.x, f.y); }
+        else if (f.col === '#bff0a0') { emit(f.x, gh + 10, f.y, 40, {add: 1, col: ['#bff0a0', '#ffffff'], up: 60, spread: f.r * 0.5, life: 1.2, size: 10, jit: f.r * 0.5}); if (!f.q) sfx('magic', f.x, f.y); }
+        else if (f.col === '#bfe6ff') { emit(f.x, gh + 6, f.y, 50, {add: 1, col: ['#bfe6ff', '#ffffff'], up: 30, spread: f.r, life: 1, size: 12}); if (!f.q) sfx('zap', f.x, f.y); }
         else if (f.col === '#ffb070') {}
-        else { emit(f.x, gh + 10, f.y, 30, {add: 1, col: [f.col, '#fff1c9'], up: 40, spread: f.r * 0.8, life: 0.6, size: 12}); sfx('hit', f.x, f.y, 1); }
+        else { emit(f.x, gh + 10, f.y, 30, {add: 1, col: [f.col, '#fff1c9'], up: 40, spread: f.r * 0.8, life: 0.6, size: 12}); if (!f.q) sfx('hit', f.x, f.y, 1); }
       }
     } else if (f.k === 'mark') {
       const d = pooled('disc', n.disc++); d.position.set(f.x, gh + 2.5, f.y); d.scale.setScalar(f.r); d.material.color.set(f.col); d.material.opacity = 0.25 + 0.15 * Math.sin(now * 20);
       const m = pooled('ring', n.ring++); m.position.set(f.x, gh + 3, f.y); m.scale.setScalar(f.r * Math.max(0.05, p)); m.material.color.set(f.col); m.material.opacity = 0.9;
-      if (isNew) sfx('magic', f.x, f.y);
+      if (isNew && !f.q) sfx('magic', f.x, f.y);
       if (Math.random() < 0.5) emit(f.x + (Math.random() - 0.5) * f.r, gh + 120, f.y + (Math.random() - 0.5) * f.r, 1, {add: 1, col: f.col === '#6b3f8f' ? '#b07ae0' : '#e8dcc0', up: -160, spread: 5, life: 0.6, size: 12});
     } else if (f.k === 'beam') {
       const m = pooled('beam', n.beam++); const y1 = H(f.x, f.y) + 24, y2 = H(f.x2, f.y2) + 18;
       m.position.set(f.x, y1, f.y); m.lookAt(f.x2, y2, f.y2);
       m.scale.set(2.2 * a + 0.5, 2.2 * a + 0.5, Math.hypot(f.x2 - f.x, f.y2 - f.y, y2 - y1));
       m.material.color.set(f.col); m.material.opacity = a;
-      if (isNew) { emit(f.x2, y2, f.y2, 10, {add: 1, col: [f.col, '#ffffff'], up: 30, spread: 40, life: 0.4, size: 10}); if (f.col === '#cfe2ff') sfx('zap', f.x2, f.y2); }
+      if (isNew) { emit(f.x2, y2, f.y2, 10, {add: 1, col: [f.col, '#ffffff'], up: 30, spread: 40, life: 0.4, size: 10}); if (f.col === '#cfe2ff' && !f.q) sfx('zap', f.x2, f.y2); }
     } else if (f.k === 'click') {
       const m = pooled('ring', n.ring++); m.position.set(f.x, gh + 2, f.y); m.scale.setScalar(6 + p * 16); m.material.color.set(f.col); m.material.opacity = a;
     } else if (f.k === 'text' && isNew) {

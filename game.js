@@ -1360,7 +1360,8 @@ function cast(h, id, aim) {
   const L = lvlOf(h, id) || 1;
   const ang = datan2(aim.y - h.y, aim.x - h.x);
   const dA = dhypot(aim.x - h.x, aim.y - h.y);
-  h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; unveil(h);
+  h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; h.castS = id; unveil(h);
+  const f0 = G.fx.length, p0 = G.pend.length;
   const col = h.team ? '#ff8f8f' : '#ffd88a';
   switch (id) {
     case 'ember':
@@ -1487,6 +1488,9 @@ function cast(h, id, aim) {
       break;
     }
   }
+  // for the picture only: the skill has its own sound (render3d.js), and what lands later knows which skill it came from
+  for (let i = f0; i < G.fx.length; i++) if (G.fx[i].k !== 'text') G.fx[i].q = 1;
+  for (let i = p0; i < G.pend.length; i++) G.pend[i].sn = id;
   return '';
 }
 
@@ -1758,7 +1762,7 @@ function update(dt) {
   G.proj = G.proj.filter(p => !p.done);
   for (const q of G.pend) if (G.t >= q.at) {
     q.done = 1; aoe(q.team, q.x, q.y, q.r, q.dmg, get(q.sid), q.slow, q.st);
-    fx({k: 'ring', x: q.x, y: q.y, r: q.r, col: q.col, life: 0.6, fill: 1});
+    fx({k: 'ring', x: q.x, y: q.y, r: q.r, col: q.col, life: 0.6, fill: 1, sn: q.sn});
   }
   G.pend = G.pend.filter(q => !q.done);
   G.fx = G.fx.filter(f => G.t - f.t0 < f.life);
@@ -1983,16 +1987,19 @@ function drawMini() {
   if (!G) return;
   const d = w / 250;
   mctx.imageSmoothingEnabled = true; mctx.drawImage(fogC, 0, 0, w, h);
+  mctx.fillStyle = 'rgba(0,0,0,.28)'; mctx.fillRect(0, 0, w, h);
   for (const n of NEUT) { const x = n.x * sx, y = n.y * sy, r = 3.4 * d; mctx.beginPath(); mctx.moveTo(x, y - r); mctx.lineTo(x + r, y); mctx.lineTo(x, y + r); mctx.lineTo(x - r, y); mctx.closePath(); mctx.fillStyle = '#7fe0d0'; mctx.fill(); mctx.strokeStyle = '#06201c'; mctx.lineWidth = d; mctx.stroke(); }
   for (const c of CAMPS) { mctx.beginPath(); mctx.arc(c.x * sx, c.y * sy, (1.8 + c.k * 0.5) * d, 0, 7); mctx.strokeStyle = '#ff9d3c'; mctx.lineWidth = 0.9 * d; mctx.stroke(); }
   if (VALE.guideAt) { mctx.strokeStyle = '#ffd447'; mctx.lineWidth = 2 * d; mctx.beginPath(); mctx.arc(VALE.guideAt.x * sx, VALE.guideAt.y * sy, (5 + 2.5 * Math.sin(performance.now() / 180)) * d, 0, 7); mctx.stroke(); }
   mctx.fillStyle = '#c9a0ff'; mctx.beginPath(); mctx.arc(G.merch.x * sx, G.merch.y * sy, 4 * d, 0, 7); mctx.fill();
-  for (const e of G.ents) {
-    if ((e.dead && !isBld(e)) || !seen(e)) continue;
-    const s = (e.kind === 'castle' ? 9 : isBld(e) ? 5 : e.kind === 'hero' ? 6 : 2.6) * d;
-    mctx.fillStyle = e.dead ? '#444' : e.id === G.me ? '#ffffff' : e.kind === 'wild' ? '#ff9d3c' : e.team ? '#ff4a5e' : '#ffd447';
-    if (e.kind === 'hero') { mctx.beginPath(); mctx.arc(e.x * sx, e.y * sy, s / 2, 0, 7); mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1; mctx.stroke(); }
-    else mctx.fillRect(e.x * sx - s / 2, e.y * sy - s / 2, s, s);
+  // buildings first, then soldiers, heroes on top; the dark edge keeps gold readable on the sandy roads
+  const rank = e => e.id === G.me ? 3 : e.kind === 'hero' ? 2 : isBld(e) ? 0 : 1, dots = [[], [], [], []];
+  for (const e of G.ents) if ((!e.dead || isBld(e)) && e.kind !== 'npc' && seen(e)) dots[rank(e)].push(e);
+  for (const list of dots) for (const e of list) {
+    const x = e.x * sx, y = e.y * sy, s = (e.kind === 'castle' ? 11 : isBld(e) ? 5.5 : e.id === G.me ? 9.5 : e.kind === 'hero' ? 8.5 : 4) * d, o = d;
+    const col = e.dead ? '#444' : e.id === G.me ? '#ffffff' : e.kind === 'wild' ? '#ff9d3c' : e.team ? (rank(e) ? '#ff5264' : '#a82436') : rank(e) ? '#ffe95c' : '#c08a1e';   // buildings darker than what moves
+    if (rank(e) > 1) { mctx.beginPath(); mctx.arc(x, y, s / 2 + o, 0, 7); mctx.fillStyle = '#000'; mctx.fill(); mctx.beginPath(); mctx.arc(x, y, s / 2, 0, 7); mctx.fillStyle = col; mctx.fill(); }
+    else { mctx.fillStyle = '#000'; mctx.fillRect(x - s / 2 - o * 0.7, y - s / 2 - o * 0.7, s + o * 1.4, s + o * 1.4); mctx.fillStyle = col; mctx.fillRect(x - s / 2, y - s / 2, s, s); }
   }
   const q = R3.viewQuad();
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5 * d; mctx.beginPath();

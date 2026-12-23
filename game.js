@@ -711,7 +711,8 @@ function dmgOf(e) {
 }
 // seconds between attacks, with everything that hurries it along
 function atkTime(e) { return (e.kind === 'hero' ? e.ai0 : e.ai) / (1 + (e.auraAs || 0) + (e.furT > G.t ? 0.2 + 0.06 * e.furL : 0)); }
-function heal(e, amt) { if (!e.dead) e.hp = Math.min(e.mhp, e.hp + amt); }
+// by: the hero whose skill heals, for the scoreboard at the end
+function heal(e, amt, by) { if (e.dead) return; const h0 = e.hp; e.hp = Math.min(e.mhp, e.hp + amt); if (by) by.sHeal = (by.sHeal || 0) + e.hp - h0; }
 
 // every enemy hero (other than the killer) who hurt the fallen hero in the last 10 seconds gets an assist and a share of gold
 function assistsFor(t, k) {
@@ -731,6 +732,10 @@ function hurt(t, amt, src, atk, quiet, ty) {
   if (!atk && t.spellRes && src && (src.kind === 'hero' || src.kind === 'summon')) d *= 1 - t.spellRes;
   if (!atk && t.titT > G.t) d *= 0.7;
   if (t.shT > G.t && t.shA > 0) { const k = Math.min(d, t.shA); t.shA -= k; d -= k; }
+  if (src && (t.kind === 'hero' || isBld(t))) {   // counted for the scoreboard at the end, nothing else reads it
+    const o = src.kind === 'hero' ? src : src.kind === 'summon' ? get(src.owner) : null;
+    if (o && o.team !== t.team) { const k = t.kind === 'hero' ? 'sHero' : 'sBld'; o[k] = (o[k] || 0) + Math.min(d, t.hp); }
+  }
   t.hp -= d;
   if (t.kind === 'wild') wake(t, src);
   if (!atk && !quiet && src && src.id === G.me && d >= 1 && typeof document !== 'undefined') fx({k: 'text', x: t.x + crnd(-10, 10), y: t.y - 28, s: String(Math.round(d)), col: '#9fd0ff', life: 0.8});
@@ -1322,7 +1327,7 @@ function cast(h, id, aim) {
       break;
     }
     case 'mend':
-      for (const e of G.ents) if (!e.dead && e.team === h.team && !isBld(e) && dist(e, h) < 300) heal(e, 60 + 30 * L);
+      for (const e of G.ents) if (!e.dead && e.team === h.team && !isBld(e) && dist(e, h) < 300) heal(e, 60 + 30 * L, h);
       fx({k: 'ring', x: h.x, y: h.y, r: 300, col: '#bff0a0', life: 0.6});
       break;
     case 'lunge': {
@@ -1342,7 +1347,7 @@ function cast(h, id, aim) {
     case 'veil': h.veilT = G.t + 2.5 + 0.35 * L; h.veilL = L; fx({k: 'ring', x: h.x, y: h.y, r: 60, col: '#8a7ab8', life: 0.5}); break;
     case 'hurl': G.proj.push({x: h.x, y: h.y, ox: h.x, oy: h.y, tid: foe.id, sid: h.id, team: h.team, dmg: (50 + 25 * L) * amp, sp: 620, kind: 'hero', spell: 'hurl', stun: 0.9 + 0.11 * L}); break;
     case 'siphon': {
-      const got = hurt(foe, (45 + 22 * L) * amp, h, false); heal(h, got);
+      const got = hurt(foe, (45 + 22 * L) * amp, h, false); heal(h, got, h);
       fx({k: 'beam', x: foe.x, y: foe.y, x2: h.x, y2: h.y, col: '#e05a8a', life: 0.45});
       break;
     }
@@ -1385,8 +1390,8 @@ function cast(h, id, aim) {
     case 'tide':
       for (const e of G.ents) {
         if (e.dead || e.team !== h.team || isBld(e)) continue;
-        if (e.kind === 'hero') { heal(e, 200 + 160 * L); fx({k: 'ring', x: e.x, y: e.y, r: 80, col: '#bff0a0', life: 0.8}); }
-        else if (dist(e, h) < 540) heal(e, 100 + 80 * L);
+        if (e.kind === 'hero') { heal(e, 200 + 160 * L, h); fx({k: 'ring', x: e.x, y: e.y, r: 80, col: '#bff0a0', life: 0.8}); }
+        else if (dist(e, h) < 540) heal(e, 100 + 80 * L, h);
       }
       fx({k: 'ring', x: h.x, y: h.y, r: 540, col: '#ffe9a0', life: 0.9});
       break;
@@ -1980,7 +1985,7 @@ $('roles').addEventListener('dblclick', e => { const b = e.target.closest('[data
 $('hdet').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) startSolo(b.dataset.go); });
 // everything the interface does when a game begins, alone or online
 function beginUI() {
-  $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
+  endFinale(); $('pick').hidden = true; $('end').hidden = true; $('paused').hidden = true; $('heroBtn').hidden = false;
   $('log').innerHTML = ''; logHtml = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
   menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
   $('heroBtnImg').src = imgs.hero[me().hid] || '';
@@ -2145,10 +2150,10 @@ function runCmd(c) {
   if (c.slot !== undefined) return useSkill(slotSkill(m, c.slot), c.slot);
   if (c.buy) return buy(c.buy);
   if (c.relic) return;
-  if (c.act === 'stop') { send({t: 'stop'}); R3.sfx('click'); return; }
-  if (c.act === 'hold') { send({t: 'hold'}); R3.sfx('click'); return; }
+  if (c.act === 'stop') { send({t: 'stop'}); return; }
+  if (c.act === 'hold') { send({t: 'hold'}); return; }
   if (c.act === 'move' || c.act === 'amove') return setTarg(c.act);   // pressing it again keeps it on; Esc or a right click ends it
-  if (c.act === 'recall') { send({t: 'recall'}); R3.sfx('click'); }
+  if (c.act === 'recall') send({t: 'recall'});
 }
 $('cmd').addEventListener('click', e => { const b = e.target.closest('.cbtn'); if (b && b._c && !b.classList.contains('off')) runCmd(b._c); else if (b && b._c && b._c.buy) runCmd(b._c); });
 // right-click on a skill you know, in the shop that teaches it: forget it for half its points
@@ -2521,8 +2526,20 @@ function hud() {
   }
   if (!$('score').hidden) renderScore();
   if (tipFor) refreshTip();
-  if (G.over && $('end').hidden) showEnd();
+  if (G.over && $('end').hidden) finale();
 }
+
+// full screen: the buttons in the top bar, the menu and the hero selection, or Alt+Enter
+const fsBtns = document.querySelectorAll('.fsBtn'), fsOn = () => !!document.fullscreenElement;
+function toggleFull() {
+  if (fsOn()) { document.exitFullscreen(); return; }
+  const p = document.documentElement.requestFullscreen({navigationUI: 'hide'});
+  // Esc belongs to the game (close a panel, cancel an attack); where the browser allows it, only holding Esc leaves full screen
+  if (p) p.then(() => navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(['Escape'])).catch(() => note('This browser does not allow full screen here.'));
+}
+for (const b of fsBtns) { b.hidden = !document.fullscreenEnabled; b.addEventListener('click', () => { toggleFull(); b.blur(); }); }
+document.addEventListener('fullscreenchange', () => { for (const b of fsBtns) { b.textContent = fsOn() ? 'Leave full screen' : 'Full screen'; } });
+addEventListener('keydown', ev => { if (ev.altKey && ev.key === 'Enter' && !ev.repeat && document.fullscreenEnabled) { toggleFull(); ev.preventDefault(); } });
 
 function setPause(p) {
   if (!G || G.over) return;
@@ -2570,16 +2587,42 @@ function renderScore() {
 }
 $('portWell').addEventListener('click', () => setSel('hero'));
 $('heroBtn').addEventListener('click', () => { setSel('hero'); R3.unlock(); });
-$('quitBtn').addEventListener('click', () => { if (!G) return; if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
+$('quitBtn').addEventListener('click', () => { if (!G) return; endFinale(); if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
 
+/* ----- the end of a match: a drum roll and the verdict over the battlefield, then the leaderboard ----- */
+const won = () => G.winT !== undefined ? G.winT === myT() : G.over === 'win';
+let fin = null;   // {g, timer} while the verdict stands over the battlefield
+function endFinale() { if (fin) { clearTimeout(fin.t1); clearTimeout(fin.t2); fin = null; } $('finale').hidden = true; }
+function finale() {
+  if (fin) { if (fin.g === G) return; endFinale(); }
+  closePanels(); showScore(false);
+  const win = won(), f = fin = {g: G}, el = $('finale');
+  el.className = win ? 'win' : 'lose'; $('finT').textContent = win ? 'Victory' : 'Defeat'; el.hidden = false;
+  R3.sfx('roll');
+  f.t1 = setTimeout(() => { if (fin !== f) return; el.classList.add('go'); R3.sfx(win ? 'victory' : 'defeat'); }, 1500);
+  f.t2 = setTimeout(() => { if (fin === f && G === f.g) { endFinale(); showEnd(); } }, 5200);
+}
+$('finale').addEventListener('click', () => { if (fin && fin.g === G && $('finale').classList.contains('go')) { endFinale(); showEnd(); } });
+// how much a hero did for their side: kills and assists first, then the work that wins castles
+const mvpScore = h => 3 * h.kills + 1.5 * (h.assists || 0) - 1.2 * h.deaths + 0.05 * h.ck + (h.sHero || 0) / 900 + (h.sBld || 0) / 700 + (h.sHeal || 0) / 900;
 function showEnd() {
-  closePanels();
-  const m = me(), win = G.winT !== undefined ? G.winT === m.team : G.over === 'win';
+  const win = won(), T = G.winT !== undefined ? G.winT : win ? myT() : 1 - myT(), all = G.ents.filter(e => e.kind === 'hero');
   $('endT').textContent = win ? 'Victory' : 'Defeat';
   $('endT').style.color = win ? 'var(--hi)' : '#ff9aa8';
-  $('endS').textContent = win ? `The ${FACTIONS[1 - m.team].short} castle has fallen. The valley flies your banner.` : 'Your castle has fallen. Buy soldiers and upgrades earlier, and spend every skill point.';
-  $('endB').innerHTML = [['Waves', G.wave], ['Time', mmss(G.t)], ['Hero level', m.lvl], ['Kills', m.ck], ['Hero kills', m.kills], ['Deaths', m.deaths], ['Assists', m.assists || 0], ['Gold on the army', m.spent || 0]].map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
-  $('end').hidden = false;
+  $('endS').textContent = `${win ? `The ${FACTIONS[1 - myT()].short} castle has fallen. The valley flies your banner.` : 'Your castle has fallen.'} ${G.wave} waves, ${mmss(G.t)}.`;
+  const COLS = [['kills', 'Kills'], ['deaths', 'Deaths'], ['assists', 'Assists'], ['ck', 'Soldiers'], ['sHero', 'Hero damage'], ['sBld', 'Building damage'], ['sHeal', 'Healing']];
+  const val = (h, k) => Math.round(h[k] || 0), best = {};
+  for (const [k] of COLS) best[k] = k === 'deaths' ? -1 : Math.max(1, ...all.map(h => val(h, k)));
+  const side = t => {
+    const hs = all.filter(h => h.team === t).sort((a, b) => mvpScore(b) - mvpScore(a) || a.id - b.id);
+    return `<table class="t${t}"><colgroup><col style="width:52px"><col><col style="width:17%">${COLS.map(() => '<col style="width:8.4%">').join('')}</colgroup><tr><th class="who" colspan="2"><h3>${FACTIONS[t].name}</h3><small>${t === T ? 'Winners' : 'Defeated'}</small></th><th class="its">Items</th>${COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr>${hs.map((h, i) =>
+      `<tr class="${h.id === G.me ? 'me ' : ''}${i ? '' : t === T ? 'mvp' : 'mvp lost'}"><td class="por"><span><img alt="" src="${imgs.hero[h.hid] || ''}"><b>${h.lvl}</b></span></td>
+      <td class="who"><b>${esc(h.name)}</b>${i ? '' : '<em class="tm">MVP</em>'}${h.id === G.me ? '<em class="ty">You</em>' : ''}<small>${h.pn && h.pn !== 'You' ? esc(h.pn) : hdef(h).title}</small></td>
+      <td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>
+      ${COLS.map(([k]) => `<td${val(h, k) === best[k] ? ' class="top" title="Best of the match"' : ''}>${val(h, k).toLocaleString('en-US')}</td>`).join('')}</tr>`).join('')}</table>`;
+  };
+  $('endB').innerHTML = side(T) + side(1 - T);
+  $('end').hidden = false; $('end').scrollTop = 0;
 }
 
 /* ----- input ----- */
@@ -2690,7 +2733,7 @@ mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
 function pressMini(ev) {
   const m = me(); if (!m || m.dead || G.over || G.paused) return;
   const r = mini.getBoundingClientRect();
-  bark(targ === 'amove' ? 'atk' : 'move'); R3.sfx(targ === 'amove' ? 'clickatk' : 'click');
+  bark(targ === 'amove' ? 'atk' : 'move');
   send({t: 'move', a: targ === 'amove' ? 1 : 0, x: (ev.clientX - r.left) / r.width * MW, y: (ev.clientY - r.top) / r.height * MH}); setTarg(null);
 }
 addEventListener('keydown', ev => {
@@ -2767,7 +2810,7 @@ function showFallen() {
   $('fallenF').style.width = (fallenAll > 0 ? Math.min(100, 100 * left / fallenAll) : 0) + '%';
   if (n === fallenN) return;
   fallenN = n; $('fallenN').textContent = n; $('heroBtnR').textContent = n; $('fallen').classList.toggle('soon', n <= 3);
-  if (n > 0 && n <= 3) R3.sfx('click');
+  if (n > 0 && n <= 3) R3.sfx('tick');
 }
 function frame(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0); lastTs = ts;

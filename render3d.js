@@ -1418,13 +1418,72 @@ function unlock() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = loudness();
     const lim = AC.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.15;   // a big battle must not get louder and louder
-    master.connect(lim); lim.connect(AC.destination); } catch (e) { AC = null; }
+    master.connect(lim); lim.connect(AC.destination); warmSounds(); } catch (e) { AC = null; }
 }
 let noiseBuf = null;
 function noise() { if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = AC.createBufferSource(); s.buffer = noiseBuf; return s; }
 function env(node, t, a, d, v) { const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(master); return g; }
 function tone(type, f0, f1, t, a, d, v) { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(o, t, a, d, v); o.start(t); o.stop(t + a + d + 0.05); }
 function nz(f, q, type, t, a, d, v) { const s = noise(), fl = AC.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 1; s.connect(fl); env(fl, t, a, d, v); s.start(t, Math.random() * 0.5); s.stop(t + a + d + 0.05); }
+/* The sounds of battle are worked out sample by sample the way real things ring: struck metal has overtones that are out
+   of tune with each other and die away at different speeds, leather and earth are short dull noise. Each sound comes in
+   several versions, played a little faster or slower every time, with some room around it. */
+const SR = 44100;
+const mk = (sec, f) => { const d = new Float32Array(Math.ceil(sec * SR)); f(d); return d; };
+const rr = (a, b) => a + Math.random() * (b - a);
+// noise through a band (low..high Hz, may glide), shaped by env(seconds)
+function hiss(d, at, lo, hi, env, lo2, hi2) {
+  let l1 = 0, l2 = 0, h1 = 0, h2 = 0; const i0 = Math.floor(at * SR), n = d.length - i0;
+  for (let i = 0; i < n; i++) {
+    const u = i / n, fl = lo2 ? lo * Math.pow(lo2 / lo, u) : lo, fh = hi2 ? hi * Math.pow(hi2 / hi, u) : hi;
+    const a = 1 - Math.exp(-6.283 * fh / SR), b = 1 - Math.exp(-6.283 * fl / SR), x = Math.random() * 2 - 1;
+    l1 += a * (x - l1); l2 += a * (l1 - l2); h1 += b * (l2 - h1); h2 += b * (l2 - h1 - h2);
+    d[i0 + i] += (l2 - h1 - h2) * env(i / SR);
+  }
+}
+const fall = (a, k) => s => s < a ? s / a : Math.exp(-(s - a) / k);
+// a struck piece of metal or wood: base pitch, how long it rings, loudness
+function ring(d, at, f0, dec, amp, ratios) {
+  const i0 = Math.floor(at * SR);
+  for (const q of ratios || [1, 2.76, 5.4, 8.93, 13.3]) for (const det of [1, rr(1.004, 1.013)]) {
+    const f = f0 * q * rr(0.985, 1.015) * det; if (f > 15000) continue;
+    const k = dec / Math.pow(q, 0.55), g = amp * rr(0.5, 1) / Math.pow(q, 0.45), w = 6.283 * f / SR, ph = Math.random() * 6;
+    for (let i = 0; i + i0 < d.length; i++) { const e = Math.exp(-i / SR / k); if (e < 0.001) break; d[i0 + i] += Math.sin(w * i + ph) * g * e * Math.min(1, i / 30); }
+  }
+}
+const thud = (d, at, f, k, g) => { const i0 = Math.floor(at * SR); let ph = 0; for (let i = 0; i + i0 < d.length; i++) { const s = i / SR; ph += 6.283 * f * (1 + 0.8 * Math.exp(-s / 0.012)) / SR; d[i0 + i] += Math.sin(ph) * g * Math.exp(-s / k) * Math.min(1, i / 40); } };
+const MADE = {
+  hit: () => mk(0.32, d => { thud(d, 0, rr(75, 105), 0.045, 0.7); hiss(d, 0, 250, 1500, fall(0.001, 0.03), 0, 0); hiss(d, rr(0.004, 0.012), 1500, 5000, fall(0.001, 0.014)); ring(d, 0.003, rr(420, 700), 0.035, 0.1); }),
+  clang: () => mk(0.7, d => { hiss(d, 0, 2500, 9000, fall(0.0005, 0.012)); ring(d, 0, rr(780, 1250), rr(0.1, 0.2), 0.2); ring(d, rr(0.002, 0.01), rr(1500, 2300), 0.09, 0.12); thud(d, 0, 120, 0.03, 0.3); if (Math.random() < 0.5) hiss(d, 0.02, 3000, 8000, s => 0.35 * Math.exp(-s / 0.07) * Math.min(1, s / 0.02)); }),
+  arrow: () => mk(0.34, d => { ring(d, 0, rr(130, 170), 0.03, 0.22, [1, 2.02, 3.05, 4.1]); hiss(d, 0, 1200, 4500, fall(0.001, 0.01)); hiss(d, 0.012, 900, 5200, s => 0.55 * Math.min(1, s / 0.02) * Math.exp(-s / 0.065), 500, 2400); }),
+  swing: () => mk(0.34, d => { hiss(d, 0, 350, 1300, s => 1.5 * Math.pow(Math.sin(Math.min(1, s / 0.24) * 3.1416), 2), 700, 3600); }),
+  die: () => mk(0.8, d => { const at = rr(0.1, 0.16); hiss(d, 0, 300, 1200, fall(0.03, 0.05)); thud(d, at, 65, 0.07, 0.8); hiss(d, at, 120, 900, fall(0.002, 0.07)); for (let i = 0; i < 4; i++) ring(d, at + rr(0, 0.22), rr(900, 2400), rr(0.02, 0.05), 0.05); hiss(d, at + 0.05, 1500, 5000, s => 0.16 * Math.exp(-s / 0.12)); }),
+  boom: () => mk(1.1, d => { thud(d, 0, 48, 0.16, 0.9); hiss(d, 0, 60, 700, fall(0.003, 0.16), 40, 180); hiss(d, 0, 900, 5000, fall(0.001, 0.03)); for (let i = 0; i < 9; i++) hiss(d, rr(0.05, 0.6), 500, 2600, s => 0.3 * Math.exp(-s / 0.012)); }),
+  crumble: () => mk(2.4, d => { thud(d, 0, 42, 0.3, 0.9); hiss(d, 0, 50, 500, fall(0.02, 0.6), 40, 160); for (let i = 0; i < 46; i++) { const at = Math.pow(Math.random(), 1.5) * 1.9, k = rr(0.2, 0.7) * (1 - at / 2.4); hiss(d, at, rr(200, 700), rr(900, 3000), s => k * Math.exp(-s / 0.018)); thud(d, at, rr(80, 220), 0.03, k * 0.35); } }),
+  magic: () => mk(1, d => { hiss(d, 0, 700, 2600, s => 0.5 * Math.min(1, s / 0.05) * Math.exp(-s / 0.14), 1500, 6500); for (let i = 0; i < 7; i++) ring(d, rr(0, 0.16), rr(1300, 3400), rr(0.12, 0.26), 0.035, [1, 2.4]); thud(d, 0, 110, 0.08, 0.25); }),
+  cast: () => mk(1.1, d => { hiss(d, 0, 250, 900, s => 0.9 * Math.min(1, s / 0.16) * Math.exp(-Math.max(0, s - 0.16) / 0.13), 700, 4500); for (let i = 0; i < 9; i++) ring(d, 0.1 + rr(0, 0.16), rr(900, 2600), rr(0.12, 0.3), 0.035, [1, 2.4]); thud(d, 0.15, 85, 0.1, 0.4); }),
+  zap: () => mk(0.6, d => { let on = 1; for (let k = 0; k < 14; k++) { const at = Math.pow(Math.random(), 1.8) * 0.26; hiss(d, at, 1200, 9000, s => on * rr(0.6, 1) * Math.exp(-s / 0.008)); } thud(d, 0, 70, 0.06, 0.4); hiss(d, 0, 300, 2500, fall(0.001, 0.05)); }),
+};
+const PEAK = {hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
+const made = {}, lastMade = {}; let room = null;
+function makeSound(name) {
+  return Array.from({length: name === 'crumble' ? 1 : 4}, () => {
+    const d = MADE[name](), n = d.length; let p = 0; for (const x of d) p = Math.max(p, Math.abs(x));
+    const b = AC.createBuffer(1, n, SR), o = b.getChannelData(0), end = 0.02 * SR; for (let i = 0; i < n; i++) o[i] = d[i] / p * Math.min(1, (n - i) / end); return b; });
+}
+function playMade(name, t, v) {
+  const list = made[name] || (made[name] = makeSound(name));
+  if (!room) {   // a little open-air echo
+    room = AC.createConvolver(); const sr = AC.sampleRate, b = AC.createBuffer(2, Math.floor(0.5 * sr), sr);   // an echo must have the sound card's own rate
+    for (let c = 0; c < 2; c++) { const o = b.getChannelData(c); let l = 0; for (let i = 0; i < o.length; i++) { l += 0.35 * (Math.random() * 2 - 1 - l); o[i] = l * Math.exp(-i / sr / 0.09); } }
+    room.buffer = b; const w = AC.createGain(); w.gain.value = 0.3; room.connect(w); w.connect(master);
+  }
+  let i = Math.floor(Math.random() * list.length); if (i === lastMade[name]) i = (i + 1) % list.length; lastMade[name] = i;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rr(0.9, 1.1); g.gain.value = PEAK[name] * Math.min(1.6, v);
+  s.connect(g); g.connect(master); g.connect(room); s.start(t);
+}
+// made a few at a time while the hero is being chosen, so the first fight does not stutter
+function warmSounds() { const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
 // own: your hero's sounds are never swallowed by the same sound from somebody else
 function sfx(name, x, z, vol, own) {
   if (!AC || muted || sfxVol <= 0 || AC.state !== 'running') return;
@@ -1434,23 +1493,25 @@ function sfx(name, x, z, vol, own) {
   const gap = {hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05, key = own ? name + '*' : name;
   if (now - (lastSnd[key] || 0) < gap) return; lastSnd[key] = now;
   const t = AC.currentTime + 0.005;
+  if (MADE[name]) { playMade(name, t, v); return; }
   switch (name) {
-    case 'hit': nz(1600 + Math.random() * 900, 2, 'bandpass', t, 0.003, 0.09, 0.5 * v); tone('triangle', 180, 90, t, 0.003, 0.08, 0.25 * v); break;
-    case 'clang': nz(3200, 6, 'bandpass', t, 0.002, 0.18, 0.35 * v); tone('square', 900 + Math.random() * 300, 700, t, 0.002, 0.12, 0.06 * v); break;
-    case 'arrow': nz(4200, 1.5, 'highpass', t, 0.002, 0.06, 0.25 * v); tone('sine', 900, 400, t, 0.002, 0.07, 0.06 * v); break;
-    case 'magic': tone('sine', 320, 960, t, 0.02, 0.35, 0.25 * v); tone('triangle', 640, 1500, t, 0.02, 0.3, 0.08 * v); nz(2400, 3, 'bandpass', t, 0.05, 0.3, 0.15 * v); break;
-    case 'zap': nz(5000, 4, 'bandpass', t, 0.002, 0.15, 0.4 * v); tone('sawtooth', 1400, 300, t, 0.002, 0.14, 0.08 * v); break;
-    case 'boom': nz(380, 0.8, 'lowpass', t, 0.005, 0.55, 0.9 * v); tone('sine', 90, 40, t, 0.005, 0.45, 0.5 * v); break;
-    case 'die': tone('sawtooth', 210, 80, t, 0.01, 0.22, 0.08 * v); nz(500, 1, 'lowpass', t, 0.01, 0.2, 0.25 * v); break;
-    case 'crumble': nz(260, 0.7, 'lowpass', t, 0.02, 1.4, 1 * v); tone('sine', 60, 30, t, 0.02, 1.0, 0.5 * v); break;
     case 'coin': tone('sine', 1320, 1320, t, 0.002, 0.08, 0.18 * v); tone('sine', 1980, 1980, t + 0.06, 0.002, 0.12, 0.14 * v); break;
     case 'level': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, t + i * 0.09, 0.01, 0.3, 0.2 * v)); break;
     case 'horn': for (const [f, d] of [[196, 0], [294, 0.02], [392, 0.04]]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.97, t + d); o.frequency.linearRampToValueAtTime(f, t + d + 0.2); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 900; o.connect(fl); env(fl, t + d, 0.15, 1.3, 0.12); o.start(t + d); o.stop(t + d + 1.6); } break;
-    case 'cast': tone('sine', 500, 1200, t, 0.03, 0.25, 0.15 * v); nz(3000, 2, 'bandpass', t, 0.05, 0.25, 0.12 * v); break;
-    case 'swing': nz(900 + Math.random() * 300, 1.2, 'bandpass', t, 0.05, 0.13, 0.5 * v); nz(2600, 1.5, 'bandpass', t + 0.03, 0.03, 0.09, 0.2 * v); break;
-    case 'step': nz(320 + Math.random() * 120, 1, 'lowpass', t, 0.004, 0.07, 0.5 * v); nz(1900 + Math.random() * 500, 1, 'bandpass', t + 0.01, 0.004, 0.04, 0.06 * v); break;
-    case 'click': nz(1500, 3, 'bandpass', t, 0.002, 0.04, 0.3 * v); tone('triangle', 520, 390, t, 0.003, 0.07, 0.12 * v); break;
-    case 'clickatk': nz(2800, 5, 'bandpass', t, 0.002, 0.09, 0.3 * v); tone('triangle', 330, 220, t, 0.003, 0.11, 0.16 * v); break;
+    case 'roll': {   // a drum roll that swells for a second and a half
+      for (let i = 0; i < 34; i++) { const u = i / 33, at = t + 1.45 * u, k = 0.1 + 0.5 * u * u; nz(700 + 500 * u, 0.8, 'bandpass', at, 0.002, 0.07, k); if (i % 2 === 0) tone('sine', 105, 80, at, 0.003, 0.1, k * 0.6); } break; }
+    case 'victory': {
+      const B = (f, at, d, k) => { tone('sawtooth', f, f, t + at, 0.03, d, 0.075 * k); tone('triangle', f, f, t + at, 0.02, d, 0.16 * k); };
+      nz(150, 0.7, 'lowpass', t, 0.004, 0.8, 0.9); tone('sine', 98, 60, t, 0.004, 0.7, 0.6); nz(6000, 0.7, 'highpass', t, 0.004, 1.4, 0.14);
+      for (const [f, at, d] of [[293.7, 0, 0.3], [370, 0.2, 0.3], [440, 0.4, 0.3], [587.3, 0.62, 0.55], [493.9, 1.05, 0.35], [587.3, 1.3, 2]]) B(f, at, d, 1);
+      for (const f of [146.8, 220, 370, 440]) B(f, 1.3, 2, 0.7);
+      nz(150, 0.7, 'lowpass', t + 1.3, 0.004, 0.9, 0.9); tone('sine', 98, 60, t + 1.3, 0.004, 0.8, 0.6); nz(6000, 0.7, 'highpass', t + 1.3, 0.004, 1.8, 0.16); break; }
+    case 'defeat': {
+      const L = (f, at, d, k) => { tone('triangle', f, f, t + at, 0.08, d, 0.22 * k); tone('sine', f / 2, f / 2, t + at, 0.08, d, 0.2 * k); };
+      for (const at of [0, 0.75, 1.5]) { nz(130, 0.7, 'lowpass', t + at, 0.005, 0.9, 0.8); tone('sine', 72, 44, t + at, 0.005, 0.8, 0.6); }
+      for (const [f, at, d] of [[293.7, 0, 0.7], [261.6, 0.75, 0.7], [220, 1.5, 2]]) L(f, at, d, 1);
+      for (const f of [146.8, 174.6]) L(f, 1.5, 2, 0.6); break; }
+    case 'tick': nz(1100, 2, 'bandpass', t, 0.002, 0.05, 0.35 * v); break;
   }
 }
 
@@ -1694,7 +1755,6 @@ function frameGame(G, me, dt) {
     if (e.kind === 'hero') { v.sc0 = v.sc0 || R.root.scale.x; v.big = (v.big || 1) + ((e.titT > G.t ? 1.4 : 1) - (v.big || 1)) * Math.min(1, dt * 4); R.root.scale.setScalar(v.sc0 * v.big); }   // Titan's Hour
     const sc = R.root.scale.x || 1;
     v.walk += d * 0.13 / sc; v.roll += d;
-    if (e.id === meIdNow && d < 60 && !e.dead) { v.stepD = (v.stepD || 0) + d; if (v.stepD > 105) { v.stepD = 0; sfx('step', e.x, e.y, 0.7, true); } }
     let ty = v.yaw;
     if (d > 0.6 && d < 60) ty = -Math.atan2(dy, dx); else if (e.fa !== undefined && (G.t - (e.atkT ?? -9) < 1 || e.castT !== undefined && G.t - e.castT < 0.6)) ty = -e.fa;
     v.yaw = lerpAngle(v.yaw, ty, Math.min(1, dt * 12));
@@ -1887,7 +1947,6 @@ function drawFx(G) {
       if (isNew) { emit(f.x2, y2, f.y2, 10, {add: 1, col: [f.col, '#ffffff'], up: 30, spread: 40, life: 0.4, size: 10}); if (f.col === '#cfe2ff') sfx('zap', f.x2, f.y2); }
     } else if (f.k === 'click') {
       const m = pooled('ring', n.ring++); m.position.set(f.x, gh + 2, f.y); m.scale.setScalar(6 + p * 16); m.material.color.set(f.col); m.material.opacity = a;
-      if (isNew) sfx(f.col === '#ff8f8f' || f.col === '#ff4a3a' ? 'clickatk' : 'click');
     } else if (f.k === 'text' && isNew) {
       if (f.s && f.s[0] === '+') sfx('coin', f.x, f.y, 0.8);
       else if (f.s && f.s.endsWith('!')) sfx('clang', f.x, f.y, 1);

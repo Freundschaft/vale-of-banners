@@ -59,7 +59,7 @@ The pictures of heroes, units and buildings in `assets/icons` are drawn from the
 
 ## Fight and spell sounds
 
-The sounds in `assets/sfx` were generated for this game with [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) (Apache 2.0) and cut and levelled by `tools/sfx/build.py`. The others are synthesized in `render3d.js`.
+The sounds in `assets/sfx` were generated for this game with [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) (Apache 2.0) and cut and levelled by `tools/sfx/build.py`. `tools/sfx/takes.json` says which take is used and how it is cut. `render3d.js` also synthesizes a simple version of the main ones, which plays if a file does not load.
 
 ## Music
 

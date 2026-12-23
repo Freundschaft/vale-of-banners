@@ -1536,7 +1536,7 @@ function playMade(name, t, v) {
 }
 // made a few at a time while the hero is being chosen, so the first fight does not stutter
 // The recorded-sounding set (assets/sfx, see tools/sfx) takes their place as soon as it is loaded; the made ones stay as a fallback.
-const REC = ['clang', 'thunk', 'swing', 'crumble'];
+const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap'];
 function loadSounds() {
   for (const n of REC) fetch('assets/sfx/' + n + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
     const d = b.getChannelData(0); let p = 0, i = 0; for (const x of d) p = Math.max(p, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < p * 0.02) i++;

@@ -1979,7 +1979,7 @@ const HERO_CARD = [
   {act: 'move', key: 'M', icon: 'move', n: 'Move', d: 'Then click the ground: walk there and ignore enemies on the way.'},
   {act: 'stop', key: 'S', icon: 'stop', n: 'Stop', d: 'Stop moving and stop attacking.'},
   {act: 'hold', key: 'H', icon: 'hold', n: 'Hold Position', d: 'Stay on this spot. Attacks enemies in range but never chases.'},
-  {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way.'},
+  {act: 'amove', key: 'A', icon: 'attack', n: 'Attack', d: 'Then click an enemy to attack it, or click the ground to walk there and fight anything you meet on the way. Pressing A twice does the same at the cursor.'},
   {act: 'recall', key: 'B', icon: 'recall', n: 'Recall', d: 'Return to your fountain after 3 seconds. Moving or taking damage cancels it. 20 second cooldown.'},
   {slot: 5, key: 'F'}, {slot: 4, key: 'T'}, {slot: 6},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
@@ -2108,7 +2108,7 @@ $('inv').addEventListener('contextmenu', e => {
 function setTarg(t) {
   targ = t || null; document.body.dataset.targ = targ || ''; hover();
   const h = $('hint'); h.hidden = !targ;
-  if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
+  if (targ) h.textContent = targ === 'move' ? 'Move: click a spot, or press M again to go to the cursor. Esc cancels.' : 'Attack: click an enemy or the ground, or press A again to go to the cursor. Esc cancels.';
 }
 function aimPoint(m) {
   if (pointer && pointer.mouse && G.t - pointer.t < 30) return {x: pointer.wx, y: pointer.wy};
@@ -2621,6 +2621,8 @@ addEventListener('keydown', ev => {
   if (!c) return;
   if (ev.repeat) { ev.preventDefault(); return; }   // a key held a little too long counts once
   if ('shba'.includes(k)) { steer = null; hover(); }   // stop, hold, recall and attack-move replace the held walk
+  // the same key again: go where the cursor is, without a click (touchpads swallow a tap made right after a key press)
+  if (c.act && c.act === targ && mouseAt) { press({button: 0, buttons: 1, clientX: mouseAt.x, clientY: mouseAt.y, pointerType: 'mouse'}); ev.preventDefault(); return; }
   runCmd(c); ev.preventDefault();
 });
 

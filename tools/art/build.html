@@ -30,6 +30,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="troops.js"></script>
 <script src="soldiers.js"></script>
 <script src="thorn.js"></script>
+<script src="walls.js"></script>
 <script src="buildings.js"></script>
 <script src="ui.js"></script>
 <script src="cursors.js"></script>
@@ -37,9 +38,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 'use strict';
 const T = THREE, M = window.ValeModels, A = window.ValeArt;
 // what gets built: file name -> builder
-const BUILD = {
-  'models/tower0.glb': () => M.towerSun(),
-};
+const BUILD = {};
 // one file with every other hero, soldier, beast and summon, all on one atlas
 const R = window.ValeRoster, HERO = window.ValeHeroes, UNITS = R.UNIT;
 function pack(models) {
@@ -102,10 +101,11 @@ const PI2 = Math.PI;
 window.viewAt = (k, a) => { sel.value = k; show(k); spin = a; };
 
 async function post(path, blob) { const res = await fetch('/save?path=' + encodeURIComponent(path), {method: 'POST', body: blob}); if (!res.ok) throw new Error(path + ': ' + res.status); }
-function glb(obj) { return new Promise((ok, no) => new T.GLTFExporter().parse(obj, b => ok(new Blob([b], {type: 'model/gltf-binary'})), {binary: true, onlyVisible: true, embedImages: true, forcePowerOfTwoTextures: true})); }
+// q: how strongly pictures are packed (the buildings have large ones)
+function glb(obj, q) { const C = HTMLCanvasElement.prototype, old = C.toBlob; if (q) C.toBlob = function (f, t) { return old.call(this, f, t, q); }; return new Promise((ok, no) => new T.GLTFExporter().parse(obj, b => ok(new Blob([b], {type: 'model/gltf-binary'})), {binary: true, onlyVisible: true, embedImages: true, forcePowerOfTwoTextures: true})).finally(() => { C.toBlob = old; }); }
 window.saveAll = async () => {
   const out = [];
-  for (const [path, fn] of Object.entries(BUILD)) { const b = await glb(fn()); await post(path, b); out.push(path + ' ' + b.size); }
+  for (const [path, fn] of Object.entries(BUILD)) { const b = await glb(fn(), path.includes('buildings') ? 0.84 : 0); await post(path, b); out.push(path + ' ' + b.size); }
   for (const k of GROUND) { const c = A.groundTex(k, 512, 7); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88)); await post('tex/' + k + '.jpg', b); out.push(k + ' ' + b.size); }
   for (const [k, fn] of Object.entries({...window.ValeUI, ...window.ValeCursors})) { const b = await new Promise(ok => fn().toBlob(ok, k.endsWith('png') ? 'image/png' : 'image/jpeg', 0.88)); await post('ui/' + k, b); out.push(k + ' ' + b.size); }
   document.getElementById('msg').textContent = 'saved ' + out.length + ' files';

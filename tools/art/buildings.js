@@ -3,7 +3,7 @@
 // All go into one file, assets/models/buildings.glb. Buildings face +x, y = 0 is the ground.
 (function (root) {
 'use strict';
-const T = THREE, A = root.ValeArt, K = root.ValeKit, PI = Math.PI, {S, tileTex, stoneTile, sunEmblem, thornEmblem} = K, M = A.MAT;
+const T = THREE, A = root.ValeArt, K = root.ValeKit, PI = Math.PI, {S, tileTex, stoneTile, sunEmblem, thornEmblem} = K, M = A.MAT, W = root.ValeWalls;
 
 /* ---------- materials: [painter, size, world size of one tile] ---------- */
 const stone = (c, rows, cols, moss) => [(P, g) => stoneTile(P, g, {rows, cols, c, moss}), 256, 26];
@@ -48,9 +48,11 @@ const Bx = (w, h, d) => new T.BoxGeometry(w, h, d), Cy = (a, b, h, n, open) => r
 const Hn = (pts, r) => round(S.horn(pts, r), r, 20), Tu = (pts, r) => round(S.tube(pts, r, 6), r, 24), Sl = (pts, d) => S.slab(pts, d);
 const FLAT = [PI / 2, 0, 0];
 // a building is a list of [material, geometry, position, rotation, scale, show the whole picture]
-function group(list, pos, rot, scl) { return list.map(([n, g, p, r, s, fit]) => { g = prep(g, n, fit); K.place(g, p, r || 0, s || 0); K.place(g, pos || 0, rot || 0, scl || 0); return [n, g, null, 0, 0, 'done']; }); }
+let CUR = null;   // the building being raised, or null for trees and rocks
+function group(list, pos, rot, scl) { if (CUR) return W.group(list, pos, rot, scl); return list.map(([n, g, p, r, s, fit]) => { g = prep(g, n, fit); K.place(g, p, r || 0, s || 0); K.place(g, pos || 0, rot || 0, scl || 0); return [n, g, null, 0, 0, 'done']; }); }
 function prep(g, n, fit) { if (fit === 'done') return g; const u = g.userData; g = g.index ? g.toNonIndexed() : g.clone(); g.userData = u; return mapUV(g, n, fit); }
 function build(list, data) {
+  if (CUR) return W.raise(list.concat(DRESS[CUR] ? DRESS[CUR]() : []), data, {key: CUR, size: SIZE[CUR] || 1024, window: mat('window')});
   const by = {}, out = new T.Group();
   for (const [n, g0, p, r, s, fit] of list) { const g = prep(g0, n, fit); if (fit !== 'done') K.place(g, p, r || 0, s || 0); g.computeVertexNormals(); (by[n] = by[n] || []).push(g); }
   for (const n in by) { const m = new T.Mesh(K.merge(by[n]), mat(n)); m.name = n; out.add(m); }
@@ -62,6 +64,7 @@ const mirror = fn => [1, -1].flatMap(fn);
 /* ---------- pieces ---------- */
 // a pitched roof along x: two shingled slopes with thickness, gable ends, ridge and barge boards
 function gable(roof, wall, len, wid, rise, over, trim) {
+  if (CUR) return W.gable(roof, wall, len, wid, rise, over, trim);
   const h = wid / 2, sl = Math.hypot(h + over, rise * (h + over) / h), an = Math.atan2(rise, h), L = len + over * 2, cz = (h + over) / 2, cy = rise - rise * (h + over) / h / 2;
   return [...mirror(k => group([[roof, Bx(L, 2, sl + 1.4), [0, cy + 0.8, cz], [an, 0, 0]]], 0, [0, k > 0 ? 0 : PI, 0])),
     ...mirror(k => [[wall, Sl([[-h, 0], [h, 0], [0, rise]], 1.6), [k * (len / 2 - 0.8), 0, 0], [0, PI / 2, 0]], ...mirror(j => [[trim, Bx(1.8, 2.4, sl + 2), [k * (L / 2 + 0.2), cy + 0.7, cz * j], [an * j, 0, 0]]])]),
@@ -238,5 +241,30 @@ Object.assign(BLD, {
   ruin: () => { const col = (x, z, h, broken) => group([['dark', Bx(13, 3, 13), [0, 1.5, 0]], ['stone', Cy(5, 5.6, h, 10), [0, 3 + h / 2, 0]], ['dark', To(5.4, 1, 10), [0, 4, 0], FLAT], ...(broken ? [['stone', clump(5, 0, 0.6), [0, h + 3, 0]]] : [['dark', Bx(13, 3, 13), [0, h + 4.5, 0]]])], [x, 2, z]);
     return build([['dark', Bx(76, 6, 52), [0, -0.6, 0]], ['stone', Bx(70, 1.2, 46), [0, 2.6, 0]], ...col(-26, -16, 31), ...col(-26, 16, 31), ...col(26, -16, 24, 1), ...col(26, 16, 8, 1), ['stone', Bx(12, 8, 50), [-26, 42, 0]], ['dark', Bx(14, 2.4, 53), [-26, 47, 0]], ['stone', Bx(13, 12, 12), [14, 6, 25], [0.3, 0.5, 0.2]], ['stone', Cy(5, 5, 24, 10), [6, 7.6, 2], [0, 0.4, PI / 2]], ['stone', Bx(24, 15, 6), [0, 9, -22]], ['stone', Bx(10, 8, 6), [14, 6, -22], [0, 0, 0.2]], ...[[-31, 44, -18, 6], [22, 5, 25, 6], [-6, 17, -22, 5], [28, 28, -16, 5], [-22, 5, 20, 5]].map(([x, y, z, r]) => ['moss', clump(r, 0, 0.6), [x, y, z]])]); },
 });
+/* ================= trimmings and the painted versions ================= */
+const NATURE = ['tree0', 'tree1', 'pine', 'deadtree', 'rock0', 'rock1', 'shroom', 'ruin'], SIZE = {castle0: 2048, castle1: 2048, cart: 512};
+// creepers climbing a wall; a bramble as thick as an arm, with thorns; a bush in the red of the Thornmarch
+const ivy = (x, y, z, r, k) => [[r, 0, 0], [r * 0.75, r * 0.9, k * r * 0.5], [r * 0.6, r * 1.7, k * r * 0.2], [r * 0.55, r * 0.2, -k * r]].map(([s, dy, dz], i) => ['moss', clump(s, 1, 0.9), [x, y + dy, z + dz], [0, i, 0], [0.75, 1, 1]]);
+const bramble = (x, z, a, s, h) => { const p = [[0, -2, 0], [3, h * 0.55, 3], [-2, h, 9], [-9, h * 0.8, 15], [-12, h * 0.3, 20]], c = new T.CatmullRomCurve3(p.map(q => new T.Vector3(...q))); return group([['barkD', Hn(p, 2.3), 0], ...[0.16, 0.3, 0.44, 0.58, 0.72].map((t, i) => { const q = c.getPointAt(t); return ['thorn', Co(0.9, 5, 5), [q.x + (i % 2 ? 1.8 : -1.8), q.y + 1.6, q.z], [i % 2 ? 0.4 : -0.4, 0, i % 2 ? -0.9 : 0.9]]; })], [x, 0, z], [0, a, 0], [s, s, s]); };
+const bush = (x, y, z, r) => [['leafy', clump(r, 2, 0.85), [x, y, z]], ['leafy', clump(r * 0.65, 1, 0.85), [x + r * 0.8, y - r * 0.2, z + r * 0.5]]];
+const lamp = (x, z, h, t) => group([[t ? 'barkD' : 'timberD', Cy(0.8, 1.1, h, 6), [0, h / 2, 0]], [t ? 'barkD' : 'timberD', Bx(5, 1, 1), [2, h, 0]], ['iron', Co(2, 1.8, 6), [4, h - 1.4, 0]], ['window', Bx(2, 3, 2), [4, h - 3.6, 0]], ['iron', Cy(1.5, 1.5, 0.7, 6), [4, h - 5.4, 0]]], [x, 3, z]);
+const DRESS = {
+  castle0: () => [...ivy(-82, 8, 30, 6, 1), ...ivy(28, 8, 82, 5.5, -1), ...ivy(-34, 8, -82, 6, 1), ...ivy(34, 8, 24, 4, 1)], yard: () => [...ivy(-30, 5, -19, 4, 1), ...ivy(-21, 5, 18.6, 3.4, -1), ...lamp(27, -21, 17)], chapel: () => [...ivy(-32, 5, 9, 4, 1), ...ivy(-20, 5, -15, 3, 1)], forge: () => [...ivy(-30, 5, 12, 3, 1), ...lamp(28, 21, 16)], roost: () => [...ivy(-19, 6, -19, 3.4, 1)],
+  castle1: () => [0.7, 1.9, 2.8, 4, 5.2].flatMap((a, i) => [...bramble(Math.cos(a) * 88, Math.sin(a) * 88, -a + 1.2, 2 + (i % 2) * 0.5, 17), ...bush(Math.cos(a + 0.22) * 90, 10, Math.sin(a + 0.22) * 90, 7)]), tower1: () => [...bramble(-15, -14, 2.4, 1.1, 19), ...bush(-14, 6, 16, 4.6)], warren: () => [...bramble(-27, 16, -2.4, 1.2, 16), ...bush(-26, 6, -20, 5)], pens: () => [...bramble(-31, -10, 1.8, 1.1, 17), ...bush(-27, 6, 21, 4.6)], hexlodge: () => [...bramble(-20, -14, 2.2, 1.2, 19), ...bush(4, 6, -29, 4.4)], totem: () => [...bramble(-26, 0, 1.5, 1.2, 18), ...bush(22, 6, -21, 4.6)],
+  neutstar: () => ivy(-23, 6, -6, 4.4, 1), neutherb: () => bush(-26, 6, -16, 5), neutbast: () => ivy(-28.6, 6, 6, 4.4, 1), cart: null,
+};
+for (const k of ['armory', 'curio', 'lodge', 'arms', 'tower', 'shrine']) { DRESS['shop' + k + 0] = () => [...ivy(...({armory: [-30, 5, 4], curio: [-17, 6, -8], lodge: [-29, 5, 8], arms: [-30, 5, -8], tower: [-15, 6, -6], shrine: [-24, 6, -10]})[k], 3.4, 1), ...(k === 'lodge' || k === 'arms' ? lamp(27, k === 'arms' ? -8 : 20, 15) : [])]; DRESS['shop' + k + 1] = () => [...bramble(...({armory: [-27, 6], curio: [-19, 12], lodge: [-27, 6], arms: [-29, 0], tower: [-17, 6], shrine: [-26, 6]})[k], -2, 0.9, 16), ...bush(-24, 6, -16, 4)]; }
+// flags on poles: [x, y, z, cloth, edge, length of the pole]; they stand across the view, so the wind shows best on them
+const FB = ['#f2bf3e', '#2f5cae'], FR = ['#b8263e', '#efe0ba'];
+const FLAG = {tower0: [[0, 108, 0, ...FB, 22]], tower1: [[0, 104, 0, ...FR, 24]], castle0: [[0, 104, 0, ...FB, 30], [-75, 92, -75, ...FB, 20], [75, 92, 75, ...FB, 20], [75, 92, -75, ...FB, 20], [-75, 92, 75, ...FB, 20]], castle1: [[0, 124, 0, ...FR, 30], [84, 66, -25, ...FR, 20], [84, 66, 25, ...FR, 20], [-76, 40, -30, ...FR, 24], [-50, 40, 64, ...FR, 24]],
+  // the last number turns the flag round: Sunward poles stand at the back corner, where the cloth blows clear of the roof
+  yard: [[-31, 4, 21, ...FB, 50, PI]], chapel: [[-31, 4, 20, ...FB, 48, PI]], forge: [[-31, 4, 22, ...FB, 46, PI]], roost: [[-26, 4, 25, ...FB, 46, PI]], warren: [[27, 3, -24, ...FR, 52]], pens: [[30, 3, -22, ...FR, 48]], hexlodge: [[24, 3, -22, ...FR, 52]], totem: [[27, 3, -20, ...FR, 50]]};
+// the Sunward watchtower
+BLD.tower0 = () => build([['dark', Cy(23, 27, 9, 12), [0, 4.5, 0]], ['stone', Cy(20, 23, 6, 12), [0, 11.5, 0]], ['stone', Cy(17, 19.6, 46, 14), [0, 37, 0]], ['dark', Cy(19.8, 19.8, 2.5, 14), [0, 25, 0]], ...around(4, 19.6, (x, z, a) => [['dark', Bx(7, 26, 6), [x * 1.08, 12, z * 1.08], [0, -a, 0]], ['dark', Bx(8, 3, 7), [x, 25.6, z], [0, -a, 0.5]]], PI / 4),
+  ...around(12, 18.5, (x, z, a) => [['dark', Bx(3.4, 5, 4), [x, 59, z], [0, -a, 0]]]), ['timberD', Cy(22.6, 21.4, 3, 14), [0, 62.5, 0]], ['stone', Cy(21.8, 21.8, 7, 14, 1), [0, 67, 0]], ['timber', Cy(20, 20, 1.5, 14), [0, 64.5, 0]], ...around(11, 21.4, (x, z, a, i) => [['stone', Bx(5, 4.6 + H1(i) * 1.6, 5), [x, 72.6, z], [0, -a, 0]]]), ...around(6, 15, (x, z) => [['timberD', Cy(1.2, 1.4, 14, 6), [x, 71, z]]]),
+  ['roofB', Co(26, 32, 10), [0, 92, 0]], ['timberD', To(24.6, 0.9, 20), [0, 76.4, 0], FLAT], ['gold', Sp(2.4), [0, 107.4, 0]], ['timberD', Cy(0.7, 0.9, 9, 6), [0, 111, 0]], ['gold', Co(1.7, 5, 8), [0, 117.4, 0]], ...group(sunDisc(2.6), [22.6, 67.4, 0]), ['gold', To(18.2, 0.9, 20), [0, 54, 0], FLAT],
+  ...face(door(8, 11, 'dark'), 0, 21, 3), ...[0.8, 2.2, 3.9, 5.4].flatMap(a => face(windo(3, 7, 'dark'), a, 18, 42)), ...hang('bannerB', 9, 20, PI * 0.25, 19.8, 40), ...hang('bannerB', 9, 20, PI * 1.25, 19.8, 40), ...ivy(-19, 10, 8, 4, 1), ...barrel(20, -15, 0.8).map(q => q)], {top: 110});
+const H1 = i => Math.abs(Math.sin(i * 7.7));
+for (const k of Object.keys(BLD)) { if (NATURE.includes(k)) continue; const f = BLD[k]; BLD[k] = () => { CUR = k; seed = 7; try { const m = f(); if (FLAG[k]) m.userData.flags = FLAG[k]; return m; } finally { CUR = null; } }; }
 root.ValeBuildings = BLD;
 })(window);

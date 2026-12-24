@@ -38,6 +38,23 @@ function fogPatch(mat) {
   return mat;
 }
 const V = fogPatch(new T.MeshLambertMaterial({vertexColors: true}));
+// cloth in the wind: uv.y is 1 where it is held and 0 at the loose end. amp: how far it swings, lean: how much of that is away from the wall
+const windT = {value: 0};
+function windMat(o, amp, lean) {
+  const m = fogPatch(new T.MeshLambertMaterial(Object.assign({side: T.DoubleSide}, o))), base = m.onBeforeCompile;
+  m.onBeforeCompile = sh => {
+    base(sh); sh.uniforms.windT = windT; sh.uniforms.windK = {value: new T.Vector2(amp, lean)};
+    sh.vertexShader = 'uniform float windT;\nuniform vec2 windK;\nattribute vec2 loose;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  float wl = 1.0 - loose.y, wp = windT * 3.1 - wl * 5.2 + loose.x * 1.7 + dot(position.xz, vec2(0.05, 0.035)) + dot(modelMatrix[3].xz, vec2(0.031, 0.047));
+  float gust = 0.75 + 0.25 * sin(windT * 0.7 + modelMatrix[3].x * 0.01);
+  vec3 wn = objectNormal; objectNormal = normalize(wn + vec3(0.0, 1.3, 0.0) + (vec3(-wn.z, 0.0, wn.x) * 0.45 + vec3(0.0, 0.5, 0.0)) * cos(wp) * smoothstep(0.0, 0.5, wl) * gust);`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  transformed += wn * (sin(wp) + 0.35 * sin(wp * 1.9 + loose.x * 4.0) + windK.y) * wl * windK.x * gust;`);
+  };
+  m.customProgramCacheKey = () => 'wind'; return m;
+}
+const bannerMats = new Map();
+function bannerMesh(o) { const map = o.material.map; if (!bannerMats.has(map)) { map.encoding = T.LinearEncoding; map.needsUpdate = true; bannerMats.set(map, windMat({map}, 2, 1.35)); } o.material = bannerMats.get(map); o.geometry.setAttribute('loose', o.geometry.attributes.uv); }
 const glowCache = {};
 const GLOW = c => glowCache[c] || (glowCache[c] = new T.MeshBasicMaterial({color: c}));
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
@@ -90,7 +107,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {heroes: 'assets/models/heroes.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
+const ART_FILES = {heroes: 'assets/models/heroes.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
@@ -190,7 +207,7 @@ function loadArt(onProg) {
   if (T.GLTFLoader) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
-      const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { o.material = artMaterial(o.material); o.castShadow = true; } });
+      const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { if (/^banner/.test(o.name)) bannerMesh(o); else o.material = artMaterial(o.material); o.castShadow = true; } });
       if (k === 'units' || k === 'heroes' || k === 'buildings') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
       tick(); ok();
@@ -756,13 +773,19 @@ function unitRig(id, iconSize) {
 }
 
 /* ======================= buildings ======================= */
-function flag(parent, x, y, z, c1, c2, len) {
+function flag(parent, x, y, z, c1, c2, len, yaw) {
   const pole = attach(parent, geo('pole' + len, () => P([['cyl', [0.8, 0.8, len, 5], '#4a3523', [0, len / 2, 0]], ['sph', [1.4], SUN.gold, [0, len + 1, 0]]])), x, y, z);
-  const f = attach(pole, geo('flag' + c1 + c2, () => P([['box', [14, 9, 0.5], c1, [7.5, 0, 0]], ['box', [3, 9.2, 0.6], c2, [12, 0, 0]]])), 0, len - 5, 0);
+  const f = new T.Mesh(geo('flag' + c1 + c2, () => pennant(c1, c2)), flagMat || (flagMat = windMat({vertexColors: true}, 2.4, 0))); f.castShadow = true; f.position.set(0, len - 5.4, 0); f.scale.setScalar(len > 40 ? 1.6 : len > 20 ? 1.35 : 1.1); if (yaw) f.scale.x *= -1;   /* mirrored, not turned, so its lit side still faces the camera */ pole.add(f);
   f.userData.wave = Math.random() * 6; flags.push(f);
   return pole;
 }
-const flags = [];
+const flags = []; let flagMat = null;
+// a long flag with a swallowtail, held along its left edge; edged in the second colour
+function pennant(c1, c2) {
+  const nu = 10, nv = 6, L = 19, H_ = 10, P_ = [], N = [], C_ = [], U = [], I = [], a = new T.Color(c1), b = new T.Color(c2);
+  for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) { const u = j / nu, v = i / nv, k = Math.abs(v * 2 - 1), c = i === 0 || i === nv || j === nu ? b : a; P_.push(0.6 + u * L * (1 - 0.3 * (1 - k) * u), (v - 0.5) * H_ * (1 - 0.18 * u), 0); N.push(0, 0, 1); C_.push(c.r, c.g, c.b); U.push(v, 1 - u); if (i < nv && j < nu) { const q = i * (nu + 1) + j; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); } }
+  const g = new T.BufferGeometry(); for (const [n, d, w] of [['position', P_, 3], ['normal', N, 3], ['color', C_, 3], ['loose', U, 2]]) g.setAttribute(n, new T.Float32BufferAttribute(d, w)); g.setIndex(I); return g;
+}
 function castleSun() {
   const g = new T.Group(), w = 150, hw = w / 2;
   const items = [['box', [176, 6, 176], SUN.stoneD, [0, 3, 0]]];
@@ -1802,7 +1825,7 @@ function frame(G, meId, dt, nowSec) {
   placeCamera();
   // water + flags + fountain glows
   waterU.waterT.value = now % 4000;
-  for (const f of flags) f.rotation.y = Math.sin(now * 2.4 + f.userData.wave) * 0.35;
+  windT.value = now % 6283; for (const f of flags) f.rotation.y = Math.sin(now * 0.6 + f.userData.wave) * 0.3;
   for (const sg of shopGlows) {
     let o = sg.m, shown = true; while (o.parent) { if (!o.visible) shown = false; o = o.parent; } if (o !== scene || !shown) continue;
     const wp = sg.m.getWorldPosition(_v);

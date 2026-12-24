@@ -76,7 +76,7 @@ function pack(list, W, y0, d) {
 
 /* ---------- shadow from the surrounding shape ---------- */
 const DIRS = Array.from({length: 26}, (_, i) => { const r = Math.sqrt((i + 0.5) / 26), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]; });
-const REACH = 6.5, CELL = 1.1;
+let REACH = 6.5, CELL = 1.1;   // buildings use a longer reach
 function cells(tr) {   // which triangles touch which cell of space
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], bb = tr.map(t => [0, 1, 2].map(i => { const o = [t.x, t.y, t.z][i], a = o + [t.e1x, t.e1y, t.e1z][i], b = o + [t.e2x, t.e2y, t.e2z][i], l = Math.min(o, a, b), h = Math.max(o, a, b); lo[i] = Math.min(lo[i], l); hi[i] = Math.max(hi[i], h); return [l, h]; }));
   const n = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / CELL) + 1), at = Array.from({length: n[0] * n[1] * n[2]}, () => null), c = (v, i) => Math.floor((v - lo[i]) / CELL);
@@ -113,7 +113,7 @@ const segDist = (p, s) => { const x = s[3] - s[0], y = s[4] - s[1], z = s[5] - s
 /* ---------- the whole job ---------- */
 // o: {size, skin: {tile name: material}, team: [tile names], focus: chart -> how much finer it is painted}
 function bake(model, o) {
-  const S = o.size || 1024, team = new Set(o.team || []), charts = [], tr = []; model.updateMatrixWorld(true);
+  REACH = o.reach || 6.5; CELL = o.cell || 1.1; const S = o.size || 1024, team = new Set(o.team || []), charts = [], tr = []; model.updateMatrixWorld(true);
   model.traverse(m => { if (!m.isMesh) return; charts.push(...chartsOf(m, c => (o.focus && o.focus(c)) || 1));
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld), P = g.attributes.position.array; m.userData.wp = P; m.userData.wn = g.attributes.normal.array;
     for (let i = 0; i < P.length; i += 9) { const e1x = P[i + 3] - P[i], e1y = P[i + 4] - P[i + 1], e1z = P[i + 5] - P[i + 2], e2x = P[i + 6] - P[i], e2y = P[i + 7] - P[i + 1], e2z = P[i + 8] - P[i + 2], cx = P[i] + (e1x + e2x) / 3, cy = P[i + 1] + (e1y + e2y) / 3, cz = P[i + 2] + (e1z + e2z) / 3;
@@ -141,7 +141,7 @@ function bake(model, o) {
       for (const side of both) {
         q.t = side; q.shade = 1; q.warm = 0; const h = mat(q), r = q.c[0], gg = q.c[1], bb = q.c[2]; const keep = [q.p[0], q.p[1], q.p[2]];
         q.p[0] += tx / tl * E; q.p[1] += ty / tl * E; q.p[2] += tz / tl * E; const h2 = mat(q); q.p[0] = keep[0]; q.p[1] = keep[1]; q.p[2] = keep[2];
-        const rel = cl((h - h2) / E, -1.1, 1.1), k = (0.9 + 0.05 * q.w[1]) * (1 + rel * 0.36), sh = mix(1, Math.pow(cl(s * 1.12, 0, 1), 1.25), q.shade), i = ((y + side * H) * S + x) * 4;
+        const rel = cl((h - h2) / E, -1.1, 1.1), k = (0.9 + 0.05 * q.w[1]) * (1 + rel * 0.36) * (o.gain || 1), sh = mix(1, Math.pow(cl(s * 1.12, 0, 1), o.soft || 1.25), q.shade), i = ((y + side * H) * S + x) * 4;
         // shade goes towards a warm violet, light towards a warm white: the hand-painted look
         D[i] = r * k * mix(0.34 + 0.24 * q.warm, 1.07, sh); D[i + 1] = gg * k * mix(0.27 + 0.05 * q.warm, 1.05, sh); D[i + 2] = bb * k * mix(0.36, 1.0, sh); D[i + 3] = 255;
       }

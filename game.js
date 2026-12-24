@@ -191,12 +191,12 @@ const ARMORY = {
 
 const HEROES = [
   {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
-  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 465, dmg: 27, ai: 1.38, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
+  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 455, dmg: 26, ai: 1.4, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
   {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 890, dmg: 30, ai: 1.65, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
   {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 890, dmg: 37, ai: 1.5, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
   {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
   {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 600, dmg: 29, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
-  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 460, dmg: 27, ai: 1.25, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
+  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 480, dmg: 28, ai: 1.25, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
   {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 610, dmg: 35, ai: 1.3, rng: 70, ms: 231, ar: 3, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
   {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 480, dmg: 23, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 10% more health and deal 5% more damage.'},
   {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 580, dmg: 30, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
@@ -2061,8 +2061,8 @@ const $ = id => document.getElementById(id);
 // phones and tablets (index.html decides): no mouse to hover with and no right button, see "touch" further down
 const root = document.documentElement, TOUCH = root.classList.contains('touch');
 const isSmall = () => root.classList.contains('small');
-const sizeUp = () => root.classList.toggle('small', TOUCH && Math.min(innerWidth, innerHeight) < 600); sizeUp(); addEventListener('resize', sizeUp);
-const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/Esc or tap cancels\.?/g, 'Tap Stop to cancel.').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
+const sizeUp = () => { const s = Math.min(innerWidth, innerHeight); root.classList.toggle('small', TOUCH && s < 600); root.style.setProperty('--u', Math.max(0.8, Math.min(1.45, s / 375)).toFixed(3) + 'px'); }; sizeUp();   // --u: one unit of the thumb controls addEventListener('resize', sizeUp);
+const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/ ?Esc or tap cancels\.?/g, '').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
 const cv = $('cv'), mini = $('mini'), mctx = mini.getContext('2d');
 const IC = id => ICONS.get(id);
 let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
@@ -2137,7 +2137,7 @@ function drawMini() {
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const mr = mini.getBoundingClientRect(); mini.width = Math.round(mr.width * dpr); mini.height = Math.round(mr.height * dpr);
-  if (isSmall()) R3.setInsets($('top').offsetHeight + 12, 34); else R3.setInsets($('top').offsetHeight + 18, $('console').offsetHeight + 20);
+  if (TOUCH) R3.setInsets($('top').offsetHeight + 12, 34); else R3.setInsets($('top').offsetHeight + 18, $('console').offsetHeight + 20);
 }
 new ResizeObserver(resize).observe($('stage'));
 
@@ -2287,11 +2287,12 @@ const HERO_CARD = [
   {slot: 5, key: 'F'}, {slot: 4, key: 'T'}, {slot: 6},
   {slot: 0, key: 'Q'}, {slot: 1, key: 'W'}, {slot: 2, key: 'E'}, {slot: 3, key: 'R'},
 ];
+const SHEET = [0, 1, 2, 3, 4, 5, 6].map(slot => ({slot})).concat({relic: 1});   // on a touch screen the card only shows what the hero knows
 let cardCache = null;
 function card() {
   if (cardCache && cardCache.sel === sel) return cardCache.list;
   let list;
-  if (sel === 'hero' || sel === 'ent' || isFount(sel)) list = HERO_CARD;
+  if (sel === 'hero' || sel === 'ent' || isFount(sel)) list = TOUCH ? SHEET : HERO_CARD;
   else {
     const T = TEACH[sel];   // a skill shop: what it teaches, and a skill point for gold in the last place
     if (T) { list = T.map((g, i) => ({buy: 's:' + g, key: GRID[i]})); list[11] = {buy: 'p:1', key: GRID[11]}; cardCache = {sel, list}; return list; }
@@ -2412,9 +2413,10 @@ $('inv').addEventListener('contextmenu', e => {
 });
 
 const castId = () => targ && targ.startsWith('cast:') ? targ.slice(5) : '';   // the skill being aimed
+let padAim = null;   // touch: where the skill under the thumb is aimed, {x, y, id}
 function setTarg(t) {
   targ = t || null; document.body.dataset.targ = castId() ? 'cast' : targ || ''; hover();
-  const h = $('hint'); h.hidden = !targ;
+  const h = $('hint'); h.hidden = !targ || !!padAim;
   if (castId()) { const id = castId(), k = AIM[id].k; h.textContent = `${SK[id].n}: click ${k === 'unit' ? 'an enemy' : k === 'spot' ? 'a spot' : 'a direction'}. Esc or right-click cancels.`; }
   else if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
   h.textContent = tapped(h.textContent);
@@ -2429,13 +2431,13 @@ const CASTNO = {mana: 'Not enough mana.', cooldown: 'Spell is not ready yet.', n
 function aimView(V) {
   const id = castId(), a = id && AIM[id], m = a && V && V.ents.find(e => e.id === V.me); if (!m) return null;
   const o = {k: a.k, hx: m.x, hy: m.y, rng: a.rng || 0, r: a.r || 0, see: a.see || 0, build: a.build, len: a.len, w: a.w, a: a.a, hits: []};
-  const w = mouseAt && R3.pick(mouseAt.x, mouseAt.y); if (!w) return o;
+  const w = padAim || mouseAt && R3.pick(mouseAt.x, mouseAt.y); if (!w) return o;
   let x = w.x, y = w.y; const ang = Math.atan2(y - m.y, x - m.x), d = Math.hypot(x - m.x, y - m.y);
   if (a.clip && d > a.rng) { x = m.x + Math.cos(ang) * a.rng; y = m.y + Math.sin(ang) * a.rng; }
   Object.assign(o, {at: 1, x, y, ang, far: a.k === 'spot' && !a.clip && d > a.rng});
   const foes = V.ents.filter(e => !e.dead && e.team !== m.team && e.kind !== 'npc' && seen(e));
   if (a.k === 'unit') {
-    const h = R3.pickEntity(mouseAt.x, mouseAt.y, e => enemyOf(m)(e) && (a.bld || !isBld(e)), true), t = h && foes.find(e => e.id === h.id);
+    const h = padAim ? {id: padAim.id} : R3.pickEntity(mouseAt.x, mouseAt.y, e => enemyOf(m)(e) && (a.bld || !isBld(e)), true), t = h && foes.find(e => e.id === h.id);
     if (t) { o.hits = [t]; o.far = Math.hypot(t.x - m.x, t.y - m.y) >= a.rng + (a.bld ? 0 : t.r); }
   } else if (!a.build) o.hits = foes.filter(e => {
     if (a.k === 'spot') return Math.hypot(e.x - x, e.y - y) < a.r + e.r;
@@ -2573,7 +2575,8 @@ const TIPS = {
   quests: () => tHead('Quests', 'F9') + '<p>What to do to win, and the controls.</p>', menu: () => tHead('Menu', 'F10') + `<p>${NET ? 'Pause, sound and leaving the game.' : 'Pauses the battle. P does the same.'}</p>`,
   allies: () => tHead('Allies', 'F11') + '<p>The heroes fighting on your side.</p>', log: () => tHead('Message log', 'F12') + '<p>Everything that was announced so far.</p>',
 };
-function showTip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = tapped(html); t.classList.remove('act'); t.hidden = false; }
+function showTip(html) {  if (TOUCH && html) html = html.replace(/ \(<span class="gold">\w{1,3}<\/span>\)/, '');   // no keys to press there
+ const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = tapped(html); t.classList.remove('act'); t.hidden = false; }
 function tipOf(el) {
   if (el.classList.contains('cbtn')) return cmdTip(el);
   if (el.dataset.inv) return invTip(+el.dataset.inv);
@@ -2840,7 +2843,7 @@ function renderScore() {
   if (s._h !== html) { s._h = html; s.innerHTML = html; }
 }
 $('portWell').addEventListener('click', () => setSel('hero'));
-$('heroBtn').addEventListener('click', () => { setSel('hero'); R3.unlock(); });
+$('heroBtn').addEventListener('click', () => { if (TOUCH) root.classList.toggle('sheet', sel === 'hero' && !root.classList.contains('sheet')); setSel('hero'); R3.unlock(); });
 $('quitBtn').addEventListener('click', () => { if (!G) return; endFinale(); if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } else menuStep('home'); G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
 
 /* ----- the end of a match: a drum roll and the verdict over the battlefield, then the leaderboard ----- */
@@ -2905,7 +2908,6 @@ cv.addEventListener('pointermove', ev => {
   const w = R3.pick(ev.clientX, ev.clientY);
   if (w) pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G ? G.t : 0};
   if (drag) { drag.x1 = ev.clientX; drag.y1 = ev.clientY; drawDrag(); }
-  if (finger.aim === ev.pointerId) return;
   mouseAt = ev.pointerType === 'mouse' ? {x: ev.clientX, y: ev.clientY} : null; hover();
 });
 function drawDrag() {
@@ -2993,31 +2995,32 @@ function press(ev) {
   drag = {x0: ev.clientX, y0: ev.clientY, x1: ev.clientX, y1: ev.clientY};
 }
 /* ----- touch ----- */
-// One finger: a tap walks or attacks, holding it steers. Two fingers: pinch to zoom. While something is being aimed the finger moves the
-// aim, and lifting it casts. A skill can also be dragged from its button onto the battlefield. A long press on any button explains it;
-// things for sale explain themselves at the first tap and are bought with the second.
-const finger = {on: new Map(), pend: null, aim: null, gap: 0};
-const asPress = ev => ({clientX: ev.clientX, clientY: ev.clientY, pointerId: ev.pointerId, pointerType: 'touch', button: 0, buttons: 1});
+// Played with two thumbs: the left one walks with a stick, the right one attacks and casts (see "thumb controls" below). On the battlefield
+// itself a tap attacks an enemy or opens a shop, and two fingers zoom. A long press on an item or a thing for sale explains it; things for
+// sale explain themselves at the first tap and are bought with the second.
+const finger = {on: new Map(), tap: null, gap: 0};
 const gapOf = () => { const [a, b] = [...finger.on.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-function aimAt(ev) { mouseAt = {x: ev.clientX, y: ev.clientY}; const w = R3.pick(ev.clientX, ev.clientY); if (w && G) pointer = {wx: w.x, wy: w.y, mouse: true, t: G.t}; hover(); }
-function endAim() { finger.aim = null; mouseAt = null; hover(); }
 function fingerDown(ev) {
   R3.unlock(); hideTip(); finger.on.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
-  if (finger.on.size > 1) { if (finger.pend) { clearTimeout(finger.pend.timer); finger.pend = null; } steer = null; if (finger.aim !== null) endAim(); if (finger.on.size === 2) finger.gap = gapOf(); return; }
-  if (!G) return;
-  if (targ) { finger.aim = ev.pointerId; aimAt(ev); return; }
-  const p = asPress(ev); finger.pend = {ev: p, timer: setTimeout(() => { finger.pend = null; press(p); }, 110)};   // a moment to see whether a second finger follows
+  finger.tap = finger.on.size === 1 ? {id: ev.pointerId, x: ev.clientX, y: ev.clientY} : null;
+  if (finger.on.size === 2) finger.gap = gapOf();
+}
+function fieldTap(x, y) {
+  const m = me(); if (!m || G.over || G.paused) return;
+  root.classList.remove('sheet');
+  const foe = R3.pickEntity(x, y, enemyOf(m)); if (foe) { if (!m.dead) { send({t: 'atk', id: foe.id}); bark('atk'); fx({k: 'click', x: foe.x, y: foe.y, col: '#ff8f8f', life: 0.4}); } return; }
+  const e = R3.pickEntity(x, y, o => o.kind === 'barracks' && o.team === myT()); if (e) { setSel('bk:' + e.bk, e); return; }
+  setSel(R3.pickShop(x, y) || 'hero');
 }
 addEventListener('pointermove', ev => {
   const f = finger.on.get(ev.pointerId); if (!f) return;
   f.x = ev.clientX; f.y = ev.clientY;
+  if (finger.tap && Math.hypot(f.x - finger.tap.x, f.y - finger.tap.y) > 16) finger.tap = null;
   if (finger.on.size === 2) { const g = gapOf(); if (finger.gap > 0 && g > 0) R3.zoomBy(clamp(finger.gap / g, 0.8, 1.25)); finger.gap = g; }
-  else if (finger.aim === ev.pointerId) aimAt(ev);
 });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => {
   if (!finger.on.delete(ev.pointerId)) return;
-  if (finger.pend && finger.pend.ev.pointerId === ev.pointerId) { clearTimeout(finger.pend.timer); const p = finger.pend.ev; finger.pend = null; if (t === 'pointerup') { press(p); steer = null; } }
-  else if (finger.aim === ev.pointerId) { if (t === 'pointerup' && targ) press(asPress(ev)); endAim(); }
+  const p = finger.tap; finger.tap = null; if (p && p.id === ev.pointerId && t === 'pointerup') fieldTap(p.x, p.y);
 });
 let tipKey = '', hold = null, held = false;   // hold: a button the finger rests on
 function hideTip() { if (!TOUCH) return; tipFor = null; tipKey = ''; showTip(''); }
@@ -3042,49 +3045,203 @@ function tipActs(el) {
   $('tip').append(d); $('tip').classList.add('act');
 }
 if (TOUCH) {
-  const what = t => t.closest && t.closest('.cbtn,[data-inv],[data-tip],[data-st]');
+  const what = t => t.closest && !t.closest('#mini,#heroBtn') && t.closest('.cbtn,[data-inv],[data-tip],[data-st]');
   document.addEventListener('pointerdown', ev => {
     R3.unlock(); held = false; const el = what(ev.target);
     if (!el) { if (!ev.target.closest('#tip')) hideTip(); return; }
     clearTimeout(hold && hold.timer);
-    hold = {el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { if (hold && !hold.drag) { held = true; touchTip(el); } }, 380)};
+    hold = {el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { if (hold) { held = true; touchTip(el); } }, 380)};
     if (el.setPointerCapture && el.classList.contains('cbtn')) try { el.setPointerCapture(ev.pointerId); } catch (e) { /* already lifted */ }
   }, true);
-  document.addEventListener('pointermove', ev => {
-    if (!hold || ev.pointerId !== hold.id) return;
-    const far = Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y);
-    if (!hold.drag && far > 14) {
-      clearTimeout(hold.timer); const c = hold.el._c, m = me();
-      if (c && m && !held && (c.slot !== undefined || c.act === 'amove')) { if (c.slot !== undefined) { const id = slotSkill(m, c.slot); if (id && AIM[id]) useSkill(id, c.slot); } else runCmd(c); if (targ) { hold.drag = 1; steer = null; hideTip(); } }
-    }
-    if (hold.drag) aimAt(ev);
-  });
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => {
-    if (!hold || ev.pointerId !== hold.id) return;
-    clearTimeout(hold.timer); const h = hold; hold = null;
-    if (h.drag) { held = true; const over = document.elementFromPoint(ev.clientX, ev.clientY); if (t === 'pointerup' && over === cv && targ) press(asPress(ev)); else setTarg(null); endAim(); }
-  });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (hold && ev.pointerId === hold.id) { clearTimeout(hold.timer); hold = null; } });
   document.addEventListener('click', ev => {
     const el = what(ev.target); if (!el) return;
     if (held) { held = false; ev.stopPropagation(); ev.preventDefault(); return; }
-    const c = el._c; if (!c || !c.buy) { if (c) hideTip(); return; }
+    const c = el._c, m = me(), it = m && el.dataset.inv && m.items[+el.dataset.inv];
+    if (c && !c.buy || it && !ITEMS[it.id].use) { touchTip(el); ev.stopPropagation(); ev.preventDefault(); return; }   // nothing to do with these but read
+    if (!c) return;
     if (tipKey !== c.buy) { tipKey = c.buy; touchTip(el); tipKey = c.buy; ev.stopPropagation(); ev.preventDefault(); }
   }, true);
   document.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); }, true);
   document.addEventListener('gesturestart', ev => ev.preventDefault());
   addEventListener('pointerup', () => R3.unlock());   // phones allow sound only after a finger was lifted
   $('chatBtn').addEventListener('click', () => openChat(false)); $('chatIn').placeholder = 'Message';
-  setInterval(() => { root.classList.toggle('net', !!NET); root.classList.toggle('play', !!G && $('pick').hidden); root.classList.toggle('picked', sel !== 'hero'); }, 200);
+  setInterval(() => { root.classList.toggle('net', !!NET); root.classList.toggle('play', !!G && $('pick').hidden); }, 200);
+  thumbs();
   // a phone's own bars take a lot of the low side of the screen: the battle starts in full screen where the browser allows it
   document.addEventListener('click', ev => {
-    if (!isSmall() || !document.fullscreenEnabled || fsOn() || !ev.target.closest('#soloGo,#oGo,#oJoin,#oHost')) return;
+    if (!document.fullscreenEnabled || fsOn() || !ev.target.closest('#soloGo,#oGo,#oJoin,#oHost')) return;
     const p = document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* it also works without */ });
   });
 }
+/* ----- thumb controls ----- */
+// Left thumb: a stick that appears where the thumb lands. Right thumb: a large attack button (heroes first, then a soldier about to fall,
+// then whatever is near), a small one for soldiers and one for buildings, and the skills in arcs around it. Pressing a skill shows its aim on
+// the best target, pulling the thumb aims it, letting go casts it, and letting go on the cross cancels. Everything goes out as the same
+// commands the mouse sends, so phones and computers can play together.
+function thumbs() {
+  const pad = $('pad'), stick = $('stick'), base = $('stickB'), knob = $('stickK'), U = () => parseFloat(getComputedStyle(root).getPropertyValue('--u')) || 1;
+  const T = {stick: null, dir: null, atk: null, aim: null, last: 0, ang: 9, sentAtk: 0, block: 0, at0: 0, bark: 0};
+  const now = () => performance.now(), free = () => { const m = me(); return m && !m.dead && !G.over && !G.paused ? m : null; };
+  const say1 = k => { if (now() - T.bark > 4500) { T.bark = now(); bark(k); } };
+  const grab = (el, ev) => { ev.preventDefault(); R3.unlock(); hideTip(); try { el.setPointerCapture(ev.pointerId); } catch (e) { /* already lifted */ } };
+  const lift = (el, fn) => { for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, ev => fn(ev, t === 'pointerup')); };
+
+  /* the stick */
+  stick.addEventListener('pointerdown', ev => {
+    if (T.stick) return; grab(stick, ev);
+    T.stick = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: now(), moved: 0};
+    base.style.left = ev.clientX + 'px'; base.style.top = ev.clientY + 'px'; base.classList.add('on');
+  });
+  stick.addEventListener('pointermove', ev => {
+    const s = T.stick; if (!s || s.id !== ev.pointerId) return;
+    const R = 46 * U(), dx = ev.clientX - s.x, dy = ev.clientY - s.y, d = Math.hypot(dx, dy), k = Math.min(1, R / Math.max(1, d));
+    if (d > 8) s.moved = 1;
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const was = T.dir; T.dir = d > R * 0.22 ? aimDir(dx, dy) : null;
+    if (T.dir && !was) { root.classList.remove('sheet'); T.last = 0; if (free()) say1('move'); drive(); }
+    if (!T.dir && was) halt();
+  });
+  lift(stick, (ev, up) => {
+    const s = T.stick; if (!s || s.id !== ev.pointerId) return;
+    const was = T.dir; T.stick = null; T.dir = null; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = '';
+    if (was) halt(); else if (up && !s.moved && now() - s.t < 350) fieldTap(s.x, s.y);   // a plain tap there is meant for the battlefield
+  });
+  // the camera looks down at a slant, so a step up the screen is a longer way on the ground than a step to the side
+  const aimDir = (dx, dy) => { const y = dy / 0.83, l = Math.hypot(dx, y) || 1; return {x: dx / l, y: y / l}; };
+  const halt = () => { const m = free(); if (m && m.ord && m.ord.t === 'move') send({t: 'stop'}); T.ang = 9; };
+  function drive() {
+    const m = free(), n = now(); if (!m || !T.dir || m.stunT > 0) return;
+    const swinging = n < T.block && (m.wu || m.atkT === T.at0); if (swinging || T.atk && T.atk.hit) return;   // let the blow land first
+    if (n - T.last < 90) return;
+    const a = Math.atan2(T.dir.y, T.dir.x), turn = Math.abs(Math.atan2(Math.sin(a - T.ang), Math.cos(a - T.ang)));
+    if (turn < 0.09 && n - T.last < 350 && m.ord && m.ord.t === 'move') return;
+    T.last = n; T.ang = a; send({t: 'move', x: m.x + T.dir.x * 180, y: m.y + T.dir.y * 180});
+  }
+
+  /* attacking */
+  const gapTo = (m, e) => dist(m, e) - m.rng - e.r, least = (l, f) => l.reduce((b, e) => !b || f(e) < f(b) ? e : b, null);
+  function prey(m, mode) {
+    const L = G.ents.filter(e => !e.dead && enemyOf(m)(e) && gapTo(m, e) < 420), near = (f, g) => L.filter(e => f(e) && gapTo(m, e) < g);
+    const hero = e => e.kind === 'hero', foot = e => !hero(e) && !isBld(e), dying = e => e.hp <= dmgOf(m) * 0.95, by = e => gapTo(m, e);
+    if (mode === 'b') return least(near(isBld, 420), by);
+    if (mode === 's') return least(near(e => foot(e) && dying(e), 60), by) || least(near(foot, 40), e => e.hp) || least(near(foot, 220), by);
+    const cur = m.ord && m.ord.t === 'atk' && L.find(e => e.id === m.ord.id);
+    if (cur && hero(cur) && gapTo(m, cur) < 140) return cur;
+    return least(near(hero, 70), e => e.hp) || least(near(e => foot(e) && dying(e), 20), by) || (cur && gapTo(m, cur) < 200 ? cur : null) || least(near(e => !isBld(e) && e.kind !== 'wild', 220), by) || least(near(() => true, 120), by);
+  }
+  function strike(first) {
+    const a = T.atk, m = free(); if (!a || !m) return;
+    const t = prey(m, a.mode); a.hit = t ? t.id : 0;
+    if (!t) { if (first) note(a.mode === 'b' ? 'No enemy building near.' : 'No enemy near.'); return; }
+    if (first) { T.at0 = m.atkT; T.block = now() + (gapTo(m, t) < 30 ? 900 : 0); say1('atk'); }
+    if (m.ord && m.ord.t === 'atk' && m.ord.id === t.id || !first && now() - T.sentAtk < 140) return;
+    T.sentAtk = now(); send({t: 'atk', id: t.id}); if (first) fx({k: 'click', x: t.x, y: t.y, col: '#ff8f8f', life: 0.4});
+  }
+  const mk = (cls, right, bottom, size, label) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pb ' + cls; b.setAttribute('aria-label', label);
+    b.style.cssText = `right:calc(${right - size / 2}*var(--u) + var(--sr));bottom:calc(${bottom - size / 2}*var(--u));width:calc(${size}*var(--u));height:calc(${size}*var(--u))`;
+    b.innerHTML = '<img alt=""><span class="cd"></span><span class="cdt"></span>'; pad.append(b); return b;
+  };
+  const AX = 64, AY = 62;
+  const hitB = [mk('main', AX, AY, 80, 'Attack'), mk('mini', 21, 128, 36, 'Attack soldiers'), mk('mini', 21, 172, 36, 'Attack buildings')];
+  hitB.forEach((b, i) => {
+    const mode = ['', 's', 'b'][i];
+    b.addEventListener('pointerdown', ev => { grab(b, ev); if (T.atk) return; b.classList.add('down'); T.atk = {id: ev.pointerId, b, mode, hit: 0}; strike(true); });
+    lift(b, ev => { if (T.atk && T.atk.id === ev.pointerId) { T.atk = null; b.classList.remove('down'); } });
+  });
+
+  /* skills */
+  const at = (deg, r, size) => [AX + Math.cos(deg * Math.PI / 180) * r, AY + Math.sin(deg * Math.PI / 180) * r, size];
+  const skB = [at(-5, 100, 54), at(27, 100, 54), at(59, 100, 54), at(90, 102, 54), at(14, 158, 46), at(36, 158, 46), at(58, 158, 46)].map(p => mk('skill', ...p, 'Skill'));
+  const ring = $('padRing'), cross = $('padX');
+  // where a skill goes if the thumb only taps it: at the best enemy in reach, or ahead
+  function autoAim(m, id) {
+    const a = AIM[id], reach = a.rng || a.len, fa = m.fa || 0, ahead = T.dir || {x: Math.cos(fa), y: Math.sin(fa)}, to = r => ({x: m.x + ahead.x * r, y: m.y + ahead.y * r, id: 0});
+    if (a.build) return to(Math.min(reach, 110));
+    if (a.clip && T.dir) return to(reach);
+    const L = G.ents.filter(e => !e.dead && enemyOf(m)(e) && (a.bld || !isBld(e)) && dist(m, e) < reach + (a.k === 'unit' ? e.r - 2 : (a.r || 0) * 0.6));
+    const t = least(L.filter(e => e.kind === 'hero'), e => dist(m, e)) || least(L.filter(e => !isBld(e) && e.kind !== 'wild'), e => dist(m, e)) || least(L, e => dist(m, e));
+    return t ? within(m, a, {x: t.x, y: t.y, id: t.id}) : a.k === 'unit' ? {...to(1), id: 0} : to(reach * 0.7);
+  }
+  const within = (m, a, p) => { const d = dist(m, p), r = (a.rng || 1e9) * 0.98; if (a.k === 'spot' && d > r) { p.x = m.x + (p.x - m.x) * r / d; p.y = m.y + (p.y - m.y) * r / d; } return p; };
+  function thumbAim(m, id, dx, dy) {
+    const a = AIM[id], reach = a.rng || a.len, k = Math.min(1, Math.hypot(dx, dy) / (58 * U())), d = aimDir(dx, dy), p = {x: m.x + d.x * reach * k * 0.98, y: m.y + d.y * reach * k * 0.98, id: 0};
+    if (a.k !== 'unit') return p;
+    const off = e => Math.acos(clamp(((e.x - m.x) * d.x + (e.y - m.y) * d.y) / Math.max(1, dist(m, e)), -1, 1));
+    const t = least(G.ents.filter(e => !e.dead && enemyOf(m)(e) && (a.bld || !isBld(e)) && dist(m, e) < reach + (a.bld ? 0 : e.r) && off(e) < 0.8), e => off(e) + dist(m, e) / reach * 0.25);
+    if (t) p.id = t.id; return p;
+  }
+  function endAim(cast) {
+    const s = T.aim, m = free(), p = padAim; if (!s) return;
+    T.aim = null; s.b.classList.remove('down'); pad.classList.remove('aiming'); cross.classList.remove('hot'); ring.hidden = true;
+    const id = s.id; if (targ) { padAim = p; setTarg(null); } padAim = null;
+    if (!cast || !m || !p) return;
+    const no = cantCast(m, id); if (no) { if (CASTNO[no]) note(CASTNO[no]); return; }
+    if (AIM[id].k === 'unit' && !p.id) { note(CASTNO.notarget); return; }
+    send({t: 'cast', s: id, x: p.x, y: p.y, id: p.id});
+  }
+  skB.forEach((b, n) => {
+    b.addEventListener('pointerdown', ev => {
+      grab(b, ev); const m = free(), id = b._id; if (!m || !id || T.aim) return;
+      const no = cantCast(m, id); if (no) { if (CASTNO[no]) note(CASTNO[no]); return; }
+      if (!AIM[id]) { const t = nearestEnemy(m, 700); send({t: 'cast', s: id, x: t ? t.x : m.x, y: t ? t.y : m.y}); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); return; }
+      const r = b.getBoundingClientRect(); T.aim = {pid: ev.pointerId, id, b, x: ev.clientX, y: ev.clientY, pull: 0};
+      padAim = autoAim(m, id); setTarg('cast:' + id); b.classList.add('down'); pad.classList.add('aiming');
+      ring.style.left = r.left + r.width / 2 + 'px'; ring.style.top = r.top + r.height / 2 + 'px'; ring.firstElementChild.style.transform = ''; ring.hidden = false;
+    });
+    b.addEventListener('pointermove', ev => {
+      const s = T.aim, m = free(); if (!s || s.pid !== ev.pointerId || !m) return;
+      const dx = ev.clientX - s.x, dy = ev.clientY - s.y, d = Math.hypot(dx, dy), k = Math.min(1, 58 * U() / Math.max(1, d));
+      if (d > 12) s.pull = 1; if (!s.pull) return;
+      s.dx = dx; s.dy = dy; padAim = thumbAim(m, s.id, dx, dy); ring.firstElementChild.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      const c = cross.getBoundingClientRect(); s.off = Math.hypot(ev.clientX - c.left - c.width / 2, ev.clientY - c.top - c.height / 2) < c.width * 0.75; cross.classList.toggle('hot', s.off);
+    });
+    lift(b, (ev, up) => { if (T.aim && T.aim.pid === ev.pointerId) endAim(up && !T.aim.off); });
+  });
+
+  /* going home, looking around, shops */
+  const home = $('padB'); home.addEventListener('click', () => { if (free()) runCmd(HERO_CARD.find(c => c.act === 'recall')); });
+  const peek = ev => { const r = mini.getBoundingClientRect(); R3.peek({x: clamp((ev.clientX - r.left) / r.width, 0, 1) * MW, y: clamp((ev.clientY - r.top) / r.height, 0, 1) * MH}); };
+  mini.addEventListener('pointerdown', ev => { if (!G) return; grab(mini, ev); peek(ev); });
+  mini.addEventListener('pointermove', ev => { if (mini.hasPointerCapture(ev.pointerId)) peek(ev); });
+  lift(mini, () => R3.peek(null));
+  const tabs = $('shopTabs'); let lastShop = 'arms', tabKey = '';
+  function buildTabs() {
+    const k = G.gid + ':' + myT(); if (k === tabKey) return; tabKey = k;
+    const L = Object.keys(SHOP_DEF).map(s => [s, IC(SHOP_DEF[s].icon), SHOP_DEF[s].n]).concat(BK_KINDS[myT()].map(b => ['bk:' + b, imgs.bld[b], BK_DEF[b].n]));
+    tabs.innerHTML = L.map(([s, src, n]) => `<button type="button" data-shop="${s}" aria-label="${esc(n)}"><img alt="" src="${src || ''}"></button>`).join('');
+  }
+  const openShop = k => { root.classList.remove('sheet'); hideTip(); lastShop = k; setSel(k, k.startsWith('bk:') ? G.ents.find(e => e.kind === 'barracks' && e.team === myT() && e.bk === k.slice(3) && !e.dead) : null); };
+  tabs.addEventListener('click', ev => { const b = ev.target.closest('[data-shop]'); if (b && G) openShop(b.dataset.shop); });
+  $('shopBtn').addEventListener('click', () => { if (!G) return; if (sel !== 'hero') { hideTip(); setSel('hero'); } else openShop(lastShop); });
+  $('shopX').addEventListener('click', () => { hideTip(); root.classList.remove('sheet'); setSel('hero'); });
+
+  const face = (b, src) => { if (b._src !== src) { b._src = src; b.firstElementChild.src = src; } };
+  const cool = (b, frac, secs) => { b.children[1].style.setProperty('--cd', frac.toFixed(3)); const t = secs > 0.05 ? secs < 10 ? secs.toFixed(1) : String(Math.ceil(secs)) : ''; if (b.children[2].textContent !== t) b.children[2].textContent = t; };
+  function drop() { if (T.aim) endAim(false); T.atk = null; T.dir = null; T.stick = null; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = ''; hitB.forEach(b => b.classList.remove('down')); R3.peek(null); }
+  addEventListener('blur', drop); document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
+  setInterval(() => {
+    const m = me(); root.classList.toggle('picked', !!m && sel !== 'hero'); if (!m) { root.classList.remove('sheet'); return; }
+    if (T.aim && (!free() || !targ)) endAim(false);
+    if (T.aim) padAim = T.aim.pull ? thumbAim(m, T.aim.id, T.aim.dx, T.aim.dy) : autoAim(m, T.aim.id);
+    if (T.atk) strike(false);
+    drive();
+    face(hitB[0], IC('attack')); face(hitB[1], imgs.unit[UKEYS[0]] || IC('attack')); face(hitB[2], imgs.bld['tower' + (1 - myT())] || IC('attack')); pad.classList.toggle('dead', !!m.dead);
+    const L = [0, 1, 2, 3, 4, 5, 6].map(s => slotSkill(m, s)).filter(id => id && SK[id].cd);
+    skB.forEach((b, i) => {
+      const id = L[i] || ''; if (b._id !== id) { b._id = id; b.hidden = !id; if (id) { face(b, IC(id)); b.setAttribute('aria-label', SK[id].n); b.classList.toggle('ult', PTS(id) > 2); } }
+      if (id) { const left = Math.max(0, m.cds[id] || 0); cool(b, Math.min(1, left / (SK[id].cd * (m.cdr || 1))), left); b.classList.toggle('nomana', m.mp < SK[id].mp); }
+    });
+    face(home, IC('recall')); { const left = Math.max(0, m.recallCd - G.t); cool(home, left / 20, left); }
+    if (sel !== 'hero') { buildTabs(); for (const b of tabs.children) b.classList.toggle('on', b.dataset.shop === sel); }
+    $('shopBtn').classList.toggle('call', atFountain(m) && (m.ap >= 2 || m.gold >= 260) && sel === 'hero');
+  }, 50);
+}
 cv.addEventListener('wheel', ev => { ev.preventDefault(); R3.zoomBy(ev.deltaY > 0 ? 1.08 : 1 / 1.08); }, {passive: false});
 for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.preventDefault());
-mini.addEventListener('pointerdown', pressMini);
-mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
+if (!TOUCH) mini.addEventListener('pointerdown', pressMini);
+if (!TOUCH) mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
 function pressMini(ev) {
   const m = me(); if (!m || m.dead || G.over || G.paused || castId()) return;
   const r = mini.getBoundingClientRect();

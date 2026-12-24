@@ -458,38 +458,66 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .touch .hgo .hint{display:none}
 #chatBtn{display:none}.touch.net #chatBtn{display:block}
 #turn{display:none}
-.small{--topH:30px;--conH:0px;--b:clamp(38px,12.4vh,50px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
-.small :is(#questBtn,#allyBtn,#logBtn,#top .fsBtn,#top [data-tip=clock]){display:none}
-.small #top{padding:0 calc(8px + var(--sr)) 3px calc(8px + var(--sl));gap:6px}
-.small #res{gap:9px;font-size:14px}.small #res .kd{display:flex}.small #res img{width:17px;height:17px}.small #todI{width:14px;height:14px}
-.small #plaque{width:32vw;height:42px}.small #plaque .in{padding:0 16px 3px;gap:7px}.small .cbar{font-size:9px}.small .cbar .bar{height:7px}
-.small #wave{font-size:10px}.small #wave b{font-size:15px}
-.small #heroBtn{left:calc(8px + var(--sl));top:42px;width:52px;height:68px}.small #heroBtn img{width:50px;height:50px}
-.small #console{display:block;height:0;padding:0;background:none;box-shadow:none}.small #console::before,.small .ilabel,.small #center::before,.small #center::after,.small #portWrap,.small #sMore,.small #xpb,.small #info #stats{display:none!important}
-.small #mapwell{position:absolute;left:calc(6px + var(--sl));bottom:6px;width:clamp(116px,38vh,170px);height:clamp(87px,28.5vh,128px);opacity:.94}
-.small #cmd{position:absolute;right:calc(6px + var(--sr));bottom:6px;grid-template-columns:repeat(4,var(--b));grid-template-rows:repeat(3,var(--b));gap:4px;padding:4px}
-.small .cbtn{width:var(--b);height:var(--b)}
-.small #invWrap{position:absolute;right:calc(4*var(--b) + 32px + var(--sr));bottom:6px}
-.small #inv{grid-template-columns:repeat(2,calc(var(--b)*.8));grid-template-rows:repeat(3,calc(var(--b)*.8));gap:4px;padding:4px}.small .islot{width:calc(var(--b)*.8);height:calc(var(--b)*.8)}
-.small #center{position:static;display:contents}
-.small #status{position:absolute;left:calc(68px + var(--sl));right:auto;top:auto;bottom:calc(100vh - 68px);bottom:calc(100dvh - 68px);width:200px}
-.small #status .se{flex-basis:24px;height:24px}.small #status img{width:22px;height:22px}
-.small #info{display:none}
-.small.picked #info{display:flex;position:absolute;left:calc(clamp(116px,38vh,170px) + 18px + var(--sl));right:calc(5.6*var(--b) + 60px + var(--sr));bottom:6px;padding:6px 10px;gap:2px;max-height:86px}
-.small #hname{font-size:15px}.small :is(#htitle,#hsub),.small #info.shopmode #hsub{font-size:12px;line-height:1.25}
-.small #log{left:calc(8px + var(--sl));bottom:calc(clamp(87px,28.5vh,128px) + 16px);max-width:42vw}.small #log div{font-size:12px;line-height:1.25}
-.small #hint{left:calc(clamp(116px,38vh,170px) + 18px + var(--sl));right:calc(5.6*var(--b) + 60px + var(--sr));transform:none;bottom:100px;font-size:13px;line-height:1.25;text-align:center;padding:4px 8px}.small:not(.picked) #hint{bottom:10px}.small #chan{bottom:104px;width:180px}
-.small #tip,.small #tip.up{left:auto!important;top:auto!important;right:calc(8px + var(--sr));bottom:calc(3*var(--b) + 28px);width:min(400px,60vw);max-height:calc(100vh - 3*var(--b) - 70px);max-height:calc(100dvh - 3*var(--b) - 70px);overflow:auto;font-size:13px;line-height:1.3;padding:8px 10px;touch-action:pan-y}
-.small #tip .tact{position:sticky;bottom:-8px;margin:6px -10px -8px;padding:6px 10px;background:#0a0806}.small #tip .tact .btn{height:34px;line-height:32px;font-size:14px}
-.small #guide{top:40px;right:calc(8px + var(--sr));width:min(270px,36vw);padding:6px 10px 8px}.small #guide h3{font-size:16px;margin:1px 0 2px}.small #guide p{font-size:12.5px;line-height:1.25;margin-bottom:6px}
-.small #guide .mbtn{padding:0 7px;font-size:11px}
-.small #fallen{top:44px;padding:4px 0 8px;width:260px}.small #fallen span{font-size:17px}.small #fallenN{font-size:56px;line-height:54px}.small #fallen small{font-size:12px}
+.touch{--topH:calc(30*var(--u));--conH:0px;--b:calc(46*var(--u));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--mw:calc(148*var(--u));--mh:calc(111*var(--u))}
+.touch .cbtn .hk,.touch .islot .hk,.touch .ilabel{display:none}
+.touch :is(#questBtn,#allyBtn,#logBtn,#top .fsBtn,#top [data-tip=clock],#todW){display:none}
+.touch #top{padding:0 calc(8px + var(--sr)) 0 calc(var(--mw) + 12*var(--u) + var(--sl));gap:6px;background:none;box-shadow:none;pointer-events:none}.touch #top::after{display:none}.touch #top>*{pointer-events:auto}
+.touch #res{gap:9px;font-size:14px;margin-left:auto;padding:2px 9px;background:#0a0806b8;border-radius:12px}.touch #res .kd{display:flex}.touch #res img{width:17px;height:17px}
+.touch #plaque{width:30vw;height:42px}.touch #plaque .in{padding:0 14px 3px;gap:6px}.touch .cbar{font-size:9px}.touch .cbar .bar{height:7px}.touch #wave{font-size:10px}.touch #wave b{font-size:15px}
+/* upper left: the map, your hero, the shops */
+.touch #console{display:block;position:static;height:0;padding:0;background:none;box-shadow:none}.touch #console::before,.touch #center::before,.touch #center::after,.touch #portWrap,.touch #sMore{display:none!important}
+.touch #center{position:static;display:contents}
+.touch #mapwell{position:absolute;z-index:6;left:calc(4px + var(--sl));top:4px;width:var(--mw);height:var(--mh);opacity:.94;touch-action:none}
+.touch #heroBtn{left:calc(var(--mw) + 12*var(--u) + var(--sl));top:calc(34*var(--u));width:52px;height:68px}.touch #heroBtn img{width:50px;height:50px}
+.touch #status{position:absolute;left:calc(var(--mw) + 12*var(--u) + 60px + var(--sl));right:auto;top:calc(34*var(--u) + 44px);bottom:auto;width:200px}.touch #status .se{flex-basis:24px;height:24px}.touch #status img{width:22px;height:22px}
+#shopBtn,#shopTabs,#shopX,#pad,#stick,#padB{display:none}
+.touch.play #shopBtn{display:block;position:absolute;z-index:6;left:calc(4px + var(--sl));top:calc(var(--mh) + 12px);height:calc(30*var(--u));padding:0 12px;line-height:1}.touch #shopBtn.call{animation:pulse 1s ease-in-out infinite alternate;color:#fff}
+.touch #log{left:calc(var(--mw) + 12*var(--u) + var(--sl));bottom:auto;top:calc(34*var(--u) + 76px);max-width:36vw}.touch #log div{font-size:12px;line-height:1.25}.touch #log div:nth-last-child(n+4){display:none}.small #log div:nth-last-child(n+3){display:none}
+/* lower left: the stick. lower middle: going home and the bag */
+.touch.play #stick{display:block;position:absolute;z-index:5;left:0;bottom:0;width:38vw;height:calc(100% - var(--mh) - 54*var(--u));touch-action:none}
+#stickB{position:fixed;left:calc(92*var(--u) + var(--sl,0px));top:calc(100% - 88*var(--u));width:calc(112*var(--u));height:calc(112*var(--u));margin:calc(-56*var(--u)) 0 0 calc(-56*var(--u));border-radius:50%;background:radial-gradient(circle,#0a080600 52%,#0a080688 100%);border:2px solid #c99a4a;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;opacity:.42;pointer-events:none}
+#stickB.on{opacity:.9}
+#stickK{position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 40% 32%,#f2cf82,#9a6c28 62%,#5b3c12);border:1px solid #000;box-shadow:0 2px 6px #000}
+.touch.play #padB{display:block;position:absolute;z-index:6;left:calc(188*var(--u) + var(--sl));bottom:calc(8*var(--u));width:calc(42*var(--u));height:calc(42*var(--u))}
+.touch #invWrap{position:absolute;z-index:6;left:calc(238*var(--u) + var(--sl));bottom:calc(8*var(--u));display:block}
+.touch #inv{display:flex;gap:4px;padding:0;background:none;border:0;box-shadow:none}.touch #inv::before,.touch #inv::after{display:none}.touch .islot{width:calc(34*var(--u));height:calc(34*var(--u))}.touch .islot.empty{display:none}
+/* lower right: attack and skills */
+.touch.play #pad{display:block;position:absolute;inset:0;z-index:6;pointer-events:none}
+.pb{position:absolute;padding:0;border:0;border-radius:50%;background:#0d0a07;box-shadow:0 0 0 2px #c99a4a,0 0 0 4px #1a1008,0 3px 9px 3px #000a;pointer-events:auto;touch-action:none!important;overflow:hidden}
+.pb[hidden]{display:none!important}.pb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.pb .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent calc((1 - var(--cd,0)) * 1turn),rgba(0,0,0,.74) 0);pointer-events:none}
+.pb .cdt{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(17*var(--u)) "Alegreya Sans";color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
+.pb.main{box-shadow:0 0 0 3px #e0b45c,0 0 0 6px #1a1008,0 0 16px 6px #000a}.pb.mini{opacity:.86}.pb.ult{box-shadow:0 0 0 2px #c58aff,0 0 0 4px #1a1008,0 3px 9px 3px #000a}
+.pb.down{filter:brightness(1.35);transform:scale(.94)}.pb.nomana::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(30,60,200,.5);mix-blend-mode:multiply}
+#pad.dead .pb,.touch:is(.picked,.sheet) #pad .pb{opacity:.35;filter:grayscale(1)}.touch:is(.picked,.sheet) #pad .pb{display:none}
+#padRing{position:fixed;width:calc(116*var(--u));height:calc(116*var(--u));margin:calc(-58*var(--u)) 0 0 calc(-58*var(--u));border-radius:50%;border:2px solid #ffe3a0;background:#ffdf9022;pointer-events:none}#padRing[hidden]{display:none}
+#padRing i{position:absolute;left:50%;top:50%;width:calc(26*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-13*var(--u));border-radius:50%;background:#ffe9b8cc;box-shadow:0 0 6px #000}
+#padX{position:absolute;right:calc(22*var(--u) + var(--sr,0px));bottom:calc(248*var(--u));width:calc(54*var(--u));height:calc(54*var(--u));border-radius:50%;display:none;place-items:center;font:800 calc(30*var(--u))/1 "Alegreya Sans";color:#ffd9c8;background:#2a0c08d0;border:2px solid #d8674a;box-shadow:0 0 0 1px #000}
+#pad.aiming #padX{display:grid}#padX.hot{background:#c2331c;color:#fff;transform:scale(1.12)}
+/* a shop, or the hero's own page, at the right */
+.touch #cmd,.touch #info{display:none}
+.touch:is(.picked,.sheet) #cmd{display:grid;position:absolute;z-index:8;right:calc(6px + var(--sr));bottom:6px;grid-template-columns:repeat(4,var(--b));grid-template-rows:repeat(3,var(--b));gap:4px;padding:5px}.touch.sheet:not(.picked) #cmd{grid-template-rows:repeat(2,var(--b))}.touch.sheet:not(.picked) .cbtn:nth-child(n+9){display:none}
+.touch .cbtn{width:var(--b);height:var(--b)}
+.touch.picked #shopTabs{display:grid;position:absolute;z-index:8;right:calc(6px + var(--sr));bottom:calc(3*var(--b) + 26px);width:calc(4*var(--b) + 22px);grid-template-columns:repeat(6,1fr);gap:3px;padding:4px;background:#0a0806e8;border:1px solid #000;box-shadow:0 0 0 1px #6b5028}
+#shopTabs button{height:calc(29*var(--u));padding:0;border:1px solid #000;background:#0d0a07;box-shadow:inset 0 0 0 1px #6b5028;overflow:hidden}#shopTabs img{display:block;width:100%;height:100%;object-fit:cover}#shopTabs button.on{box-shadow:0 0 0 2px var(--hi)}#shopTabs button:not(.on) img{filter:brightness(.72)}
+.touch:is(.picked,.sheet) #info{display:flex;position:absolute;z-index:8;right:calc(6px + var(--sr));width:calc(4*var(--b) + 22px);box-sizing:border-box;padding:5px 40px 5px 10px;gap:1px}
+.touch.picked #info{bottom:calc(3*var(--b) + 58*var(--u) + 41px);max-height:calc(56*var(--u))}.touch.sheet:not(.picked) #info{bottom:calc(2*var(--b) + 26px);width:calc(330*var(--u));padding-bottom:9px;gap:5px}
+.touch #info.shopmode #htitle{display:none}.touch #info.shopmode #hsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #hname{font-size:15px}.touch :is(#htitle,#hsub),.touch #info.shopmode #hsub{font-size:12px;line-height:1.2}
+.touch #info:not(.unit) #stats{grid-template-columns:minmax(0,1fr) minmax(100px,auto);gap:5px 10px;margin-right:-28px}.touch #info:not(.unit) #stats .st:nth-child(3){display:flex}.touch #info:not(.unit) #attrs{grid-column:2;grid-row:1/4}
+.touch:is(.picked,.sheet) #shopX{display:block;position:absolute;z-index:9;right:calc(6px + var(--sr));bottom:calc(3*var(--b) + 98*var(--u) + 41px - 18px);width:36px;height:36px;font:800 20px/1 "Alegreya Sans";color:var(--hi);background:#2a0c08;border:1px solid #000;box-shadow:0 0 0 1px #c99a4a}
+.touch.sheet:not(.picked) #shopX{bottom:auto;top:calc(34*var(--u))}
+.touch #tip,.touch #tip.up{left:auto!important;top:auto!important;right:calc(4*var(--b) + 36px + var(--sr));bottom:8px;width:min(calc(290*var(--u)),44vw);max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px);overflow:auto;font-size:13px;line-height:1.3;padding:8px 10px;touch-action:pan-y;z-index:12}
+.touch:not(.picked):not(.sheet) #tip{right:auto!important;left:50%!important;transform:translateX(-50%);bottom:calc(58*var(--u))}
+.touch #tip .tact{position:sticky;bottom:-8px;margin:6px -10px -8px;padding:6px 10px;background:#0a0806}.touch #tip .tact .btn{height:36px;line-height:34px;font-size:14px}
+.touch #hint{left:50%;right:auto;bottom:calc(60*var(--u));font-size:13px;line-height:1.25;padding:4px 8px}.touch #chan{bottom:calc(64*var(--u));width:180px}
+.touch #guide{top:calc(46*var(--u));right:calc(8px + var(--sr));width:min(calc(250*var(--u)),34vw);padding:5px 10px 7px}.touch #guide h3{font-size:15px;margin:1px 0 2px}.touch #guide p{font-size:12.5px;line-height:1.22;margin-bottom:5px}.touch #guide .mbtn{padding:0 7px;font-size:11px}
+.touch:is(.picked,.sheet) #guide{display:none}
+.touch #fallen{top:44px;padding:4px 0 8px;width:260px}.touch #fallen span{font-size:17px}.touch #fallenN{font-size:56px;line-height:54px}.touch #fallen small{font-size:12px}
 .small #score{top:36px;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);overflow:auto;padding:4px 6px;touch-action:pan-x pan-y;font-size:13px;border-width:8px}
 .small #finale{padding-bottom:0}
 .small .fpanel{bottom:auto;top:40px;max-height:calc(100dvh - 50px);overflow:auto;touch-action:pan-y}
-.small #log div:nth-last-child(n+5){display:none}.small.picked #log div:nth-last-child(n+3){display:none}
 .small #soloGo{position:fixed;right:calc(14px + var(--sr));bottom:12px;z-index:4;height:44px;line-height:42px;font-size:18px;box-shadow:0 0 0 1px #000,0 4px 14px #000}
-.small #chatw{bottom:auto;top:44px;left:calc(68px + var(--sl))}
+.touch #chatw{bottom:auto;top:44px;left:calc(var(--mw) + 80px + var(--sl))}
 .small .ovl{padding:10px calc(10px + var(--sr)) 10px calc(10px + var(--sl))}
 .small .panel{padding:10px 14px}.small .cpanel h2{font-size:30px}.small .cpanel .btn{height:36px;line-height:34px;font-size:14px;padding:0 14px}.small .cpanel .note{margin:4px 0;font-size:13px}
 .small .menu{gap:8px}.small #pick[data-step=home] .menu{padding-top:16px}.small #pick[data-step=home] h2{font-size:clamp(34px,11vh,54px)}
@@ -502,9 +530,8 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .small .hdet h4{font-size:20px}.small .hdet h4 small{font-size:13px}.small .hdet .stat,.small .hdet .inn{font-size:12px;margin:3px 0}.small .sks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:3px 8px}.small .sks div{font-size:12px}.small .sks img{width:20px;height:20px}
 .small .hgo{margin-top:6px}.small .hgo .btn{height:36px;line-height:34px}
 .small #mBack{top:8px;left:calc(8px + var(--sl))}
-@media(max-width:700px){.small #todW{display:none}}
 @media(orientation:portrait){
-  .small.play #turn{display:grid;position:absolute;inset:0;z-index:20;place-content:center;gap:10px;text-align:center;padding:24px;background:#0c0907f2;font-size:17px}.small.play #turn h2{font-size:30px;color:var(--hi)}
+  .touch.play #turn{display:grid;position:absolute;inset:0;z-index:20;place-content:center;gap:10px;text-align:center;padding:24px;background:#0c0907f2;font-size:17px}.touch.play #turn h2{font-size:30px;color:var(--hi)}
   .small #pick:not([data-step=home]) .mtitle{padding-top:36px}
   .small .oteams,.small #pick .mcols{grid-template-columns:minmax(0,1fr)!important}.small #pick .roles{grid-template-columns:repeat(5,1fr)}.small .hero .nm{font-size:11px}
 }
@@ -526,6 +553,11 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   <div id="selbox" hidden></div>
   <div id="aimGlow" hidden aria-hidden="true"><i></i></div>
 
+  <div id="stick" aria-label="Walk"><div id="stickB"><i id="stickK"></i></div></div>
+  <div id="pad"><div id="padRing" hidden><i></i></div><div id="padX" aria-hidden="true">✕</div></div>
+  <button id="padB" class="pb" type="button" aria-label="Recall"><img alt=""><span class="cd"></span><span class="cdt"></span></button>
+  <button id="shopBtn" class="btn" type="button">Shops</button><button id="shopX" type="button" aria-label="Close">✕</button>
+  <div id="shopTabs" role="toolbar" aria-label="Shops"></div>
   <header id="top">
     <button class="mbtn" id="questBtn" type="button" data-tip="quests">Quests</button>
     <button class="mbtn" id="pauseBtn" type="button" data-tip="menu">Menu</button>
@@ -654,7 +686,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
         <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives 2 skill points and every enemy hero you kill gives 1. The skill shops by your fountain teach any hero any skill: up to five, a special skill from minute 8 and an ultimate from minute 12. The same shops raise the skills you know; right-click one there to forget it.</div>
         <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
-        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well tonly"><b>Controls on a phone or tablet</b>Tap to walk, or to attack an enemy; keep the finger down and your hero follows it. Two fingers zoom. Tap a skill and then its target, or drag the skill straight onto the battlefield. Hold any button to read what it does. In a shop the first tap explains and the second one buys. The sword button (A) is attack-move: your hero fights everything on the way. Your portrait brings you back from a shop, and the kills in the top bar open the scoreboard.</div><div class="well monly"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
+        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well tonly"><b>Controls on a phone or tablet</b>Left thumb: put it down anywhere at the lower left and pull to walk. Right thumb: the large button attacks, heroes first; the two small ones attack only soldiers or only buildings. Tap a skill to cast it at the best target, or pull it to aim and let go to cast; let go on the cross to cancel. Tap an enemy to attack that one. The Shops button opens all shops of your base (buying works at home); the first tap explains, the second one buys. Tap your portrait for your skills and numbers, hold an item to read or sell it, slide over the minimap to look around, and pinch to zoom.</div><div class="well monly"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
       </div>
       </div>
     </div>
@@ -684,17 +716,17 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122422';</script>
+<script>window.VALE_V = '2026122423';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122422"></script>
-<script src="render3d.js?v=2026122422"></script>
-<script src="game.js?v=2026122422"></script>
+<script src="icons.js?v=2026122423"></script>
+<script src="render3d.js?v=2026122423"></script>
+<script src="game.js?v=2026122423"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122422"></script>
-<script src="music.js?v=2026122422"></script>
-<script src="guide.js?v=2026122422"></script>
-<script src="net.js?v=2026122422"></script>
-<script src="gamelist.js?v=2026122422"></script>
-<script src="lobby.js?v=2026122422"></script>
+<script src="voice.js?v=2026122423"></script>
+<script src="music.js?v=2026122423"></script>
+<script src="guide.js?v=2026122423"></script>
+<script src="net.js?v=2026122423"></script>
+<script src="gamelist.js?v=2026122423"></script>
+<script src="lobby.js?v=2026122423"></script>
 </body>
 </html>

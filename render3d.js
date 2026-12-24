@@ -1950,8 +1950,8 @@ function frame(G, meId, dt, nowSec) {
   if (me) {
     // a fallen hero: the picture stays until the body has sunk into the ground, then goes home
     const F = C.FOUNT[me.team]; if (!me.dead) fellAt = null; else if (fellAt === null) fellAt = now;
-    const gone = me.dead && now - fellAt > FALL_T, fx = gone ? F.x + (me.team ? -280 : 280) : me.x, fz = gone ? F.y : me.y;
-    const k = 1 - Math.pow(0.0005, dt);
+    const gone = me.dead && now - fellAt > FALL_T, fx = peekAt ? peekAt.x : gone ? F.x + (me.team ? -280 : 280) : me.x, fz = peekAt ? peekAt.y : gone ? F.y : me.y;
+    const k = 1 - Math.pow(peekAt ? 1e-6 : 0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
   } else { idleT += dt; target.x = C.MW / 2 + Math.sin(idleT * 0.05) * 900; target.z = C.MH / 2 + Math.sin(idleT * 0.07) * 700; }
   target.x = cl(target.x, 110, C.MW - 110); target.z = cl(target.z, 150, C.MH - 60); target.y = 0;
@@ -2185,7 +2185,7 @@ let meIdNow = 0; const meId = () => meIdNow;
 // Falling in battle: the knees give way and the body drops on its back, its face or its side; beasts roll over, flyers tumble out of the sky,
 // carts break down and plants wilt. The fallen lie still for a moment, then sink into the ground.
 const FALL_T = 3.2;   // seconds from the last blow until the body is gone
-let fellAt = null;
+let fellAt = null, peekAt = null;   // peekAt: a finger on the minimap looks there
 function dying(v, d) {
   const R = v.rig, I = R.inner, END = FALL_T, rest = 1.5;
   if (d > END) { R.root.visible = false; return false; }
@@ -2440,7 +2440,7 @@ window.R3 = {
   init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
-  setAim(a) { aim = a; },
+  setAim(a) { aim = a; }, peek(p) { peekAt = p; },
   setGuide(p) { guideAt = p; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },

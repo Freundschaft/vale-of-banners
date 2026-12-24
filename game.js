@@ -2896,6 +2896,8 @@ function hover() {
   else if (sh) cur = isFount(sh) ? 'hand' : 'shop';
   else if (h) cur = 'hand';
   if ((cv.dataset.cur || '') !== cur) cv.dataset.cur = cur;
+  const gl = $('aimGlow'), lit = !!at && /^aim./.test(cur); if (gl.hidden === lit) gl.hidden = !lit;
+  if (lit) { if (gl.dataset.c !== cur) gl.dataset.c = cur; gl.style.transform = `translate(${at.x}px,${at.y}px)`; }
 }
 cv.addEventListener('pointerleave', () => { mouseAt = null; if (G) hover(); });
 setInterval(() => { if (G && mouseAt && !document.hidden) hover(); }, 120);   // soldiers walk under a still mouse too

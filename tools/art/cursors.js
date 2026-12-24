@@ -5,7 +5,7 @@
 const A = root.ValeArt;
 const STEEL = ['#f4f7fb', '#b3becb', '#7d8a9b', '#465061'], GOLD = ['#fff0b8', '#e9b94c', '#b07a22', '#6a4210'], DULL = ['#b9b4ac', '#8d8880', '#66625c', '#3d3a36'];
 const RED = ['#ffd0c0', '#f0452e', '#8c1410'], BLUE = ['#dff2ff', '#3f9bf0', '#123f86'], GREEN = ['#e6ffd0', '#5fd23c', '#1c6a18'], AMBER = ['#fff6d0', '#ffb02e', '#8a4a08'], GREY = ['#d0d0d0', '#808080', '#3a3a3a'];
-const INK = '#140d08';
+let INK = '#140d08';
 function poly(g, p, fill) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } }
 function edge(g, p, w) { poly(g, p); g.lineJoin = 'round'; g.lineWidth = w || 2.6; g.strokeStyle = INK; g.stroke(); }
 function line(g, a, b, c, w) { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
@@ -47,7 +47,7 @@ const LIT = {
   pal: ['60,235,50', ['#efffd8', '#4fe03a', '#1c9a18', '#0a4a08'], ['#f4ffe4', '#3fd62c', '#148a10']],
   neu: ['255,205,30', ['#fffbd8', '#ffd226', '#c98f08', '#5a3c00'], ['#fffce6', '#ffc814', '#b87e00']],
 };
-const PLAIN = [['#f4f7fb', '#a9b3bf', '#707c8a', '#3a434f'], ['#eef2f6', '#8f9aa8', '#5a6573']];
+const PLAIN = [['#e2e2e2', '#cfcfcf', '#bdbdbd', '#a8a8a8'], ['#e4e4e4', '#c6c6c6', '#b4b4b4']];   // pale and flat, as if switched off
 function aimIn(g, ring, blades) { const keep = GOLD.slice(); GOLD.splice(0, 4, ...ring); aim(g, blades); GOLD.splice(0, 4, ...keep); }
 function aimLit(g, [glow, ring, blades]) {
   for (const [r, a] of [[15.5, 0.5], [11, 0.55]]) { const q = g.createRadialGradient(16, 16, 1, 16, 16, r); q.addColorStop(0, `rgba(${glow},${a})`); q.addColorStop(0.7, `rgba(${glow},${a * 0.8})`); q.addColorStop(1, `rgba(${glow},0)`); g.fillStyle = q; g.fillRect(0, 0, 32, 32); }
@@ -66,7 +66,7 @@ function beam(g) { for (const [w, c] of [[4.2, INK], [1.8, GOLD[1]]]) { line(g, 
 
 const SET = {
   point: g => spear(g, STEEL, BLUE, {s: 1.14}), hand: g => spear(g, GOLD, AMBER, {s: 1.14}), attack: g => sword(g),
-  steer: g => { chevrons(g); spear(g, STEEL, GREEN, {s: 0.86}); }, aim: g => aimIn(g, ...PLAIN), aimfoe: g => aimLit(g, LIT.foe), aimpal: g => aimLit(g, LIT.pal), aimneu: g => aimLit(g, LIT.neu),
+  steer: g => { chevrons(g); spear(g, STEEL, GREEN, {s: 0.86}); }, aim: g => { const k = INK; INK = '#6a6a6a'; aimIn(g, ...PLAIN); INK = k; }, aimfoe: g => aimLit(g, LIT.foe), aimpal: g => aimLit(g, LIT.pal), aimneu: g => aimLit(g, LIT.neu),
   shop: g => { spear(g, GOLD, AMBER, {s: 0.86}); coin(g); }, no: g => { spear(g, DULL, GREY, {s: 0.9}); bar(g); }, help: g => { spear(g, STEEL, BLUE, {s: 0.86}); quest(g); }, text: g => beam(g),
 };
 root.ValeCursors = {};

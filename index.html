@@ -171,6 +171,16 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .arow .its{display:grid;grid-template-columns:repeat(6,26px);gap:2px}
 .arow .its img,.arow .its span{width:26px;height:26px;border:1px solid #000;background:#0a0806;display:block}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+/* volume sliders: a carved groove in a gold frame, filled red up to a ruby handle. --p is set by the script at the end of the page */
+.vols{display:grid;grid-template-columns:auto 210px 30px;gap:4px 14px;align-items:center;justify-content:center;margin-top:16px;color:var(--hi);font:400 16px/1 var(--fh);text-shadow:0 1px 1px #000}
+.vols label{text-align:right}.vols output{text-align:left;color:var(--dim);font:700 14px/1 "Alegreya Sans";font-variant-numeric:tabular-nums}
+.sld{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;outline:0;cursor:var(--c-hand);--p:calc(13px + (100% - 26px)*var(--v,.5))}
+.sld::-webkit-slider-runnable-track{box-sizing:border-box;height:14px;border:2px solid;border-color:#ffe08a #b8822f #7a531c #b8822f;border-radius:3px;box-shadow:0 0 0 1px #000,inset 0 2px 4px #000,inset 0 0 0 1px #000;background:linear-gradient(90deg,#0000 0 var(--p),#0b0a0e var(--p)),linear-gradient(#e2473f,#a31e24 50%,#6c1016)}
+.sld::-moz-range-track{box-sizing:border-box;height:14px;border:2px solid;border-color:#ffe08a #b8822f #7a531c #b8822f;border-radius:3px;box-shadow:0 0 0 1px #000,inset 0 2px 4px #000,inset 0 0 0 1px #000;background:linear-gradient(90deg,#0000 0 var(--p),#0b0a0e var(--p)),linear-gradient(#e2473f,#a31e24 50%,#6c1016)}
+.sld::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-8px;box-sizing:border-box;width:26px;height:26px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M13 0 26 13 13 26 0 13z' fill='%23000'/%3E%3Cpath d='M13 1.6 24.4 13 13 24.4 1.6 13z' fill='%23d9a441'/%3E%3Cpath d='M13 1.6 24.4 13H1.6z' fill='%23ffe08a'/%3E%3Cpath d='M13 4.6 21.4 13 13 21.4 4.6 13z' fill='%23200'/%3E%3Cpath d='M13 5.6V13H5.6z' fill='%23ff7a6a'/%3E%3Cpath d='M13 5.6 20.4 13H13z' fill='%23d8323a'/%3E%3Cpath d='M5.6 13H13v7.4z' fill='%23b01e2a'/%3E%3Cpath d='M13 13h7.4L13 20.4z' fill='%237c0f1c'/%3E%3C/svg%3E") center/100% 100% no-repeat;}
+.sld::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M13 0 26 13 13 26 0 13z' fill='%23000'/%3E%3Cpath d='M13 1.6 24.4 13 13 24.4 1.6 13z' fill='%23d9a441'/%3E%3Cpath d='M13 1.6 24.4 13H1.6z' fill='%23ffe08a'/%3E%3Cpath d='M13 4.6 21.4 13 13 21.4 4.6 13z' fill='%23200'/%3E%3Cpath d='M13 5.6V13H5.6z' fill='%23ff7a6a'/%3E%3Cpath d='M13 5.6 20.4 13H13z' fill='%23d8323a'/%3E%3Cpath d='M5.6 13H13v7.4z' fill='%23b01e2a'/%3E%3Cpath d='M13 13h7.4L13 20.4z' fill='%237c0f1c'/%3E%3C/svg%3E") center/100% 100% no-repeat;}
+.sld:hover::-webkit-slider-thumb,.sld:focus-visible::-webkit-slider-thumb{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M13 0 26 13 13 26 0 13z' fill='%23000'/%3E%3Cpath d='M13 1.6 24.4 13 13 24.4 1.6 13z' fill='%23d9a441'/%3E%3Cpath d='M13 1.6 24.4 13H1.6z' fill='%23ffe08a'/%3E%3Cpath d='M13 4.6 21.4 13 13 21.4 4.6 13z' fill='%23200'/%3E%3Cpath d='M13 5.6V13H5.6z' fill='%23ffb3a0'/%3E%3Cpath d='M13 5.6 20.4 13H13z' fill='%23ff5a55'/%3E%3Cpath d='M5.6 13H13v7.4z' fill='%23dc3040'/%3E%3Cpath d='M13 13h7.4L13 20.4z' fill='%23a01828'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 0 4px #ff9a50)}
+.sld:hover::-moz-range-thumb,.sld:focus-visible::-moz-range-thumb{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M13 0 26 13 13 26 0 13z' fill='%23000'/%3E%3Cpath d='M13 1.6 24.4 13 13 24.4 1.6 13z' fill='%23d9a441'/%3E%3Cpath d='M13 1.6 24.4 13H1.6z' fill='%23ffe08a'/%3E%3Cpath d='M13 4.6 21.4 13 13 21.4 4.6 13z' fill='%23200'/%3E%3Cpath d='M13 5.6V13H5.6z' fill='%23ffb3a0'/%3E%3Cpath d='M13 5.6 20.4 13H13z' fill='%23ff5a55'/%3E%3Cpath d='M5.6 13H13v7.4z' fill='%23dc3040'/%3E%3Cpath d='M13 13h7.4L13 20.4z' fill='%23a01828'/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 0 4px #ff9a50)}
 /* grey means: cannot be used right now. Nothing else may look like this */
 .btn:disabled,.btn:disabled:hover{filter:saturate(.28) brightness(.8) contrast(1.1);color:#fff1d0;cursor:var(--c-no)}
 #cv[data-cur=hand]{cursor:var(--c-hand)}#cv[data-cur=attack]{cursor:var(--c-attack)}#cv[data-cur=steer]{cursor:var(--c-steer)}#cv[data-cur=aim]{cursor:var(--c-aim)}#cv[data-cur=aimfoe]{cursor:var(--c-aimfoe)}#cv[data-cur=aimpal]{cursor:var(--c-aimpal)}#cv[data-cur=aimneu]{cursor:var(--c-aimneu)}#cv[data-cur=shop]{cursor:var(--c-shop)}body[data-targ=move] #mini{cursor:var(--c-aim)}body[data-targ=amove] #mini{cursor:var(--c-aim)}body[data-targ=cast] #mini{cursor:var(--c-no)}
@@ -515,7 +525,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .touch:is(.picked,.sheet) #guide{display:none}
 .touch #fallen{top:44px;padding:4px 0 8px;width:260px}.touch #fallen span{font-size:17px}.touch #fallenN{font-size:56px;line-height:54px}.touch #fallen small{font-size:12px}
 .small #score{top:36px;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);overflow:auto;padding:4px 6px;touch-action:pan-x pan-y;font-size:13px;border-width:8px}
-.small #finale{padding-bottom:0}.small #endB table{min-width:560px;font-size:13px}.small #endB th{font-size:11px;padding:3px 2px}.small #endB td{padding:2px}.small #endB .its img,.small #endB .its i{width:17px;height:17px;margin:0}.small #end h2{font-size:32px}.small #end .panel{padding:8px 12px}
+.small #finale{padding-bottom:0}.small .vols{margin-top:8px;gap:0 14px;font-size:15px}.small #endB table{min-width:560px;font-size:13px}.small #endB th{font-size:11px;padding:3px 2px}.small #endB td{padding:2px}.small #endB .its img,.small #endB .its i{width:17px;height:17px;margin:0}.small #end h2{font-size:32px}.small #end .panel{padding:8px 12px}
 .small .fpanel{bottom:auto;top:40px;max-height:calc(100dvh - 50px);overflow:auto;touch-action:pan-y}
 .small #soloGo{position:fixed;right:calc(14px + var(--sr));bottom:12px;z-index:4;height:44px;line-height:42px;font-size:18px;box-shadow:0 0 0 1px #000,0 4px 14px #000}
 .touch #chatw{bottom:auto;top:44px;left:calc(var(--mw) + 80px + var(--sl))}
@@ -694,7 +704,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
 
   <section class="ovl" id="paused" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn fsBtn" type="button">Full screen</button><button class="btn" id="guideBtn" type="button">First steps</button><button class="btn fbBtn" type="button">Send feedback</button><button class="btn" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn fsBtn" type="button">Full screen</button><button class="btn" id="guideBtn" type="button">First steps</button><button class="btn fbBtn" type="button">Send feedback</button><button class="btn" id="quitBtn" type="button">Leave game</button></div><div class="vols"><label for="musicVol">Music</label><input class="sld" type="range" id="musicVol" min="0" max="100" step="5" value="50"><output for="musicVol">50</output><label for="sfxVol">Sound effects</label><input class="sld" type="range" id="sfxVol" min="0" max="100" step="5" value="80"><output for="sfxVol">80</output><label for="voiceVol">Hero voices</label><input class="sld" type="range" id="voiceVol" min="0" max="100" step="5" value="80"><output for="voiceVol">80</output></div></div>
   </section>
 
   <section class="ovl" id="prepOv" hidden>
@@ -717,17 +727,20 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122425';</script>
+<script>window.VALE_V = '2026122426';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122425"></script>
-<script src="render3d.js?v=2026122425"></script>
-<script src="game.js?v=2026122425"></script>
+<script src="icons.js?v=2026122426"></script>
+<script src="render3d.js?v=2026122426"></script>
+<script src="game.js?v=2026122426"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122425"></script>
-<script src="music.js?v=2026122425"></script>
-<script src="guide.js?v=2026122425"></script>
-<script src="net.js?v=2026122425"></script>
-<script src="gamelist.js?v=2026122425"></script>
-<script src="lobby.js?v=2026122425"></script>
+<script src="voice.js?v=2026122426"></script>
+<script src="music.js?v=2026122426"></script>
+<script src="guide.js?v=2026122426"></script>
+<script src="net.js?v=2026122426"></script>
+<script src="gamelist.js?v=2026122426"></script>
+<script src="lobby.js?v=2026122426"></script>
+<script>/* volume sliders: how far the groove is filled, and the number beside it */
+{const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
+const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>
 </body>
 </html>

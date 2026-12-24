@@ -1514,16 +1514,16 @@ const MADE = {
 const CAST_SND = {ember: 'cast', barrage: 'cast', wisp: 'cast', fury: 'cast', titan: 'cast', hurl: 'swing', shatter: 'wind', lunge: 'swing', whirl: 'swing', gale: 'wind', rime: 'frost', chain: 'zap',
   mend: 'magic', tide: 'magic', ward: 'magic', siphon: 'dark', hush: 'dark', veil: 'dark', eclipse: 'dark', roots: 'rock', grove: 'rock', clay: 'rock', wardens: 'rock', turret: 'clang'};
 const LAND_SND = {shatter: 'rock', barrage: 'boom', eclipse: 'boom'};
-const ALIKE = {thunk: 'hit', burn: 'boom', rock: 'boom', frost: 'zap', wind: 'swing', dark: 'cast', bolt: 'magic', bolthit: 'magic'};   // what stands in for a sound that did not load
+const ALIKE = {thunk: 'hit', burn: 'boom', rock: 'boom', frost: 'zap', wind: 'swing', dark: 'cast', bolt: 'magic', bolthit: 'magic', recall: 'magic', teleport: 'magic'};   // what stands in for a sound that did not load
 const lanceHits = new WeakMap();
-const PEAK = {burn: 0.34, rock: 0.45, frost: 0.28, wind: 0.28, dark: 0.26, bolt: 0.2, bolthit: 0.16, thunk: 0.2, hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
+const PEAK = {recall: 0.26, teleport: 0.34, burn: 0.34, rock: 0.45, frost: 0.28, wind: 0.28, dark: 0.26, bolt: 0.2, bolthit: 0.16, thunk: 0.2, hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
 const made = {}, lastMade = {}; let room = null;
 function makeSound(name) {
   return Array.from({length: name === 'crumble' ? 1 : 4}, () => {
     const d = MADE[name](), n = d.length; let p = 0; for (const x of d) p = Math.max(p, Math.abs(x));
     const b = AC.createBuffer(1, n, SR), o = b.getChannelData(0), end = 0.02 * SR; for (let i = 0; i < n; i++) o[i] = d[i] / p * Math.min(1, (n - i) / end); return b; });
 }
-function playMade(name, t, v) {
+function playMade(name, t, v, skip) {
   const list = made[name] || (made[name] = makeSound(ALIKE[name] || name));
   if (!room) {   // a little open-air echo
     room = AC.createConvolver(); const sr = AC.sampleRate, b = AC.createBuffer(2, Math.floor(0.5 * sr), sr);   // an echo must have the sound card's own rate
@@ -1531,12 +1531,13 @@ function playMade(name, t, v) {
     room.buffer = b; const w = AC.createGain(); w.gain.value = 0.3; room.connect(w); w.connect(master);
   }
   let i = Math.floor(Math.random() * list.length); if (i === lastMade[name]) i = (i + 1) % list.length; lastMade[name] = i;
-  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = rr(0.88, 1.13); g.gain.value = PEAK[name] * Math.min(1.6, v);
-  s.connect(g); g.connect(master); g.connect(room); s.start(t, s.buffer.from || 0);
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = name === 'recall' ? 1 : rr(0.88, 1.13); g.gain.value = PEAK[name] * Math.min(1.6, v);
+  s.connect(g); g.connect(master); g.connect(room); s.start(t, (s.buffer.from || 0) + Math.min(skip || 0, s.buffer.duration * 0.8));
+  return {s, g};
 }
 // made a few at a time while the hero is being chosen, so the first fight does not stutter
 // The recorded-sounding set (assets/sfx, see tools/sfx) takes their place as soon as it is loaded; the made ones stay as a fallback.
-const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap'];
+const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap', 'recall', 'teleport'];
 function loadSounds() {
   for (const n of REC) fetch('assets/sfx/' + n + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
     const d = b.getChannelData(0); let p = 0, i = 0; for (const x of d) p = Math.max(p, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < p * 0.02) i++;
@@ -1544,9 +1545,27 @@ function loadSounds() {
     made[n] = [b];
   }).catch(() => { /* keep the made one */ });
 }
+// The recall swells for three seconds (a Homing Feather takes only the last one) and breaks off when it is interrupted.
+function recallSound(e, v, G) {
+  const own = e.id === meIdNow, on = !e.dead && e.recall > 0;
+  if (on && v.rec !== e.recall) {
+    if (v.recS) hushSound(v.recS);
+    v.rec = e.recall; v.recCd = e.recallCd;
+    v.recS = isHidden(e) ? null : sfx('recall', e.x, e.y, own ? 1.2 : 0.6, own, Math.max(0, 3 - (e.recall - G.t)));
+  } else if (!on && v.rec) {
+    const home = !e.dead && e.recallCd !== v.recCd;   // the waiting time starts only when the recall went through
+    if (v.recS) hushSound(v.recS);
+    v.rec = 0; v.recS = null;
+    if (!home) return;
+    if (own) sfx('teleport', undefined, undefined, 1, true);   // heard wherever the camera is
+    else { if (visAt(v.lx, v.ly) || e.team === myTeam) sfx('teleport', v.lx, v.ly, 0.6); if (!isHidden(e)) sfx('teleport', e.x, e.y, 0.6); }
+  }
+}
+function hushSound(p) { try { const t = AC.currentTime; p.g.gain.setTargetAtTime(0, t, 0.05); p.s.stop(t + 0.3); } catch (x) { /* it is over already */ } }
 function warmSounds() { loadSounds(); const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
 // own: your hero's sounds are never swallowed by the same sound from somebody else
-function sfx(name, x, z, vol, own) {
+// skip: seconds to leave out at the beginning. The fight sounds give back what is playing, so it can be cut short.
+function sfx(name, x, z, vol, own, skip) {
   if (!AC || muted || sfxVol <= 0 || AC.state !== 'running') return;
   const d = x === undefined ? 0 : Math.hypot(x - target.x, z - target.z);
   const v = (vol || 1) * Math.pow(cl(1 - d / 1300, 0, 1), 1.6);
@@ -1554,7 +1573,7 @@ function sfx(name, x, z, vol, own) {
   const gap = {thunk: 0.08, hit: 0.06, arrow: 0.07, die: 0.08, coin: 0.05, zap: 0.05, magic: 0.1, boom: 0.12}[name] || 0.05, key = own ? name + '*' : name;
   if (now - (lastSnd[key] || 0) < gap) return; lastSnd[key] = now;
   const t = AC.currentTime + 0.005;
-  if (MADE[name] || ALIKE[name]) { playMade(name, t, v); return; }
+  if (MADE[name] || ALIKE[name]) return playMade(name, t, v, skip);
   switch (name) {
     case 'coin': tone('sine', 1320, 1320, t, 0.002, 0.08, 0.18 * v); tone('sine', 1980, 1980, t + 0.06, 0.002, 0.12, 0.14 * v); break;
     case 'level': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, t + i * 0.09, 0.01, 0.3, 0.2 * v)); break;
@@ -1801,8 +1820,9 @@ function frameGame(G, me, dt) {
       v.hp = e.hp;
       continue;
     }
-    // heroes: death & respawn
+    // heroes: recall, death & respawn
     if (e.kind === 'hero') {
+      recallSound(e, v, G);
       if (e.dead && !v.wasDead) { v.wasDead = true; v.deadAt = now; sfx('die', e.x, e.y, 1.3); emit(e.x, gh + 10, e.y, 14, {col: '#8a7a5a', up: 30, spread: 40, life: 1, size: 16, grow: 1}); }
       if (!e.dead && v.wasDead) { v.wasDead = false; R.inner.rotation.set(0, 0, 0); R.inner.position.set(0, 0, 0); R.root.visible = true; v.lx = e.x; v.ly = e.y; emit(e.x, gh + 5, e.y, 30, {add: 1, col: [TEAMC[e.team], '#fff1c9'], up: 70, spread: 30, life: 1.2, size: 10}); }
       if (e.dead) { dying(v, now - v.deadAt); continue; }

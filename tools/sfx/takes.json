@@ -15,4 +15,6 @@
  "burn": {"file": "t7/burn-1.wav", "a": 0, "b": 0.7, "fade": 0.4, "level": 0.33},
  "bolt": {"file": "t7/bolt-1.wav", "a": 0, "b": 0.5, "fade": 0.35, "level": 0.28},
  "bolthit": {"file": "t7/bolthit-1.wav", "a": "on", "b": 0.32, "fade": 0.15, "level": 0.28},
- "zap": {"file": "t8/zapb-1.wav", "a": "on", "b": 0.8, "fade": 0.35, "level": 0.33}}
+ "zap": {"file": "t8/zapb-1.wav", "a": "on", "b": 0.8, "fade": 0.35, "level": 0.33},
+ "recall": {"file": "t9/recall-1.wav", "a": 0.15, "b": 3.0, "fade": 0.2, "level": 0.3, "even": 0.55},
+ "teleport": {"file": "t9/teleport-1.wav", "a": 0, "b": 1.3, "fade": 0.4, "level": 0.35}}

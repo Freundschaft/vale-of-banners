@@ -191,14 +191,14 @@ const ARMORY = {
 
 const HEROES = [
   {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
-  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 470, dmg: 27, ai: 1.35, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
+  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 465, dmg: 27, ai: 1.38, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
   {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 890, dmg: 30, ai: 1.65, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
-  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 820, dmg: 33, ai: 1.5, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
+  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 890, dmg: 37, ai: 1.5, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
   {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
   {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 600, dmg: 29, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
   {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 460, dmg: 27, ai: 1.25, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
-  {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 560, dmg: 33, ai: 1.3, rng: 70, ms: 231, ar: 2, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
-  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 15% more health and deal 8% more damage.'},
+  {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 610, dmg: 35, ai: 1.3, rng: 70, ms: 231, ar: 3, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
+  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 480, dmg: 23, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 10% more health and deal 5% more damage.'},
   {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 580, dmg: 30, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
 ];
 const ATTR = {str: 'Strength', agi: 'Agility', int: 'Intelligence'};
@@ -752,7 +752,7 @@ function hurt(t, amt, src, atk, quiet, ty) {
     stopRecall(t); t.hurtT = G.t;
     // remember which enemy heroes hurt this hero (summons count for their owner), for assists
     const by = src && (src.kind === 'hero' ? src : src.kind === 'summon' ? get(src.owner) : null);
-    if (by && by.team !== t.team) { if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; by.aggroT = G.t; }
+    if (by && by.team !== t.team) { t[atk ? 'tkA' : 'tkS'] = (t[atk ? 'tkA' : 'tkS'] || 0) + d; if (!t.dmgBy) t.dmgBy = {}; t.dmgBy[by.id] = G.t; by.aggroT = G.t; }
   }
   if (atk && t.sp === 'thorns' && src && !src.dead && src.id !== undefined && dist(t, src) < 160) hurt(src, d * 0.3, t, false);
   if (atk && t.kind === 'hero' && src && !src.dead && dist(t, src) < 220) {
@@ -866,7 +866,8 @@ function die(t, src) {
     if (k && k.kind === 'hero') { gainGold(k, (t.bty || 10) * rnd(0.8, 1.2), true, t); k.ck++; }   // a last hit pays the bounty, give or take a fifth
     else if (t.kind === 'creep') { G.ak[kt]++; for (const h of heroes) h.gold += 1; }  // soldiers killed by soldiers bring every hero on that side a single coin: the money is in last hits
   } else if (t.kind === 'hero') {
-    t.deaths++; t.respawn = G.t + 6 + t.lvl * 1.5; t.ord = null; t.recall = 0; t.goHome = 0;
+    t.deaths++; t.respawn = G.t + 6 + t.lvl * 1.5; t.ord = null; t.recall = 0; t.goHome = 0; t.nerve = undefined;
+    if (k && k.kind === 'hero') for (const id of G.slots[t.team]) { const h = get(id); if (!h.wary) h.wary = {}; h.wary[k.id] = (h.wary[k.id] || 0) + (h === t ? 1 : 0.4); }
     const loss = Math.min(t.gold, 15 * t.lvl); t.gold -= loss;
     if (k && k.kind === 'hero') {
       gainGold(k, 40 + 15 * t.lvl, true); k.kills++; k.ap++; if (k.ai) aiLearn(k);
@@ -1172,10 +1173,15 @@ function useItem(h, i) {
   if (--it.c <= 0) h.items[i] = null;
   return '';
 }
+// what enemy heroes hurt this one with: 1 = mostly skills, -1 = mostly blows, 0 = both or too early to say
+function hurtMost(h) { const a = h.tkA || 0, k = h.tkS || 0; return a + k < 1200 ? 0 : k > a * 1.4 ? 1 : a > k * 1.4 ? -1 : 0; }
 function aiItems(h, budget = h.gold) {
   const spent0 = h.gold;
   const pa = {str: 'girdle', agi: 'slippers', int: 'mantle'}[hdef(h).pri];
   const want = h.ranged ? ['circlet', 'gaunt', pa, 'ring', 'gloves', 'blade', 'boots', 'heart', 'crown', 'gsword'] : ['gaunt', 'jerkin', pa, 'ring', 'boots', 'blade', 'pauld', 'heart', 'crown', 'gsword'];
+  // the last one it can pay for is bought: against skills health comes first, against blows armour
+  const up = {1: ['ring', 'heart'], '-1': ['jerkin', 'pauld']}[hurtMost(h)];
+  if (up) for (const id of up) { const i = want.indexOf(id); if (i >= 0) want.splice(i, 1); want.push(id); }
   for (let k = 0; k < 2; k++) {
     const left = budget - (spent0 - h.gold);
     const opts = want.filter(id => !h.items.some(x => x && x.id === id) && ITEMS[id].cost <= left * (h.items.indexOf(null) >= 0 ? 0.9 : 0.7));
@@ -1196,6 +1202,8 @@ function aiWant(h) {
   const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
   if (h.lvl < 6 || gear < 3 || rand() > 0.5) return null;
   const opts = AI_BEST[hdef(h).pri].filter(id => !h.items.some(x => x && x.id === id) && ITEMS[id].cost <= h.gold + 1300);   // nothing that would take half the match to save for
+  const vs = {1: 'starcl', '-1': 'bplate'}[hurtMost(h)];   // the cloak against skills, the plate against blows
+  if (vs && !h.items.some(x => x && x.id === vs) && ITEMS[vs].cost <= h.gold + 1300 && rand() < 0.6) return h.want = vs;
   return h.want = opts.length ? pick(opts) : null;
 }
 // errands between the lanes: the treasure or relic the hero has saved for, or strong draughts when the apothecary is close. False when there is nothing to do.
@@ -1229,7 +1237,7 @@ function restockMerchant() { G.merch.stock = MERCH_POOL.slice(); }
 function aiShop(h) {
   h.lastShop = G.t;
   aiLearn(h);
-  if (!h.items.some(x => x && x.id === 'potH')) buyItem(h, 'potH');
+  for (let i = h.items.reduce((n, x) => n + (x && x.id === 'potH' ? x.c : 0), 0); i < (h.lvl >= 5 ? 2 : 1); i++) buyItem(h, 'potH');
   // a hero that has fallen behind on gear for its level gets some of the purse first
   const gear = h.items.filter(x => x && !ITEMS[x.id].use).length;
   if (gear < Math.floor(h.lvl / 2.5)) aiItems(h, h.gold * 0.6);
@@ -1362,6 +1370,7 @@ function cast(h, id, aim) {
   const ang = datan2(aim.y - h.y, aim.x - h.x);
   const dA = dhypot(aim.x - h.x, aim.y - h.y);
   h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; h.castS = id; unveil(h);
+  if (!h.shown) h.shown = {}; h.shown[id] = (h.shown[id] || 0) + 1;   // from now on the computer heroes reckon with it
   const f0 = G.fx.length, p0 = G.pend.length;
   const col = h.team ? '#ff8f8f' : '#ffd88a';
   switch (id) {
@@ -1500,7 +1509,7 @@ function summon(h, o) {
   const kin = h.innate === 'kin';
   const life = o.life; delete o.life;
   return add(Object.assign({kind: 'summon', team: h.team, owner: h.id, lane: h.lane, wp: 0, acqT: 0, tgt: 0, fa: 0, until: G.t + life}, o,
-    {mhp: Math.round(o.mhp * (kin ? 1.15 : 1)), dmg: o.dmg * (kin ? 1.08 : 1)}));
+    {mhp: Math.round(o.mhp * (kin ? 1.1 : 1)), dmg: o.dmg * (kin ? 1.05 : 1)}));
 }
 
 /* ---------- AI ---------- */
@@ -1518,8 +1527,72 @@ function frontPoint(h) {
   return tw ? {x: tw.x + (h.team ? -60 : 60), y: tw.y} : {x: CASTLE[h.team].x, y: CASTLE[h.team].y};
 }
 const enemiesNear = (h, r) => G.ents.filter(e => !e.dead && e.team !== h.team && e.kind !== 'npc' && e.kind !== 'wild' && dist(e, h) < r && canSee(h.team, e));
+// What a hero could do to another one within a second or two: the skills that are ready and reach that far, and a few blows.
+// wise: only what this hero has already shown in the match. The first time a skill comes as a surprise.
+// [damage at level l, reach including the area]
+const BURST = {ember: [l => 60 + 35 * l, 480], shatter: [l => 50 + 28 * l, 600], lunge: [l => 40 + 22 * l, 530], whirl: [l => 40 + 26 * l, 210], rime: [l => 30 + 18 * l, 250], hurl: [l => 50 + 25 * l, 430],
+  siphon: [l => 45 + 22 * l, 390], gale: [l => 40 + 22 * l, 300], roots: [l => 20 + 12 * l, 500], hush: [l => 20 + 12 * l, 600], chain: [l => 120 + 80 * l, 480], barrage: [l => 180 + 120 * l, 620], eclipse: [l => 250 + 175 * l, 700]};
+function burstOf(a, t, wise) {
+  const known = id => !wise || !!(a.shown && a.shown[id]);
+  const d = dist(a, t); let sk = 0, mp = a.mp;
+  if (!(a.silT > G.t)) for (const s of a.skills) {
+    const b = BURST[s.id]; if (!b || !known(s.id) || d > b[1] + 40 || (a.cds[s.id] || 0) > 0.6 || mp < SK[s.id].mp) continue;
+    mp -= SK[s.id].mp; sk += b[0](s.l);
+  }
+  const ar = Math.max(0, armorOf(t)), k = (1 - (0.06 * ar) / (1 + 0.06 * ar)) * (t.innate === 'wall' ? 0.85 : 1), leap = tierOf(a, 'lunge') && known('lunge') && !((a.cds.lunge || 0) > 0.6) ? 420 : 0;
+  return k * (sk * (1 + (a.spAmp || 0)) * TYPES.spell.hero * (1 - (t.spellRes || 0)) + (d < a.rng + 120 + leap ? 2.5 * dmgOf(a) : 0));
+}
+const heroesBy = (h, r, own) => G.ents.filter(e => e.kind === 'hero' && !e.dead && e !== h && (e.team === h.team) === !!own && dist(e, h) < r && canSee(h.team, e));
+// what the enemy heroes close by could do to this one, taken more seriously the more often they have killed it or its friends; friends beside it draw some of that away
+// A tower or the castle of its own side that this hero reaches before its pursuer
+function aiHaven(h, f) {
+  let best = CASTLE[h.team], bd = dist(h, best);
+  for (const e of G.ents) if (e.kind === 'tower' && e.team === h.team && !e.dead) { const d = dist(h, e); if (d < bd && (!f || d < dist(f, e) + 40)) { bd = d; best = e; } }
+  return best;
+}
+// running from somebody faster costs blows all the way to the next tower
+function chaseOf(f, h) {
+  if (dist(f, h) > 480 || runSpeed(f) < runSpeed(h) * 1.02 && !f.ranged) return 0;
+  const way = Math.max(0, dist(h, aiHaven(h, f)) - 300) / runSpeed(h), ar = Math.max(0, armorOf(h));
+  return Math.min(7, way) / atkTime(f) * 0.6 * dmgOf(f) / (1 + 0.06 * ar);
+}
+// would it win a fight to the end against this one? Skills first, then blows
+function wouldWin(h, f) {
+  const dps = (a, t) => dmgOf(a) / atkTime(a) / (1 + 0.06 * Math.max(0, armorOf(t)));
+  return Math.max(1, f.hp - burstOf(h, f)) / dps(h, f) < Math.max(1, h.hp - burstOf(f, h, 1)) / dps(f, h) * 0.9;
+}
+function aiDanger(h, foes) { const n = foes.length; if (!n) return 0; const own = heroesBy(h, 450, 1).length; return foes.reduce((s, f) => s + (burstOf(f, h, 1) + chaseOf(f, h)) * (1 + Math.min(0.5, 0.12 * ((h.wary || {})[f.id] || 0))), 0) * (own >= n ? 0.7 : 1); }
+// getting away: whatever stops or slows the pursuer, or carries this hero off
+function aiEscape(h, foes) {
+  const f = foes.slice().sort((a, b) => dist(a, h) - dist(b, h))[0]; if (!f) return false;
+  const d = dist(f, h), F = FOUNT[h.team], a = datan2(F.y - h.y, F.x - h.x), has = id => tierOf(h, id) && !cantCast(h, id);
+  if (has('ward') && h.hp < h.mhp * 0.5) cast(h, 'ward', h);
+  if (has('mend')) cast(h, 'mend', h);
+  if (d < 420 && has('hurl') && !cast(h, 'hurl', {x: f.x, y: f.y, id: f.id})) return false;
+  if (d < 400 && has('roots') && !cast(h, 'roots', f)) return false;
+  if (d < 220 && has('rime')) cast(h, 'rime', h);
+  if (d < 260 && has('gale')) cast(h, 'gale', f);
+  if (has('veil') && !cast(h, 'veil', h)) return false;
+  if (d < 420 && dist(h, F) > 700 && has('lunge')) return !cast(h, 'lunge', {x: h.x + dcos(a) * 420, y: h.y + dsin(a) * 420});
+  return false;
+}
+// steps out of a marked area before it strikes; the more often it has seen that skill, the better it gets at this
+function aiDodge(h) {
+  for (const q of G.pend) {
+    if (q.team === h.team || q.at - G.t < 0.1) continue;
+    const d = dhypot(h.x - q.x, h.y - q.y); if (d > q.r + h.r) continue;
+    if (!q.saw) q.saw = {}; if (q.saw[h.id] === undefined) q.saw[h.id] = rand() < Math.min(0.85, 0.3 + 0.1 * (((get(q.sid) || {}).shown || {})[q.sn] || 0)) ? 1 : 0;
+    if (!q.saw[h.id]) continue;
+    const a = d > 5 ? datan2(h.y - q.y, h.x - q.x) : datan2(FOUNT[h.team].y - h.y, FOUNT[h.team].x - h.x), go = q.r + h.r + 30;
+    h.ord = {t: 'move', x: clamp(q.x + dcos(a) * go, 20, MW - 20), y: clamp(q.y + dsin(a) * go, 20, MH - 20)}; return true;
+  }
+  return false;
+}
 function aiThink(h) {
-  if (h.hp < h.mhp * 0.4) { let i = h.items.findIndex(x => x && x.id === 'potX'); if (i < 0) i = h.items.findIndex(x => x && x.id === 'potH'); if (i >= 0) useItem(h, i); }
+  if (h.nerve === undefined) h.nerve = 0.8 + 0.45 * rand();   // how long it dares to stay: different after every trip home, so nobody can count on it
+  if (!h.recall && aiDodge(h)) return;
+  const rivals = heroesBy(h, 650), danger = aiDanger(h, rivals);
+  if (h.hp < h.mhp * 0.4 || (danger > h.hp && h.hp < h.mhp * 0.65)) { let i = h.items.findIndex(x => x && x.id === 'potX'); if (i < 0) i = h.items.findIndex(x => x && x.id === 'potH'); if (i >= 0) useItem(h, i); }
   else if (!(h.elxT > G.t) && enemiesNear(h, 450).some(e => e.kind === 'hero')) { const i = h.items.findIndex(x => x && x.id === 'elixir'); if (i >= 0) useItem(h, i); }
   const F = FOUNT[h.team];
   // passing the fountain (after a respawn, say) is a chance to spend
@@ -1527,11 +1600,22 @@ function aiThink(h) {
   if (h.goHome) {
     if (dist(h, F) < 240) {
       if (G.t - h.lastShop > 5) aiShop(h);
-      if (h.hp > h.mhp * 0.92 && h.mp > h.mmp * 0.6) h.goHome = 0;
+      if (h.hp > h.mhp * 0.92 && h.mp > h.mmp * 0.6) { h.goHome = 0; h.nerve = undefined; }
       else h.ord = {t: 'move', x: F.x + (h.team ? -40 : 40), y: F.y + rnd(-50, 50)};
       return;
     }
-    if (!h.recall && G.t >= h.recallCd && !enemiesNear(h, 500).length) startRecall(h);
+    if (!h.recall && rivals.length) {
+      const f = rivals.slice().sort((a, b) => dist(a, h) - dist(b, h))[0], d = dist(f, h);
+      // alone with a pursuer it would beat, or could finish now, it turns around
+      if (rivals.length === 1 && d < h.rng + 160 && (f.hp < burstOf(h, f) * 0.9 || wouldWin(h, f) && enemiesNear(h, 300).length <= 2)) { aiCast(h, f, [f]); if (!h.dash) h.ord = {t: 'atk', id: f.id}; return; }
+      if (h.hp < h.mhp * 0.7 && aiEscape(h, rivals.filter(f => dist(f, h) < 520))) return;
+      if (d < 450) aiCast(h, f, [f], 1);
+      const v = aiHaven(h, f), q = {x: v.x + (h.team ? 90 : -90), y: v.y};   // behind the tower, then on
+      if (d < 700 && dist(h, q) > 60 && dist(h, v) < dist(h, F)) { h.ord = {t: 'move', x: q.x, y: q.y}; return; }
+    }
+    // with a creature still on its heels every blow would break the recall: walk on until it lets go
+    const wild = h.hurtT !== undefined && G.t - h.hurtT < 1.5 || G.ents.some(e => e.kind === 'wild' && !e.dead && e.tgt === h.id && dist(e, h) < 350);
+    if (!h.recall && G.t >= h.recallCd && !wild && !enemiesNear(h, 500).length) startRecall(h);
     else if (!h.recall) h.ord = {t: 'move', x: F.x, y: F.y};
     return;
   }
@@ -1539,9 +1623,11 @@ function aiThink(h) {
   const ultDue = G.t > OPENS(hdef(h).ult) && h.ap >= 8 && !tierOf(h, hdef(h).ult), rich = h.want || h.wantR ? 0 : h.gold;
   const soft = !h.ranged && hdef(h).role !== 'Bulwarks';   // fighters in the thick of it need to leave earlier than archers
   const calm = h.jg && !enemiesNear(h, 900).length;   // creatures let go of whoever walks away, so the jungler can stay longer
-  if (h.hp < h.mhp * (calm ? 0.25 : soft ? 0.42 : 0.3) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
+  if (h.hp < h.mhp * (calm ? 0.25 : soft ? 0.46 : 0.27) * h.nerve || (danger * (h.nerve + 0.2) > h.hp && h.hp < h.mhp * 0.7) || (rich >= 380 && G.t - h.lastShop > 40 && !enemiesNear(h, 600).length) || ((rich >= 600 || ultDue) && G.t - h.lastShop > 60)) {
     h.goHome = 1; h.ord = null;
-    if (tierOf(h, 'veil') && enemiesNear(h, 500).length) cast(h, 'veil', h);
+    if (h.hp < h.mhp * 0.6 && rivals.length) aiEscape(h, rivals.filter(f => dist(f, h) < 520));
+    else if (tierOf(h, 'veil') && enemiesNear(h, 500).length) cast(h, 'veil', h);
+    if (!h.dash) h.ord = {t: 'move', x: F.x, y: F.y};
     return;
   }
   const tw = G.ents.find(e => (e.kind === 'tower' || e.kind === 'castle') && !e.dead && e.team !== h.team && dist(e, h) < e.rng + 60);
@@ -1553,12 +1639,20 @@ function aiThink(h) {
   if (h.jg && aiJungle(h)) return;
   const foes = enemiesNear(h, 650);
   if (foes.length) {
-    const weak = foes.find(f => f.kind === 'hero' && f.hp < f.mhp * 0.4);
+    // going after somebody must be survivable: not into a crowd, for a fighter, and not when the others would win the exchange
+    const crowd = f => foes.filter(e => !isBld(e) && e !== f && dist(e, f) < 300).length - G.ents.filter(e => !e.dead && e.team === h.team && e !== h && !isBld(e) && dist(e, f) < 300).length;
+    const weak = foes.filter(f => f.kind === 'hero' && (f.hp < f.mhp * 0.3 || f.hp < burstOf(h, f) * 1.1) && (dist(f, h) < h.rng + 40 || h.hp > danger && (h.ranged || crowd(f) <= 2))).sort((a, b) => a.hp - b.hp)[0];   // somebody it can finish
     const tgt = weak || foes.filter(f => !isBld(f) || !foes.some(o => !isBld(o))).sort((a, b) => dist(a, h) - dist(b, h))[0];
     // a melee hero fights beside its own soldiers: outnumbered without them, it falls back to the front line
     if (!h.ranged && !weak) {
       const en = foes.filter(f => !isBld(f) && dist(f, h) < 420).length, own = G.ents.filter(e => !e.dead && e.team === h.team && e !== h && !isBld(e) && dist(e, h) < 420).length;
       if (en > own + 2 + h.lvl / 4) { const p = frontPoint(h), q = dist(p, h) > 150 ? p : CASTLE[h.team]; if (tgt) aiCast(h, tgt, foes); h.ord = {t: 'move', x: q.x, y: q.y}; return; }
+    }
+    // one more good hit from a hero close by would be dangerous: stay out of reach instead of trading blows
+    const f = !weak && danger * h.nerve > h.hp * 0.7 && h.hp < h.mhp * 0.8 && rivals.slice().sort((a, b) => dist(a, h) - dist(b, h))[0];
+    if (f && dist(f, h) < 560) {
+      if (tgt) aiCast(h, tgt, foes); if (h.dash) return;
+      const b = CASTLE[h.team], a = datan2(b.y - h.y, b.x - h.x); h.ord = {t: 'move', x: h.x + dcos(a) * 180, y: h.y + dsin(a) * 180}; return;
     }
     if (tgt) { aiCast(h, tgt, foes); h.ord = {t: 'atk', id: tgt.id}; return; }
   }
@@ -1580,8 +1674,8 @@ function aiJungle(h) {
   const t = mob.sort((a, b) => a.hp - b.hp || a.id - b.id)[0];
   aiCast(h, t, mob); h.ord = {t: 'atk', id: t.id}; return true;
 }
-function aiCast(h, t, foes) {
-  const ids = h.skills.map(s => s.id), soft = !isBld(t);
+function aiCast(h, t, foes, away) {   // away: while running from them, so nothing that leads back
+  const ids = h.skills.map(s => s.id).filter(id => !away || id !== 'lunge' && id !== 'veil'), soft = !isBld(t);
   const d = dist(h, t);
   const close = r => foes.filter(f => dist(f, h) < r).length;
   for (const id of ids) {
@@ -1591,7 +1685,7 @@ function aiCast(h, t, foes) {
     if (id === 'ember' || id === 'shatter') ok = d < 480;
     else if (id === 'chain') ok = d < 460;
     else if (id === 'mend') ok = h.hp < h.mhp * 0.6;
-    else if (id === 'lunge') ok = t.kind === 'hero' && d > 180 && d < 420;
+    else if (id === 'lunge') ok = t.kind === 'hero' && d > 180 && d < 420 && foes.filter(f => !isBld(f) && dist(f, t) < 250).length <= 4;
     else if (id === 'whirl') ok = close(190) >= 2;
     else if (id === 'rime') ok = close(240) >= 2;
     else if (id === 'fury') ok = d < h.rng + 60;
@@ -1892,6 +1986,8 @@ function heroUpdate(h, dt) {
   if (h.stunT > 0) return;
   if (h.ai) { h.think -= dt; if (h.think <= 0) { h.think = 0.3; aiThink(h); } }
   const o = h.ord;
+  // a computer hero on the run hits back whenever its weapon is ready
+  if (h.ai && h.goHome && h.acd <= 0) { const f = nearestEnemy(h, h.rng + 20, e => e.kind === 'hero'); if (f) tryAttack(h, f); }
   if (o && o.t === 'move') { if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; } return; }
   if (o && o.t === 'cast') {
     const t = o.id ? get(o.id) : null; if (o.id && !castable(h, o.s, t)) { h.ord = null; h.path = null; return; }

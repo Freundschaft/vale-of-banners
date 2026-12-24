@@ -14,7 +14,7 @@ Vale of Banners is a fan project with its own heroes, art, sounds and code. It i
 
 ## Online play (up to 10 players)
 
-1. One player enters a name and presses **Host a game**. The game appears under **Open games** for everyone on the hero screen (tick **Private game** to keep it off the list), and the host can also send the 5-letter code or the invite link.
+1. One player chooses **Multiplayer**, enters a name and presses **Host a game**. The game appears under **Open games** for everyone in the multiplayer menu (tick **Private game** to keep it off the list), and the host can also send the 5-letter code or the invite link.
 2. Others click the game in the list, open the link, or enter the code and press **Join**. Everyone picks a seat and a hero; empty seats are played by the AI.
 3. The host presses **Start the battle**.
 
@@ -77,7 +77,7 @@ The music was composed for this game and is worked out note by note by `tools/mu
 
 - [three.js](https://github.com/mrdoob/three.js) (MIT) draws the 3D world
 - [PeerJS](https://github.com/peers/peerjs) (MIT) connects the players
-- The fonts Marcellus SC and Alegreya Sans (SIL Open Font License), from Google Fonts
+- The font Alegreya Sans (SIL Open Font License), from Google Fonts, for running text. The display font, Vale Banner, is our own: `tools/font/make.py` draws it
 - Voices and sounds were generated with the Apache 2.0 models named above
 
 ## Licence

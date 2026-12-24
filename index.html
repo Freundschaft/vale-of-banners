@@ -6,10 +6,13 @@
 <title>Vale of Banners</title>
 <meta name="claude:search" content="Vale of Banners is a 3D browser lane-war strategy game in the style of classic fantasy RTS hero arena maps: pick a hero, buy soldiers to grow the waves your side spawns every 45 seconds, upgrade your army, gain experience to level up and freely combine skills from the skill shops by your fountain, buy items at neutral shops between the lanes, then push down three lanes and destroy the enemy castle. Angled RTS camera, animated low-poly gold and crimson armies, ornate carved console with minimap, portrait and command card, spell effects and sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/ui/vale.woff?v=1" as="font" type="font/woff" crossorigin>
 <style>
-:root{color-scheme:dark;--fh:"Marcellus SC",Georgia,serif;--ink:#f3ead6;--dim:#b9a98a;--gold:#f2c14e;--hi:#ffd447;--sun:#e9c46a;--thorn:#d0475e;--bronze:#b08a3e;--conH:200px;--topH:40px;
-  --slab:url(assets/ui/stone.jpg?v=2) 0 0/420px;--hide:#2a1a12 url(assets/ui/leather.jpg?v=1) 0 0/200px;--rail:url(assets/ui/trim.jpg?v=1) 0 0/auto 100% repeat-x;--trim:url(assets/ui/trim.jpg?v=1) 0 0/90px}
+/* the display font is our own: tools/font/make.py */
+@font-face{font-family:"Vale Banner";src:url(assets/ui/vale.woff?v=1) format("woff");font-display:swap}
+:root{color-scheme:dark;--fh:"Vale Banner",Georgia,serif;--ink:#f3ead6;--dim:#b9a98a;--gold:#f2c14e;--hi:#ffd447;--sun:#e9c46a;--thorn:#d0475e;--bronze:#b08a3e;--conH:200px;--topH:40px;
+  --slab:url(assets/ui/stone.jpg?v=3) 0 0/320px;--hide:#2a1a12 url(assets/ui/leather.jpg?v=1) 0 0/200px;--rail:url(assets/ui/trim.jpg?v=2) 0 0/auto 100% repeat-x;--trim:url(assets/ui/trim.jpg?v=2) 0 0/90px}
 *{box-sizing:border-box;min-width:0}
 /* cursors: tools/art/cursors.js */
 :root{--c-point:url(assets/ui/cur-point.png?v=1) 3 2,default;--c-hand:url(assets/ui/cur-hand.png?v=1) 3 2,pointer;--c-attack:url(assets/ui/cur-attack.png?v=1) 2 2,crosshair;--c-steer:url(assets/ui/cur-steer.png?v=1) 3 2,default;--c-move:url(assets/ui/cur-move.png?v=1) 16 16,cell;--c-strike:url(assets/ui/cur-strike.png?v=1) 16 16,crosshair;--c-shop:url(assets/ui/cur-shop.png?v=1) 3 2,pointer;--c-no:url(assets/ui/cur-no.png?v=1) 3 2,not-allowed;--c-help:url(assets/ui/cur-help.png?v=1) 3 2,help;--c-text:url(assets/ui/cur-text.png?v=1) 16 16,text}
@@ -31,8 +34,8 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 /* ---------- shared ornament ---------- */
 .wood{background:var(--slab)}
 /* sculpted bronze frames; the pictures come from tools/art/ui.js */
-.frame{position:relative;border:12px solid transparent;border-image:url(assets/ui/frame.png?v=1) 48/26px/9px round;background-clip:border-box!important;background-origin:border-box;box-shadow:0 10px 28px rgba(0,0,0,.7),inset 0 0 60px rgba(0,0,0,.6)}
-.well{position:relative;background:radial-gradient(ellipse at 50% 25%,rgba(38,30,22,.94),rgba(9,7,5,.97) 75%);border:1px solid #000;border-image:url(assets/ui/rim.png?v=1) 14/7px/6px round;box-shadow:inset 0 3px 14px #000}
+.frame{position:relative;border:12px solid transparent;border-image:url(assets/ui/frame.png?v=2) 84/36px/13px stretch;background-clip:border-box!important;background-origin:border-box;box-shadow:0 10px 28px rgba(0,0,0,.7),inset 0 0 60px rgba(0,0,0,.6)}
+.well{position:relative;background:radial-gradient(ellipse at 50% 25%,rgba(30,29,34,.94),rgba(9,8,11,.97) 75%);border:1px solid #000;border-image:url(assets/ui/rim.png?v=2) 14/7px/6px stretch;box-shadow:inset 0 3px 14px #000}
 #portWell.well,.hdet .pw{border-image:none;box-shadow:inset 0 3px 14px #000,0 0 0 1px #000,0 0 0 4px #9a7434,0 0 0 5px #3c2a12,0 0 0 6px #000,0 3px 8px 4px rgba(0,0,0,.6)}
 .gold{color:var(--hi)}
 :focus-visible{outline:2px solid var(--hi);outline-offset:2px}
@@ -40,7 +43,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 /* ---------- top bar ---------- */
 #top{position:absolute;left:0;right:0;top:0;height:var(--topH);z-index:6;display:flex;align-items:center;gap:7px;padding:0 12px 3px;background:var(--slab);box-shadow:0 4px 12px rgba(0,0,0,.6)}
 #top::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:9px;background:var(--rail);box-shadow:0 0 5px #000}
-.mbtn{height:26px;padding:0 12px;font:700 12px/24px var(--fh);letter-spacing:.05em;color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=1) 16 fill/8px/0;background:none;cursor:var(--c-hand);text-shadow:0 1px 1px #000;white-space:nowrap}
+.mbtn{height:26px;padding:0 12px;font:700 12px/24px var(--fh);letter-spacing:.05em;color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=2) 40 fill/10px/0;background:none;cursor:var(--c-hand);text-shadow:0 1px 1px #000;white-space:nowrap}
 .mbtn[hidden],.btn[hidden]{display:none}@media(max-width:1180px){#top .fsBtn{display:none}}
 .mbtn:hover{filter:brightness(1.25)}.mbtn:active{transform:translateY(1px)}
 .mbtn[aria-pressed=false]{color:var(--dim)}
@@ -113,7 +116,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #guide{position:absolute;right:14px;top:calc(var(--topH) + 16px);z-index:6;width:min(300px,42vw);padding:10px 14px 12px;background:rgba(10,8,6,.9);border:1px solid #000;box-shadow:0 0 0 2px #8a6a2e,0 6px 16px rgba(0,0,0,.6)}
 #guide[hidden]{display:none}
 #guideArr{position:absolute;line-height:0;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 4px #000)}#guideArr[hidden]{display:none}
-.tribute{margin:12px 0 0;padding:12px 16px!important;text-align:center;font-size:15px;line-height:1.45;color:var(--ink);text-shadow:0 1px 2px #000}.tribute b{color:var(--hi)}.tribute small{display:block;margin-top:8px;font-size:13px;color:var(--dim)}
+.tribute{margin:26px auto 0;max-width:620px;text-align:center;font-size:15px;line-height:1.45;color:var(--ink);text-shadow:0 1px 2px #000}.tribute b{color:var(--hi)}.tribute small{display:block;margin-top:8px;font-size:13px;color:var(--dim)}
 #guide header{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
 #guide h3{font-size:21px;color:var(--hi);margin:3px 0 5px}#guide p{margin:0 0 10px;font-size:15px;line-height:1.35}#guide p b{color:#fff}
 #guide div{display:flex;gap:8px}
@@ -157,7 +160,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .arow .its{display:grid;grid-template-columns:repeat(6,26px);gap:2px}
 .arow .its img,.arow .its span{width:26px;height:26px;border:1px solid #000;background:#0a0806;display:block}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
-.btn.alt{filter:saturate(.45) brightness(.92)}.btn.alt:hover{filter:saturate(.6) brightness(1.15)}
+.btn.alt{filter:saturate(.28) brightness(.8) contrast(1.1);color:#fff1d0}.btn.alt:hover{filter:saturate(.45) brightness(1)}
 #cv[data-cur=hand]{cursor:var(--c-hand)}#cv[data-cur=attack]{cursor:var(--c-attack)}#cv[data-cur=steer]{cursor:var(--c-steer)}#cv[data-cur=move]{cursor:var(--c-move)}#cv[data-cur=strike]{cursor:var(--c-strike)}#cv[data-cur=shop]{cursor:var(--c-shop)}body[data-targ=move] #mini{cursor:var(--c-move)}body[data-targ=amove] #mini{cursor:var(--c-strike)}body[data-targ=cast] #mini{cursor:var(--c-no)}
 .cbtn.off{cursor:var(--c-no)}
 .st{display:flex;gap:8px;align-items:center}
@@ -168,7 +171,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #cmd{display:grid;grid-template-columns:repeat(4,50px);grid-template-rows:repeat(3,50px);gap:5px;padding:5px;align-self:center}
 .cbtn{position:relative;width:50px;height:50px;padding:0;border:1px solid #000;background:#0d0a07;box-shadow:inset 0 0 0 1px #6b5028;cursor:var(--c-hand);overflow:hidden}
 .cbtn img{display:block;width:100%;height:100%;pointer-events:none}
-.cbtn::before,.islot::before{content:"";position:absolute;inset:0;z-index:1;border:1px solid transparent;border-image:url(assets/ui/rim.png?v=1) 14/6px/1px;pointer-events:none}
+.cbtn::before,.islot::before{content:"";position:absolute;inset:0;z-index:1;border:1px solid transparent;border-image:url(assets/ui/rim.png?v=2) 14/6px/1px;pointer-events:none}
 .cbtn:not(.empty):hover::before,.islot:not(.empty):hover::before{filter:brightness(1.7)}
 .cbtn>span,.islot>span{z-index:2}
 .cbtn .hk{position:absolute;left:3px;top:1px;font:800 12px/1 "Alegreya Sans";color:var(--hi);text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
@@ -261,7 +264,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .phead{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .phead h2{font-size:22px;color:var(--hi);text-shadow:0 1px 2px #000}
 .phead .sub{color:var(--dim);font-size:14px}
-.xbtn{margin-left:auto;width:30px;height:30px;font:700 18px/1 var(--fh);color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=1) 16 fill/8px/0;background:none;cursor:var(--c-hand)}
+.xbtn{margin-left:auto;width:30px;height:30px;font:700 18px/1 var(--fh);color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=2) 40 fill/10px/0;background:none;cursor:var(--c-hand)}
 .msg{min-height:20px;margin:0 0 8px;font-weight:700;color:#ffb39e;font-size:14px}
 .msg.ok{color:#c9e6a0}
 #shop{width:min(560px,94vw)}
@@ -285,7 +288,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .panel{width:min(1120px,100%);padding:22px 26px}
 .menu{width:min(1240px,100%);display:grid;gap:14px}
 .mtitle{text-align:center;padding:4px 0 2px}
-#pick h2{font-size:clamp(38px,5.2vw,62px);color:var(--hi);letter-spacing:.04em;text-shadow:0 2px 0 #4a2c0c,0 3px 6px #000}
+#pick h2{letter-spacing:.02em;color:transparent;background:linear-gradient(#fff3c2 18%,#ffd45a 46%,#c9822a 56%,#ffcf5e 84%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #4a260a) drop-shadow(0 4px 8px #000)}
 #pick .lede{margin:6px auto 0;color:var(--dim);font-size:16px}
 .mcols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
 @media(max-width:1000px){.mcols{grid-template-columns:1fr}}
@@ -325,10 +328,31 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .sks .u b{color:#dcc2ff}
 .hgo{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .hgo .hint{color:var(--dim);font-size:14px}
-.howto{width:auto;padding:10px 18px}
-.howto summary{cursor:var(--c-hand);font:18px var(--fh);color:var(--hi)}
+.howto{width:auto;padding:16px 18px}
+/* one decision per step: home > solo, or home > online > lobby (menuStep in game.js) */
+#pick .mhome,#pick .tribute,#pick .mcols,#pick .mpick,#pick .mside,#pick .howto,#pick .lede{display:none}
+#pick[data-step=home] :is(.mhome,.lede,.tribute),#pick[data-step=solo] :is(.mpick),#pick:is([data-step=online],[data-step=lobby]) .mside,#pick[data-step=lobby] .mpick,#pick[data-step=help] .howto{display:block}
+#pick:is([data-step=solo],[data-step=online],[data-step=lobby]) .mcols{display:grid}
+#pick:is([data-step=solo],[data-step=online]) .mcols{grid-template-columns:minmax(0,1fr)}
+#pick[data-step=solo] .menu{width:min(960px,100%)}
+#pick[data-step=online] .menu{width:min(620px,100%)}
+#pick[data-step=home] .menu{padding-top:clamp(20px,11vh,120px)}
+#pick[data-step=home] h2{font-size:clamp(48px,8vw,96px)}
+#pick:not([data-step=home]) h2{font-size:34px}
+#pick .lede{font-size:18px;margin-bottom:18px}
+#pick .mhome{width:min(400px,100%);margin:0 auto;padding:22px 26px}
+.mhome .btn{display:block;width:100%;height:58px;font-size:23px;line-height:56px}
+.mhome .btn[hidden]{display:none}
+.mhome .btn+.btn{margin-top:12px}
+/* the game's own bars would only distract behind the menu */
+#stage:has(#pick:not([hidden])) :is(#top,#console,#plaque,#heroBtn){visibility:hidden}
+#pick .hero{aspect-ratio:auto;height:clamp(120px,20vh,230px)}#pick .hero img{object-position:50% 18%}#pick:not([data-step=home]){padding-top:16px}#pick:not([data-step=home]) .mtitle{padding:0}#pick .mh{margin-bottom:8px}
+.brk{flex-basis:100%;height:0;border-top:1px solid #4a3a22}
+.oseat{min-height:44px!important}.oseat.open{min-height:32px!important}.oseat.open>span:last-child{display:flex;gap:8px;align-items:baseline}.oseat.open :is(.ph,img){height:26px!important}
+#mBack{position:absolute;left:14px;top:12px}
+#pick:is([data-step=home],[data-step=lobby]) #mBack{display:none}
 .howto .steps{margin:12px 0 4px}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:20px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-bottom:20px}
 .steps div{padding:10px 12px;font-size:14px;color:var(--dim)}
 .steps b{display:block;color:var(--hi);font-family:var(--fh);font-weight:400;margin-bottom:2px}
 .olist{margin-top:14px;border-top:1px solid #5a4220;padding-top:10px}
@@ -376,14 +400,14 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #endB .me td{background:rgba(70,150,240,.24)}#endB .me td:first-child{box-shadow:inset 4px 0 0 #5aa8ff}
 
 @media(prefers-reduced-motion:reduce){#finale.go #finT{transition:none}}
-.btn{height:40px;padding:0 22px;font:700 15px/38px var(--fh);color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=1) 16 fill/11px/0;background:none;cursor:var(--c-hand);text-shadow:0 1px 1px #000,0 0 4px #000}
+.btn{height:40px;padding:0 22px;font:700 15px/38px var(--fh);color:var(--hi);border:1px solid #000;border-image:url(assets/ui/button.png?v=2) 40 fill/14px/0;background:none;cursor:var(--c-hand);text-shadow:0 1px 1px #000,0 0 4px #000}
 .btn:hover{filter:brightness(1.2)}
 @media(max-width:1250px){#stats .st:nth-child(3){display:none}#stats{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(118px,auto)}}
 @media(max-width:1100px){#mapwell{width:146px;height:110px}#info:not(.unit) #stats{grid-template-columns:minmax(0,1fr) minmax(100px,auto);gap:4px 10px}#info:not(.unit) #stats .st:nth-child(-n+2) img{width:24px;height:24px}#info:not(.unit) #attrs{grid-column:2;grid-row:1/3}#info:not(.unit) #sMore{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:900px){#res .kd{display:none}#plaque{width:46vw}#plaque .in{padding:0 22px 4px}}
 @media(prefers-reduced-motion:reduce){.cbtn.glow,.cbtn.can{animation:none}#log div{transition:none}}
 
-.online{margin:0;padding:14px 16px;background:rgba(10,8,6,.86);border:1px solid #000;border-image:url(assets/ui/rim.png?v=1) 14/7px/6px round}
+.online{margin:0;padding:14px 16px;background:rgba(10,9,12,.88);border:1px solid #000;border-image:url(assets/ui/rim.png?v=2) 14/7px/6px stretch}
 .online [hidden]{display:none!important}
 .orow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .otitle{font:700 18px var(--fh);color:var(--hi)}
@@ -494,29 +518,37 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <div class="well" id="logBody"></div>
   </section>
 
-  <section class="ovl" id="pick">
+  <section class="ovl" id="pick" data-step="home">
+    <button class="mbtn" id="mBack" type="button">Back</button>
     <div style="position:absolute;right:14px;top:12px;display:flex;gap:8px"><button class="mbtn fbBtn" type="button">Send feedback</button><button class="mbtn fsBtn" type="button">Full screen</button></div>
     <p id="ver" style="position:absolute;right:14px;bottom:8px;margin:0;font-size:13px;color:#a89a7c"></p>
+    <div id="prep" class="prep" role="status"><p id="prepT">Loading the valley…</p><div class="pbar"><i id="prepF"></i></div></div>
     <div class="menu">
       <header class="mtitle">
         <h2>Vale of Banners</h2>
         <p class="lede">Two kingdoms, three lanes, one valley. Lead a hero and build the army that marches beside you.</p>
       </header>
+      <nav class="panel frame wood mhome" aria-label="Main menu">
+        <button class="btn" id="mSolo" type="button">Single player</button>
+        <button class="btn" id="mOnline" type="button">Multiplayer</button>
+        <button class="btn" id="mRejoin" type="button" hidden>Rejoin</button>
+        <button class="btn alt" id="mHelp" type="button">How to play</button>
+      </nav>
+      <p class="tribute">Made with love for <b>The Great Strategy</b>, the Warcraft III map by <b>Hobgoblinbutter</b>, <b>Hank_s</b> and everyone else who shaped it over the years. Thank you for a map we still love.<small>Vale of Banners is a fan project with its own heroes, art and sounds. It is not affiliated with the makers of the map or with Blizzard Entertainment.</small></p>
       <div class="mcols">
         <div class="panel frame wood mpick">
           <h3 class="mh">Choose your hero</h3>
           <div class="roles" id="roles"><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div><div class="role" aria-hidden="true"><h3>&nbsp;</h3><span class="hero sk"></span><span class="hero sk"></span></div></div>
           <div class="hdet well" id="hdet"></div>
-          <div id="prep" class="prep" role="status"><p id="prepT">Loading the valley…</p><div class="pbar"><i id="prepF"></i></div></div>
         </div>
         <aside class="panel frame wood mside">
-          <h3 class="mh">Play online</h3>
+          <h3 class="mh" id="oTitle">Multiplayer</h3>
       <div class="online" id="online">
         <div class="orow" id="oStart">
-                    <label>Your name <input id="oName" maxlength="20" autocomplete="nickname" spellcheck="false"></label>
+                    <label>Your name <input id="oName" maxlength="20" autocomplete="nickname" spellcheck="false" style="width:20ch"></label><i class="brk"></i>
           <button class="btn" id="oHost" type="button">Host a game</button>
-          <label class="ochk" title="Open games show your name and game code to anyone on the hero screen."><input type="checkbox" id="oPriv"> Private game (not listed)</label>
-          <span class="oor">or</span>
+          <label class="ochk" title="Open games show your name and game code to anyone in the multiplayer menu."><input type="checkbox" id="oPriv"> Private game (not listed)</label>
+          <i class="brk"></i>
           <label>Game code <input id="oCode" maxlength="5" autocomplete="off" spellcheck="false"></label>
           <button class="btn alt" id="oJoin" type="button">Join</button>
           <button class="btn alt" id="oRejoin" type="button" hidden>Rejoin</button>
@@ -539,10 +571,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
           <p class="oempty" id="oNone">Looking for open games…</p>
         </div>
       </div>
-      <p class="tribute well">Made with love for <b>The Great Strategy</b>, the Warcraft III map by <b>Hobgoblinbutter</b>, <b>Hank_s</b> and everyone else who shaped it over the years. Thank you for a map we still love.<small>Vale of Banners is a fan project with its own heroes, art and sounds. It is not affiliated with the makers of the map or with Blizzard Entertainment.</small></p>
         </aside>
       </div>
-      <details class="howto panel frame wood"><summary>How to play</summary>
+      <div class="howto panel frame wood"><h3 class="mh">How to play</h3>
 <div class="steps">
         <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
@@ -550,7 +581,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
         <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
       </div>
-      </details>
+      </div>
     </div>
   </section>
 
@@ -577,17 +608,17 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122324';</script>
+<script>window.VALE_V = '2026122325';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122324"></script>
-<script src="render3d.js?v=2026122324"></script>
-<script src="game.js?v=2026122324"></script>
+<script src="icons.js?v=2026122325"></script>
+<script src="render3d.js?v=2026122325"></script>
+<script src="game.js?v=2026122325"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122324"></script>
-<script src="music.js?v=2026122324"></script>
-<script src="guide.js?v=2026122324"></script>
-<script src="net.js?v=2026122324"></script>
-<script src="gamelist.js?v=2026122324"></script>
-<script src="lobby.js?v=2026122324"></script>
+<script src="voice.js?v=2026122325"></script>
+<script src="music.js?v=2026122325"></script>
+<script src="guide.js?v=2026122325"></script>
+<script src="net.js?v=2026122325"></script>
+<script src="gamelist.js?v=2026122325"></script>
+<script src="lobby.js?v=2026122325"></script>
 </body>
 </html>

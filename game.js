@@ -2115,6 +2115,20 @@ function resize() {
 }
 new ResizeObserver(resize).observe($('stage'));
 
+/* ----- the menu before a game: home > solo, home > online > lobby, home > help ----- */
+function menuStep(s) {
+  const p = $('pick'), from = p.dataset.step; if (from === s) return;
+  if (wantHero && s !== 'solo') { wantHero = null; showHeroDetail(pickFocus || HEROES[0].id); }   // going back takes back an early start
+  p.dataset.step = s; p.scrollTop = 0;
+  const f = {home: from === 'online' ? 'mOnline' : from === 'help' ? 'mHelp' : 'mSolo', solo: 'mBack', online: $('oName').value ? 'oHost' : 'oName', help: 'mBack'}[s];
+  if (f && !p.hidden) $(f).focus({preventScroll: true});
+}
+$('mSolo').addEventListener('click', () => menuStep('solo'));
+$('mOnline').addEventListener('click', () => menuStep('online'));
+$('mHelp').addEventListener('click', () => menuStep('help'));
+$('mBack').addEventListener('click', () => { if (VALE.onBack) VALE.onBack(); menuStep('home'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pick').hidden && getComputedStyle($('mBack')).display !== 'none') { e.preventDefault(); $('mBack').click(); } });
+
 /* ----- hero pick ----- */
 let pickFocus = null;
 function renderPick() {
@@ -2131,7 +2145,7 @@ function showHeroDetail(id) {
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
     <p class="inn">${h.idesc}</p>
     <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
-    <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero in the online game.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Play alone as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
+    <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Start as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
 }
 $('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
 $('roles').addEventListener('mouseleave', () => showHeroDetail(pickFocus || HEROES[0].id));
@@ -2755,7 +2769,7 @@ function setPause(p) {
 }
 $('pauseBtn').addEventListener('click', () => { if (NET) menuOpen = !menuOpen; else setPause(!G?.paused); });
 $('resume').addEventListener('click', () => { menuOpen = false; setPause(0); });
-$('again').addEventListener('click', () => { if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } $('end').hidden = true; $('pick').hidden = false; G = null; R3.setFog(null); $('heroBtn').hidden = true; });
+$('again').addEventListener('click', () => { if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } else menuStep('solo'); $('end').hidden = true; $('pick').hidden = false; G = null; R3.setFog(null); $('heroBtn').hidden = true; });
 let muted = false;
 try { muted = localStorage.getItem('vob-muted') === '1'; } catch (e) {}
 function setMute(m) { muted = m; R3.setMuted(m); $('muteBtn').textContent = m ? 'Sound off' : 'Sound'; $('muteBtn').setAttribute('aria-pressed', String(!m)); try { localStorage.setItem('vob-muted', m ? '1' : '0'); } catch (e) {} }
@@ -2794,7 +2808,7 @@ function renderScore() {
 }
 $('portWell').addEventListener('click', () => setSel('hero'));
 $('heroBtn').addEventListener('click', () => { setSel('hero'); R3.unlock(); });
-$('quitBtn').addEventListener('click', () => { if (!G) return; endFinale(); if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
+$('quitBtn').addEventListener('click', () => { if (!G) return; endFinale(); if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } else menuStep('home'); G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
 
 /* ----- the end of a match: a drum roll and the verdict over the battlefield, then the leaderboard ----- */
 const won = () => G.winT !== undefined ? G.winT === myT() : G.over === 'win';
@@ -3102,7 +3116,7 @@ const VALE = window.VALE = {
   chat: showChat,
   // the host left: keep playing against the AI, alone
   goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
-  onHeroClick: null, onLeave: null,
+  onHeroClick: null, onLeave: null, onBack: null, menuStep,
 };
 // The hero screen comes first, with pictures made beforehand (tools/art/icons.js); the valley is built behind it.
 let ready = false, wantHero = null;

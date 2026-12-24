@@ -224,6 +224,14 @@ function groundTex(kind, size, seed) {
     P.fill('#9c7c52'); P.blotch('#b8955e', 40, 0.18, 0.5); P.blotch('#7a5f3e', 40, 0.15, 0.45);
     P.strokes('#6a5236', 200, 0.05, 1.2, 0, Math.PI, 0.35);
     for (let i = 0; i < 160; i++) { const x = P.R(), y = P.R(), r = 1.5 + P.R() * 4, cc = shade('#a8956e', (P.R() - 0.5) * 0.5); P.each(x, y, (cx, cy) => { g.fillStyle = 'rgba(40,30,20,.45)'; g.beginPath(); g.ellipse(cx + 1, cy + 1.5, r, r * 0.75, 0, 0, 7); g.fill(); g.fillStyle = rgba(cc); g.beginPath(); g.ellipse(cx, cy, r, r * 0.75, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,210,.35)'; g.beginPath(); g.ellipse(cx - r * 0.3, cy - r * 0.3, r * 0.4, r * 0.3, 0, 0, 7); g.fill(); }); }
+  } else if (kind === 'mud') {
+    // the trodden yard of the Thornmarch camp: damp earth pressed flat by hooves and feet, with ruts, prints, twigs and a few bone chips
+    P.fill('#7f6348'); P.blotch('#967552', 34, 0.17, 0.5); P.blotch('#5f4733', 40, 0.14, 0.5); P.blotch('#8a5a40', 14, 0.12, 0.35); P.blotch('#4c392a', 16, 0.07, 0.45);
+    P.strokes('#5a4431', 260, 0.018, 1.5, 0, Math.PI, 0.3); P.strokes('#947654', 260, 0.014, 1.3, 0, Math.PI, 0.3); P.blotch('#a08058', 26, 0.05, 0.3);
+    const el = (x, y, a, b, t, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); };
+    for (let i = 0; i < 26; i++) { const x = P.R(), y = P.R(), a = P.R() * 6.28, s = size / 512 * (6 + P.R() * 3.5); P.each(x, y, (cx, cy) => { for (const k of [-1, 1]) { const px = cx + Math.cos(a) * k * s * 0.5, py = cy + Math.sin(a) * k * s * 0.5; el(px + 1.2, py + 1.6, s * 0.95, s * 0.42, a + 1.57, 'rgba(170,138,98,.28)'); el(px, py, s * 0.9, s * 0.38, a + 1.57, 'rgba(58,42,30,.42)'); } }); }
+    for (let i = 0; i < 70; i++) { const x = P.R(), y = P.R(), r = size / 512 * (1.5 + P.R() * 3), cc = shade('#8d7a62', (P.R() - 0.5) * 0.4); P.each(x, y, (cx, cy) => { el(cx + 1, cy + 1.5, r, r * 0.75, 0, 'rgba(36,26,18,.5)'); el(cx, cy, r, r * 0.75, 0, rgba(cc)); }); }
+    for (let i = 0; i < 13; i++) { const x = P.R(), y = P.R(), a = P.R() * 3.14, l = size * (0.012 + P.R() * 0.022), bone = i % 5 === 0; P.each(x, y, (cx, cy) => { for (const [o, c, w] of [[1.5, 'rgba(36,26,18,.5)', 2.4], [0, bone ? '#c9b996' : '#5a4028', bone ? 2.4 : 1.8]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - Math.cos(a) * l + o, cy - Math.sin(a) * l + o); g.lineTo(cx + Math.cos(a) * l + o, cy + Math.sin(a) * l + o); g.stroke(); } }); }
   } else if (kind === 'cobble') {
     // worn paving: stones cut to fit each other, with sunken joints; close in tone, so that units stand out against them
     const n = 6, pts = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) pts.push([(j + (i % 2) * 0.5 + 0.5 + (P.R() - 0.5) * 0.62) / n % 1, (i + 0.5 + (P.R() - 0.5) * 0.5) / n, (P.R() - 0.5) * 0.17, (P.R() - 0.5) * 12, P.R() * 6.28]);

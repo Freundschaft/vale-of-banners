@@ -108,7 +108,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
 const ART_FILES = {heroes: 'assets/models/heroes.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
-const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock', 'water'];
+const GROUND_TEX = ['grass', 'dirt', 'cobble', 'mud', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
 function artMaterial(old) {
@@ -925,13 +925,40 @@ function buildingRig(e) {
   R.rubble = rubble(e.kind === 'castle' ? 4 : e.kind === 'tower' ? 1.8 : 2); R.rubble.visible = false; R.inner.add(R.rubble);
   return R;
 }
+// the moving water of a fountain: a curtain over the rim of the bowl and eight jets from the top into the basin
+// aFall: around, time in the air (0 to 1), 1 for the jets
+function fallGeo() {
+  const pos = [], fa = [], idx = [], S = 48, N = 8;
+  for (let i = 0; i <= N; i++) for (let k = 0; k <= S; k++) { const s = i / N, a = k / S * PI * 2, r = 20.5 + 9.5 * s; pos.push(Math.cos(a) * r, 32.5 - 23 * s * s, Math.sin(a) * r); fa.push(k / S, s, 0); if (i && k) { const d = i * (S + 1) + k, c = d - 1, b = d - S - 1; idx.push(b - 1, b, c, b, d, c); } }
+  for (let j = 0; j < 8; j++) { const a = (j + 0.5) / 8 * PI * 2, base = pos.length / 3, M = 14, Q = 6;
+    for (let i = 0; i <= M; i++) for (let k = 0; k <= Q; k++) { const s = i / M, b = k / Q * PI * 2, w = 0.9 + 1.5 * s, r = 4 + 39 * s + Math.cos(b) * w * 0.6, t = Math.sin(b) * w, y = 45 + 34 * s - 69.5 * s * s + Math.cos(b) * w; pos.push(Math.cos(a) * r - Math.sin(a) * t, y, Math.sin(a) * r + Math.cos(a) * t); fa.push(j * 0.37 + k / Q * 0.12, s, 1);
+      if (i && k) { const d = base + i * (Q + 1) + k, c = d - 1, e = d - Q - 1; idx.push(e - 1, e, c, e, d, c); } } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aFall', new T.Float32BufferAttribute(fa, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((v, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx); return g;
+}
+let fallMat = null;
+function fallMaterial() {
+  if (fallMat) return fallMat; waterMaterial();
+  const mat = fallMat = fogPatch(new T.MeshLambertMaterial({color: 0xffffff, transparent: true, depthWrite: false, side: T.DoubleSide})), fogCompile = mat.onBeforeCompile;
+  mat.onBeforeCompile = sh => {
+    fogCompile(sh); Object.assign(sh.uniforms, waterU);
+    sh.vertexShader = 'attribute vec3 aFall;\nvarying vec3 vFall;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFall = aFall;');
+    sh.fragmentShader = 'uniform sampler2D tWater; uniform float waterT; varying vec3 vFall;\n' + sh.fragmentShader.replace(/gl_FrontFacing/g, 'true').replace('#include <map_fragment>', `
+  float s = vFall.y, go = waterT * 1.5;
+  float st = texture2D(tWater, vec2(vFall.x * 3.0, (s - go) * 0.22)).r * 0.6 + texture2D(tWater, vec2(vFall.x * 7.0 + 0.3, (s - go * 1.15) * 0.4)).r * 0.4;
+  float drops = smoothstep(0.36, 0.60, st + 0.10 - 0.16 * s), light = smoothstep(0.42, 0.68, st), end = smoothstep(0.80, 1.0, s);
+  vec3 fc = mix(vec3(0.34, 0.60, 0.70), vec3(0.93, 0.98, 1.0), max(light, end * 0.8));
+  diffuseColor = vec4(fc, mix(mix(0.30, 0.85, drops) * (1.0 - 0.35 * s), mix(0.45, 0.95, drops), vFall.z));`);
+  };
+  mat.customProgramCacheKey = () => 'fall'; return mat;
+}
 function fountain(team) {
   const g = new T.Group(), c = TEAMC[team], art = artBld('fount' + team, team);
   g.add(art || mesh(geo('fount', () => P([['cyl', [66, 72, 8, 18], '#b5ad9e', [0, 4, 0]], ['tor', [63, 5, 6, 24], '#d2c7ae', [0, 9, 0], [PI / 2, 0, 0]], ['cyl', [8, 11, 26, 8], '#d2c7ae', [0, 13, 0]], ['cyl', [19, 11, 6, 12], '#d2c7ae', [0, 28, 0]], ['tor', [18, 2, 5, 16], '#b5ad9e', [0, 31, 0], [PI / 2, 0, 0]]]))));
   // basin and bowl: deep in the middle, foam along the rim and where the water falls back in
   const o = {pos: [], dat: [], idx: []};
-  waterDisc(0, 0, 60, 9, 12, 32, (x, z, q) => Math.min((60 - q) * 0.4 + 1.2, (q - 14) * 0.45 + 1), o); waterDisc(0, 0, 17.5, 32, 5, 20, (x, z, q) => (17.5 - q) * 0.4 + 1.4, o);
+  waterDisc(0, 0, 60, 9, 24, 32, (x, z, q) => Math.min((60 - q) * 0.4 + 1.2, (q - 14) * 0.45 + 1, Math.abs(q - 30) * 0.5 + 0.7, Math.abs(q - 43) * 0.6 + 1.1), o); waterDisc(0, 0, 17.5, 32, 5, 20, (x, z, q) => (17.5 - q) * 0.4 + 1.4, o);
   g.add(new T.Mesh(waterGeo(o.pos, o.dat, o.idx), waterMaterial()));
+  const fall = new T.Mesh(geo('fountfall', fallGeo), fallMaterial()); fall.renderOrder = 2; g.add(fall);
   for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + PI / 4; glowAt(g, Math.cos(a) * 63, 15, Math.sin(a) * 63, 3, c); }
   fountainGlow.push({x: C.FOUNT[team].x, y: C.FOUNT[team].y, col: c});
   return g;
@@ -1080,7 +1107,7 @@ function heightGrid(f) {
   };
 }
 const strokePath = (g, L) => { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
-// where the painted ground textures go: red = dirt (lanes, paths), green = paving (bases), blue = rock (slopes); the rest is grass
+// where the painted ground textures go: red = dirt (lanes, paths), green = the ground of the bases (paving, trodden earth on the Thornmarch side), blue = rock (slopes); the rest is grass
 function buildSplat() {
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2, k = 0.25;
   const c = document.createElement('canvas'); c.width = W * k; c.height = Hh * k;
@@ -1113,11 +1140,11 @@ function buildSplat() {
   return o;
 }
 let groundMat = null, splatTex = null;
-const groundU = {tGrass: {value: null}, tDirt: {value: null}, tCobble: {value: null}, tRock: {value: null}, splat: {value: null},
-  mGrass: {value: new T.Vector3(1, 1, 1)}, mDirt: {value: new T.Vector3(1, 1, 1)}, mCobble: {value: new T.Vector3(1, 1, 1)}, mRock: {value: new T.Vector3(1, 1, 1)}, detailOn: {value: 0}, worldK: {value: new T.Vector2(1, 1)}};
+const groundU = {tGrass: {value: null}, tDirt: {value: null}, tCobble: {value: null}, tMud: {value: null}, tRock: {value: null}, splat: {value: null},
+  mGrass: {value: new T.Vector3(1, 1, 1)}, mDirt: {value: new T.Vector3(1, 1, 1)}, mCobble: {value: new T.Vector3(1, 1, 1)}, mMud: {value: new T.Vector3(1, 1, 1)}, mRock: {value: new T.Vector3(1, 1, 1)}, detailOn: {value: 0}, worldK: {value: new T.Vector2(1, 1)}};
 function applyGroundDetail() {
-  if (!groundMat || !GTEX.grass || !GTEX.dirt || !GTEX.cobble || !GTEX.rock) return;
-  for (const [k, u] of [['grass', 'Grass'], ['dirt', 'Dirt'], ['cobble', 'Cobble'], ['rock', 'Rock']]) { groundU['t' + u].value = GTEX[k]; groundU['m' + u].value = GTEX[k].mean; }
+  if (!groundMat || !GTEX.grass || !GTEX.dirt || !GTEX.cobble || !GTEX.mud || !GTEX.rock) return;
+  for (const [k, u] of [['grass', 'Grass'], ['dirt', 'Dirt'], ['cobble', 'Cobble'], ['mud', 'Mud'], ['rock', 'Rock']]) { groundU['t' + u].value = GTEX[k]; groundU['m' + u].value = GTEX[k].mean; }
   groundU.detailOn.value = 1;
   if (GTEX.water) waterU.tWater.value = GTEX.water;
 }
@@ -1127,7 +1154,7 @@ function groundMaterial(tex) {
   mat.onBeforeCompile = sh => {
     fogCompile(sh);
     Object.assign(sh.uniforms, groundU);
-    sh.fragmentShader = `uniform sampler2D tGrass, tDirt, tCobble, tRock, splat; uniform vec3 mGrass, mDirt, mCobble, mRock; uniform float detailOn; uniform vec2 worldK;
+    sh.fragmentShader = `uniform sampler2D tGrass, tDirt, tCobble, tMud, tRock, splat; uniform vec3 mGrass, mDirt, mCobble, mMud, mRock; uniform float detailOn; uniform vec2 worldK;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (detailOn > 0.5) {
     vec2 wuv = vFogUv * worldK / 150.0;
@@ -1137,10 +1164,12 @@ function groundMaterial(tex) {
     float grain = broad * 0.55 - fine * 0.4;
     float wr = sp.b, wd = smoothstep(0.34, 0.60, sp.r + grain) * (1.0 - wr), wc = smoothstep(0.30, 0.56, sp.g + grain) * (1.0 - wr) * (1.0 - wd), wg = max(0.0, 1.0 - wr - wd - wc);
     float east = smoothstep(0.47, 0.53, vFogUv.x);
+    // the earth of the eastern base: broad damp and dry patches, read from the blurred texture so that no print or twig is enlarged
+    float patchy = (dot(texture2D(tMud, wuv * 0.23, 4.0).rgb / mMud, vec3(0.333)) - 1.0) * 1.1 + (dot(texture2D(tMud, wuv.yx * 0.09, 4.0).rgb / mMud, vec3(0.333)) - 1.0) * 0.9;
     vec3 dirtC = mix(vec3(0.47, 0.37, 0.23), mix(vec3(0.70, 0.57, 0.37), vec3(0.64, 0.49, 0.33), east), smoothstep(0.40, 0.95, sp.r + mott * 0.7));
     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.22 * smoothstep(0.12, 0.42, sp.r + grain)), dirtC, wd);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.55, 0.45), vec3(0.45, 0.36, 0.28), east) * (1.0 + mott * 0.3), wc);
-    vec3 det = texture2D(tGrass, wuv).rgb / mGrass * wg + texture2D(tDirt, wuv * 1.2).rgb / mDirt * wd + texture2D(tCobble, wuv * 1.6).rgb / mCobble * wc + texture2D(tRock, wuv * 0.9).rgb / mRock * wr;
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.55, 0.45), vec3(0.44, 0.335, 0.235) * (1.0 + patchy), east) * (1.0 + mott * 0.3 * (1.0 - east)), wc);
+    vec3 det = texture2D(tGrass, wuv).rgb / mGrass * wg + texture2D(tDirt, wuv * 1.2).rgb / mDirt * wd + mix(texture2D(tCobble, wuv * 1.6).rgb / mCobble, texture2D(tMud, wuv * 0.85).rgb / mMud, east) * wc + texture2D(tRock, wuv * 0.9).rgb / mRock * wr;
     diffuseColor.rgb *= mix(vec3(1.0), det, 0.8);
   }`);
   };
@@ -1178,7 +1207,8 @@ function buildTerrainCanvas(TS, map) {
     g.fillStyle = t ? '#66503c' : '#8d8067'; g.beginPath(); g.ellipse(cx, cy, br * 0.85, br * 0.91, 0, 0, 7); g.fill();
     g.fillStyle = t ? '#745b45' : '#a0937a'; g.beginPath(); g.ellipse(cx, cy, br * 0.8, br * 0.86, 0, 0, 7); g.fill();
     g.strokeStyle = t ? 'rgba(50,30,20,.25)' : 'rgba(90,75,55,.28)'; g.lineWidth = 2;
-    for (let i = 0; i < 520; i++) { const a = R() * 7, r = Math.sqrt(R()) * br * 0.76; g.strokeRect(cx + Math.cos(a) * r - 16, cy + Math.sin(a) * r * 1.1 - 11, 32, 22); }
+    if (t) for (let i = 0; i < 260; i++) { const a = R() * 7, r = Math.sqrt(R()) * br * 0.72; g.fillStyle = i % 2 ? 'rgba(60,40,26,.16)' : 'rgba(150,116,78,.16)'; g.beginPath(); g.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.05, 20 + R() * 50, 12 + R() * 26, R() * 3, 0, 7); g.fill(); }
+    else for (let i = 0; i < 520; i++) { const a = R() * 7, r = Math.sqrt(R()) * br * 0.76; g.strokeRect(cx + Math.cos(a) * r - 16, cy + Math.sin(a) * r * 1.1 - 11, 32, 22); }
   }
   // footpaths, then lanes
   if (map) for (const [w, col] of [[74, '#7d6a42'], [56, '#a58a5a'], [30, '#b89a68']]) { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'round'; for (const L of C.TRAILS) strokePath(g, L); }
@@ -1257,7 +1287,7 @@ function placeStatics() {
   for (const t of [0, 1]) {
     const f = fountain(t), {x, y} = C.FOUNT[t]; let top = H(x, y);
     if (ART['fount' + t]) for (let a = 0; a < 12; a++) top = Math.max(top, H(x + Math.cos(a / 6 * PI) * 66, y + Math.sin(a / 6 * PI) * 66) - 3);   // level, clear of the slope
-    f.position.set(x, top, y); put(f);
+    f.position.set(x, top, y); put(f); fountainGlow[fountainGlow.length - 1].h = top; shopPosT[0]['fount' + t] = shopPosT[1]['fount' + t] = C.FOUNT[t];
     for (const k in C.SHOPS[t]) { const p = C.SHOPS[t][k], m = shopModel(k, t); m.position.set(p.x, H(p.x, p.y), p.y); m.rotation.y = -PI / 2; put(m); shopPosT[t][k] = p; }
   }
   // neutral shops belong to nobody, so both sides can pick them
@@ -1625,6 +1655,30 @@ function loadSounds() {
     made[n] = [b];
   }).catch(() => { /* keep the made one */ });
 }
+// Death cries: one file with every take, cut apart by cries.json ({family: [[start, length], ...]})
+const CRY = {pike: 'man', sling: 'lad', lancer: 'man', priest: 'elder', storm: 'woman', ward: 'man', kite: 'machine', bombard: 'machine', golem: 'stone', kestrel: 'bird', drake: 'beast',
+  thornling: 'imp', spitter: 'imp', ram: 'wood', boar: 'pig', strider: 'bird', bat: 'bird', moth: 'bug', hex: 'crone', rot: 'brute', colossus: 'wood', hydra: 'beast',
+  barkling: 'wood', sporecap: 'bug', shagtusk: 'pig', cairn: 'stone', turret: 'machine', guardian: 'wood', warden: 'wood', clay: 'stone'};
+// how high a creature sounds: the small ones above the family's voice, the big ones below it
+const CRY_P = {thornling: 1.12, spitter: 0.92, bat: 1.4, kestrel: 1.05, strider: 0.78, shagtusk: 0.74, drake: 1.08, hydra: 0.86, barkling: 1.35, colossus: 0.75, guardian: 0.82, sling: 1.05, lancer: 0.94, ward: 0.88, turret: 1.15, bombard: 0.85, cairn: 0.85, clay: 1.1, sporecap: 0.85};
+const cries = {}, lastCry = {}, cryAt = [];
+function loadCries() {
+  const q = '?v=' + (window.VALE_V || '');
+  Promise.all([fetch('assets/sfx/cries.json' + q).then(r => r.json()), fetch('assets/sfx/cries.mp3' + q).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b))]).then(([at, buf]) => {
+    for (const k in at) cries[k] = at[k].map(([a, n]) => { const sr = buf.sampleRate, i = Math.floor(a * sr), b = AC.createBuffer(1, Math.ceil(n * sr), sr); b.getChannelData(0).set(buf.getChannelData(0).subarray(i, i + b.length)); return b; });
+  }).catch(() => { /* they fall without a cry */ });
+}
+// a unit dies: its cry, then the fall. In a big fight only a few cries are let through, or it would be one long scream.
+function deathSound(id, x, z) {
+  if (id === 'wisp') return sfx('magic', x, z, 0.35);
+  const k = CRY[id], list = cries[k], solid = k === 'machine' || k === 'stone' || k === 'wood';
+  sfx('die', x, z, solid ? 0.25 : 0.5);
+  if (!list || !AC || muted || sfxVol <= 0 || AC.state !== 'running') return;
+  const v = 0.75 * Math.pow(cl(1 - Math.hypot(x - target.x, z - target.z) / 1300, 0, 1), 1.6); if (v < 0.05) return;
+  while (cryAt.length && now - cryAt[0] > 0.7) cryAt.shift(); if (cryAt.length >= 3 || cryAt.length && now - cryAt[cryAt.length - 1] < 0.09) return; cryAt.push(now);
+  let i = Math.floor(Math.random() * list.length); if (i === lastCry[k]) i = (i + 1) % list.length; lastCry[k] = i;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = list[i]; s.playbackRate.value = (CRY_P[id] || 1) * rr(0.93, 1.08); g.gain.value = 0.34 * v; s.connect(g); g.connect(master); if (room) { const e = AC.createGain(); e.gain.value = 0.5; g.connect(e); e.connect(room); } s.start();
+}
 // The recall swells for three seconds (a Homing Feather takes only the last one) and breaks off when it is interrupted.
 function recallSound(e, v, G) {
   const own = e.id === meIdNow, on = !e.dead && e.recall > 0;
@@ -1642,7 +1696,7 @@ function recallSound(e, v, G) {
   }
 }
 function hushSound(p) { try { const t = AC.currentTime; p.g.gain.setTargetAtTime(0, t, 0.05); p.s.stop(t + 0.3); } catch (x) { /* it is over already */ } }
-function warmSounds() { loadSounds(); const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
+function warmSounds() { loadSounds(); loadCries(); const l = Object.keys(MADE); const go = () => { const n = l.shift(); if (!n) return; if (!made[n]) made[n] = makeSound(n); setTimeout(go, 30); }; setTimeout(go, 200); }
 // own: your hero's sounds are never swallowed by the same sound from somebody else
 // skip: seconds to leave out at the beginning. The fight sounds give back what is playing, so it can be cut short.
 function sfx(name, x, z, vol, own, skip) {
@@ -1710,7 +1764,7 @@ function pickShop(cx, cy) {
   const pk = 1.2 / zoom; let best = null, bd = 55 * pk;
   const cand = Object.entries(shopPosT[myTeam]).map(([k, p]) => [k, p, 30]);
   if (lastG) cand.push(['merch', lastG.merch, 22]);
-  for (const [k, p, h] of cand) { const s = screenOf(p.x, p.y, h); const d = Math.hypot(s.x - cx, s.y - cy); if (d < bd) { bd = d; best = k; } }
+  for (const [k, p, h] of cand) { const s = screenOf(p.x, p.y, h); const d = Math.hypot(s.x - cx, s.y - cy); if (d < (/^fount/.test(k) ? Math.max(bd, 85 * pk) : bd) && !(best && /^fount/.test(k))) { bd = Math.min(d, 55 * pk); best = k; } }
   return best;
 }
 function viewQuad() {
@@ -1797,7 +1851,7 @@ function makeView(e) {
   else if (e.kind === 'creep' || e.kind === 'summon' || e.kind === 'wild') R = unitRig(e.kind === 'summon' ? (e.sm || 'warden') : e.ut);
   else R = buildingRig(e);
   const yaw = e.kind === 'castle' ? 0 : -(e.fa ?? (e.team ? PI : 0));
-  const v = {rig: R, walk: Math.random() * 6, mv: 0, yaw, lx: e.x, ly: e.y, atkT: e.atkT ?? -99, castT: e.castT ?? -99, hp: e.hp, kb: 0, seed: Math.random() * 9, roll: 0, deadAt: e.dead ? -99 : 0, wasDead: !!e.dead};
+  const v = {rig: R, uid: e.kind === 'summon' ? e.sm || 'warden' : e.ut, walk: Math.random() * 6, mv: 0, yaw, lx: e.x, ly: e.y, atkT: e.atkT ?? -99, castT: e.castT ?? -99, hp: e.hp, kb: 0, seed: Math.random() * 9, roll: 0, deadAt: e.dead ? -99 : 0, wasDead: !!e.dead};
   R.root.position.set(e.x, H(e.x, e.y), e.y); R.root.rotation.y = yaw;
   if (e.dead && R.bld) { R.whole.visible = false; R.rubble.visible = true; }
   scene.add(R.root);
@@ -1834,13 +1888,17 @@ function frame(G, meId, dt, nowSec) {
   }
   if (selShop) {
     const p = selPos || (selShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][selShop]);
-    ringSel.visible = !!p; if (p) { ringSel.position.set(p.x, H(p.x, p.y) + 2, p.y); ringSel.rotation.z = now * 0.5; ringSel.scale.setScalar(selShop === 'merch' ? 0.9 : selPos ? 1.25 : 1.1); }
+    ringSel.visible = !!p; if (p) { ringSel.position.set(p.x, H(p.x, p.y) + 2, p.y); ringSel.rotation.z = now * 0.5; ringSel.scale.setScalar(/^fount/.test(selShop) ? 1.9 : selShop === 'merch' ? 0.9 : selPos ? 1.25 : 1.1); }
   } else if (ringSel) ringSel.visible = false;
   if (ringHovShop) {
     const hp = hovShop && hovShop !== selShop ? (hovShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][hovShop]) : null;
-    ringHovShop.visible = !!hp; if (hp) { ringHovShop.position.set(hp.x, H(hp.x, hp.y) + 2.1, hp.y); ringHovShop.scale.setScalar(hovShop === 'merch' ? 0.9 : 1.1); }
+    ringHovShop.visible = !!hp; if (hp) { ringHovShop.position.set(hp.x, H(hp.x, hp.y) + 2.1, hp.y); ringHovShop.scale.setScalar(/^fount/.test(hovShop) ? 1.9 : hovShop === 'merch' ? 0.9 : 1.1); }
   }
   stepTorches(dt);
+  for (const fg of fountainGlow) if (Math.hypot(fg.x - target.x, fg.y - target.z) < 1100 && Math.random() < dt * 26) {   // splashes where the water lands
+    const jet = Math.random() < 0.6, a = jet ? (Math.floor(Math.random() * 8) + 0.5) / 8 * PI * 2 : Math.random() * PI * 2, r = jet ? 43 : 30;
+    emit(fg.x + Math.cos(a) * r, (fg.h || 0) + 11, fg.y + Math.sin(a) * r, 2, {col: '#e8f8ff', up: 26, spread: 14, life: 0.45, size: 4, grav: 90});
+  }
   for (const fg of fountainGlow) if (Math.random() < dt * 14) emit(fg.x + (Math.random() - 0.5) * 70, H(fg.x, fg.y) + 12, fg.y + (Math.random() - 0.5) * 70, 1, {add: 1, col: fg.col, up: 26, spread: 4, life: 1.8, size: 7});
   // daylight and fog of war
   const DAY = {hemi: new T.Color(0xcfe3ff), sun: new T.Color(0xffe0b0), sky: new T.Color(0x8fb3c9)}, NIGHT = {hemi: new T.Color(0x5a70b0), sun: new T.Color(0x9fb4ff), sky: new T.Color(0x1a2540)};
@@ -1968,7 +2026,7 @@ function frameGame(G, me, dt) {
   }
   for (let i = hr; i < heroRings.length; i++) heroRings[i].visible = false;
   // vanished units -> ghosts
-  for (const [id, v] of views) if (!ids.has(id)) { views.delete(id); v.deadAt = now; ghosts.push(v); sfx('die', v.lx, v.ly, 0.5); emit(v.lx, H(v.lx, v.ly) + 8, v.ly, 6, {col: '#8a7a5a', up: 20, spread: 30, life: 0.8, size: 14, grow: 1}); }
+  for (const [id, v] of views) if (!ids.has(id)) { views.delete(id); v.deadAt = now; ghosts.push(v); if (v.rig.root.visible) deathSound(v.uid, v.lx, v.ly); emit(v.lx, H(v.lx, v.ly) + 8, v.ly, 6, {col: '#8a7a5a', up: 20, spread: 30, life: 0.8, size: 14, grow: 1}); }
   for (let i = ghosts.length - 1; i >= 0; i--) { const v = ghosts[i]; if (!dying(v, now - v.deadAt)) { scene.remove(v.rig.root); freeRig(v.rig); ghosts.splice(i, 1); } }
   barBg.count = barFg.count = bi; barBg.instanceMatrix.needsUpdate = barFg.instanceMatrix.needsUpdate = true; if (barFg.instanceColor) barFg.instanceColor.needsUpdate = true;
   // rings: me, target, hover

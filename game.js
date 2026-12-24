@@ -2197,7 +2197,9 @@ const isBkSel = () => sel.startsWith('bk:');
 const bkKind = () => sel.slice(3);
 // neutral shops are selected as 'n0' to 'n7'
 const neutI = k => /^n\d$/.test(k) ? +k[1] : -1;
-const shopDef = k => neutI(k) >= 0 ? NEUT_DEF[NEUT[neutI(k)].k] : SHOP_DEF[k];
+const FOUNT_DEF = {n: 'Fountain', icon: 'fount', d: 'Restores 20% of health and mana every second to the heroes of its side. Fallen heroes return here.'};
+const isFount = k => /^fount\d$/.test(k);   // only to look at: your hero's commands stay on the card
+const shopDef = k => isFount(k) ? FOUNT_DEF : neutI(k) >= 0 ? NEUT_DEF[NEUT[neutI(k)].k] : SHOP_DEF[k];
 let shopIn = false;   // your hero has been in reach of the selected shop
 const bark = k => { if (window.VOICE) VOICE.bark(k); };   // your hero answers (voice.js)
 function setSel(k, ent) {
@@ -2263,7 +2265,7 @@ let cardCache = null;
 function card() {
   if (cardCache && cardCache.sel === sel) return cardCache.list;
   let list;
-  if (sel === 'hero' || sel === 'ent') list = HERO_CARD;
+  if (sel === 'hero' || sel === 'ent' || isFount(sel)) list = HERO_CARD;
   else {
     const T = TEACH[sel];   // a skill shop: what it teaches, and a skill point for gold in the last place
     if (T) { list = T.map((g, i) => ({buy: 's:' + g, key: GRID[i]})); list[11] = {buy: 'p:1', key: GRID[11]}; cardCache = {sel, list}; return list; }
@@ -2697,6 +2699,9 @@ function hud() {
     const e = get(selEnt);
     if (!e || (!e.dead && !seen(e)) || (e.dead && e.kind !== 'hero' && !isBld(e))) { setSel('hero'); return; }
     entInfo(e);
+  } else if (isFount(sel)) {
+    const t = +sel[5], own = t === myT(); $('hname').textContent = FOUNT_DEF.n; $('htitle').textContent = FACTIONS[t].name + (own ? '' : ' (enemy)');
+    $('hsub').className = ''; $('hsub').textContent = FOUNT_DEF.d;
   } else if (sel !== 'hero') {
     const merch = sel === 'merch', open = shopOpen(m);
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
@@ -2860,7 +2865,7 @@ function hover() {
   if (steer && steer.walk) cur = 'steer';
   else if (targ) cur = targ === 'move' ? 'move' : foe ? 'attack' : 'strike';
   else if (steer && steer.foe || foe) cur = 'attack';
-  else if (sh) cur = 'shop';
+  else if (sh) cur = isFount(sh) ? 'hand' : 'shop';
   else if (h) cur = 'hand';
   if ((cv.dataset.cur || '') !== cur) cv.dataset.cur = cur;
 }
@@ -3073,7 +3078,7 @@ function frame(ts) {
     R3.hudPortrait($('port'), m.hid, m.team, {moving: !m.dead && !!m.ord && m.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
   }
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
-  if (m && sel !== 'hero' && sel !== 'ent') { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
+  if (m && sel !== 'hero' && sel !== 'ent' && !isFount(sel)) { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;
   updateCmd(); updateInv();
   { // the recall channel bar

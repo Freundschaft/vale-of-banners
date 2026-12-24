@@ -51,7 +51,7 @@ function pack(models) {
 BUILD['models/heroes.glb'] = () => pack(HERO);
 BUILD['models/units.glb'] = () => pack(UNITS);
 BUILD['models/buildings.glb'] = () => pack(window.ValeBuildings);
-const GROUND = ['grass', 'dirt', 'cobble', 'rock', 'water'];
+const GROUND = ['grass', 'dirt', 'cobble', 'mud', 'rock', 'water'];
 
 const cv = document.getElementById('v');
 const r = new T.WebGLRenderer({canvas: cv, antialias: true, preserveDrawingBuffer: true}); r.setPixelRatio(devicePixelRatio);

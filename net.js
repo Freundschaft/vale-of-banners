@@ -5,7 +5,7 @@
    The core (Session) knows nothing about PeerJS or the page, so it can be tested with fake connections in Node. */
 (function (root) {
 'use strict';
-const VERSION = 'vale-mp-14';
+const VERSION = 'vale-mp-15';
 const TPT = 2;          // ticks per turn (15 turns a second)
 const DELAY = 3;        // a turn's commands run this many turns after it is sent
 const HASH_EVERY = 90;  // compare game fingerprints every 3 seconds

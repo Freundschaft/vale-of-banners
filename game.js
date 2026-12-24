@@ -345,6 +345,7 @@ const dist = (a, b) => dhypot(a.x - b.x, a.y - b.y);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + rand() * (b - a);
 const pick = a => a[Math.floor(rand() * a.length)];
+const XP_R = 780;   // heroes this close to a dying enemy share its experience: the original's 1300 x 0.6
 const xpNeed = l => 160 + 50 * (l - 1);
 const creepLvl = w => 1 + Math.floor(Math.max(0, w - 1) / 8);
 function lanePath(team, lane) { const p = LANES[lane].map(([x, y]) => ({x, y})); return team ? p.reverse() : p; }
@@ -858,7 +859,7 @@ function die(t, src) {
   const kt = src ? src.team : 1 - t.team;
   const xp = t.kind === 'hero' ? 100 + 30 * t.lvl : (t.xp || 0);
   if (xp) {
-    const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team !== t.team && dist(h, t) < 720);
+    const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team !== t.team && dist(h, t) < XP_R);
     for (const h of hs) addXp(h, xp / hs.length);
   }
   const heroes = G.ents.filter(h => h.kind === 'hero' && h.team === kt);
@@ -927,7 +928,7 @@ function wildUpdate(e, dt) {
 function wildDies(t, k) {
   const c = G.camps[t.camp]; const last = --c.n <= 0; if (last) { c.n = 0; c.at = G.t + CAMP_EVERY; }
   if (!k || k.team > 1) return;
-  const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team === k.team && dist(h, t) < 720);
+  const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team === k.team && dist(h, t) < XP_R);
   for (const h of hs) addXp(h, t.xp / hs.length);
   if (k.kind !== 'hero') return;
   gainGold(k, t.bty * rnd(0.8, 1.2), true, t); k.ck++; k.wn = (k.wn || 0) + 1; k.wT = G.t;
@@ -2499,7 +2500,7 @@ const TIPS = {
   more(m) { if (sel === 'ent') return TIPS.who(m); const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(runSpeed(m)) + (windy(m) ? ' (Homeward Wind)' : '')], ['Attacks every', atkTime(m).toFixed(2) + 's'], m.spAmp && ['Skill damage', `+${Math.round(m.spAmp * 100)}%`], m.cdr < 1 && ['Skills recharge', `${Math.round((1 - m.cdr) * 100)}% faster`]])
     + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet', 'giant', 'echo', 'wallbreak']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
   xp(m) { const n = xpNeed(m.lvl), mx = m.lvl >= 20; return tHead('Experience', `[Level ${m.lvl}]`) + (mx ? '<p>You have reached the highest level.</p>' : tRows([['Now', `${Math.floor(m.xp)} / ${n}`], ['To the next level', Math.ceil(n - m.xp)]]))
-    + '<p>Earned whenever an enemy dies within 720 of you, shared between the allied heroes there. Each level raises your attributes and gives 2 skill points.</p>'; },
+    + `<p>Earned whenever an enemy dies within ${XP_R} of you, shared equally between the allied heroes there. Each level raises your attributes and gives 2 skill points.</p>`; },
   who(m) {
     if (sel === 'ent') { const e = get(selEnt); if (!e) return '';
       if (e.kind === 'hero') { const d = hdef(e); return tHead(esc(e.name), `[Level ${e.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p><p class="nx">${esc(d.idesc)}</p>${typeLines(e)}`; }

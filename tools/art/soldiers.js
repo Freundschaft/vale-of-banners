@@ -192,5 +192,5 @@ function batWing(s, k, t) { return [['w' + s, 'body', [1.6, 2, 2 * k], [[S.slab(
 function dragonWing(s, k) { return [['w' + s, 'body', [2, 9, 6 * k], [[S.slab([[7, 0], [9, 20 * -k], [-12, 17 * -k], [-9, 8 * -k], [-11, 0]], 0.5), 'membrane', [0, 0, 0], [-PI / 2, 0, 0]], [C(2, 1.5, 21, 6), 'scaleY', [8, 0.6, 10 * k], [PI / 2, 0, 0]], [C(0.9, 0.5, 24, 5), 'scaleY', [-1, 0.5, 11 * k], [PI / 2, -0.72 * k, 0]]]],
   ['t' + s, 'w' + s, [0, 0, 19.6 * k], [[S.slab([[9, 0], [4, 17 * -k], [-6, 25 * -k], [-7, 14 * -k], [-15, 10 * -k], [-12, -2 * -k]], 0.5), 'membrane', [0, 0, 0], [-PI / 2, 0, 0]], [C(1.4, 0.6, 27, 5), 'scaleY', [2, 0.5, 12 * k], [PI / 2, 0.55 * -k, 0]], [Kn(1.1, 5, 5), 'bone', [11, 1, 0], [0, 0, -1.2]]]]]; }
 const BIG = {drake: 1, hydra: 1}; for (const k in UNIT) UNIT[k] = R.soldier(k, UNIT[k], {size: BIG[k] ? 1024 : 512, skin: k === 'wisp' ? R.FIRE : null});
-R.UNIT = UNIT;
+R.UNIT = UNIT; R.tools = {tree, quad, pair, claws, neck, batWing, riderLegs, blanket, UP, BIG};
 })(window);

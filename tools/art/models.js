@@ -43,7 +43,7 @@ const S = {
   tube: (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), FINE && FINE < 1.5 && r < 1 ? 5 : 12, r, n || 6, false),
   // a horn: a tube that narrows to a point
   horn: (pts, r) => { const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 14, 1, 7, false); const p = g.attributes.position, c = g.parameters.path, segs = 14, rs = 8;
-    const pt = new T.Vector3(); for (let i = 0; i <= segs; i++) { const center = c.getPointAt(i / segs), k = r * (1 - i / segs * 0.92); for (let j = 0; j <= rs - 1 + 1 && (i * (rs) + j) < p.count; j++) { const idx = i * rs + j; if (idx >= p.count) break; pt.fromBufferAttribute(p, idx).sub(center).multiplyScalar(k).add(center); p.setXYZ(idx, pt.x, pt.y, pt.z); } }
+    const pt = new T.Vector3(); for (let i = 0; i <= segs; i++) { const center = c.getPointAt(i / segs), k = r * (1 - i / segs * 0.92); for (let j = 0; j < rs; j++) { const idx = i * rs + j; if (idx >= p.count) break; pt.fromBufferAttribute(p, idx).sub(center).multiplyScalar(k).add(center); p.setXYZ(idx, pt.x, pt.y, pt.z); } }
     g.computeVertexNormals(); return g; },
   // a flat shape pushed into a slab (blades, shields, emblems)
   slab: (outline, depth, bevel) => { const sh = new T.Shape(outline.map(([x, y]) => new T.Vector2(x, y))); const g = new T.ExtrudeGeometry(sh, {depth, bevelEnabled: !!bevel, bevelThickness: bevel || 0, bevelSize: bevel || 0, bevelSegments: 1}); g.translate(0, 0, -depth / 2);

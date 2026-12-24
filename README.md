@@ -4,6 +4,8 @@ A browser strategy game in the style of a classic AOS map: two teams of five her
 
 Play: https://freundschaft.github.io/vale-of-banners/
 
+On a phone or tablet: hold it sideways, tap to walk or attack, pinch to zoom, drag a skill onto the battlefield to aim it and hold any button to read what it does.
+
 Found a fault or have an idea? Press **Send feedback** in the game or [open an issue](https://github.com/Freundschaft/vale-of-banners/issues/new).
 
 ## A tribute

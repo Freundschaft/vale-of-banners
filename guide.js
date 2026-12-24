@@ -2,6 +2,7 @@
 // It only watches the game, so it works alone and online.
 (function () {
 const $ = id => document.getElementById(id), KEY = 'vob-guide';
+const TOUCH = document.documentElement.classList.contains('touch');
 let step = 0, on = false, lastG = null, sig = '';
 try { on = localStorage.getItem(KEY) !== 'done'; } catch (e) { /* storage is off */ }
 const near = (list, m) => list.slice().sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
@@ -30,7 +31,7 @@ function tick() {
   if (!show) { R3.setGuide(null); VALE.guideAt = null; return; }
   while (STEPS[step].ok && STEPS[step].ok(m, P)) step++;
   const s = STEPS[step], d = typeof s.d === 'function' ? s.d(m) : s.d, k = step + d;
-  if (k !== sig) { sig = k; $('guideN').textContent = `${step + 1} of ${STEPS.length}`; $('guideT').textContent = s.t; $('guideD').innerHTML = d; $('guideGo').textContent = s.last ? 'Got it' : 'Skip this step'; $('guideX').hidden = !!s.last; }
+  if (k !== sig) { sig = k; $('guideN').textContent = `${step + 1} of ${STEPS.length}`; $('guideT').textContent = s.t; $('guideD').innerHTML = TOUCH ? d.replace('Skills you cast go on <b>Q W E R T</b>: press the key, aim, then click. Others always work.', 'Tap a skill\'s button and then the target, or drag it there. Hold any button to read about it.').replace('press <b>B</b>','tap <b>B</b>').replace('Press <b>A</b>, then left-click,','Tap <b>A</b>, then the ground,').replace('<b>Right-click</b> to walk','<b>Tap</b> to walk, or keep the finger down').replace('Point at anything to read what it does.','').replace(/\bclick/g,'tap') : d; $('guideGo').textContent = s.last ? 'Got it' : 'Skip this step'; $('guideX').hidden = !!s.last; }
   const at = s.at && !m.dead ? s.at(m, P) : null; R3.setGuide(at || null); VALE.guideAt = at || null;
 }
 $('guideGo').addEventListener('click', () => { if (STEPS[step].last) stop(); else { step++; tick(); } $('guideGo').blur(); });
@@ -40,7 +41,7 @@ setInterval(tick, 250);
 // the place to go is outside the picture: a pointer at the edge shows the way
 setInterval(() => {
   const a = $('guideArr'), at = on && !$('guide').hidden ? VALE.guideAt : null; if (!at) { if (!a.hidden) a.hidden = true; return; }
-  const p = R3.screenOf(at.x, at.y, 120), w = innerWidth, top = 70, bot = innerHeight - $('console').offsetHeight - 40, cx = w / 2, cy = (top + bot) / 2;
+  const p = R3.screenOf(at.x, at.y, 120), w = innerWidth, top = 70, bot = innerHeight - (document.documentElement.classList.contains('small') ? 10 : $('console').offsetHeight) - 40, cx = w / 2, cy = (top + bot) / 2;
   const g = $('guide').getBoundingClientRect(), under = (x, y, d) => x > g.left - d && x < g.right + d && y > g.top - d && y < g.bottom + d;
   const inside = !under(p.x, p.y, 20) && p.x > 30 && p.x < w - 30 && p.y > 50 && p.y < bot; a.hidden = inside; if (inside) return;
   const G = VALE.G, m = G.ents.find(e => e.id === G.me), dx = at.x - m.x, dy = (at.y - m.y) * 0.83;   // by map direction: far points behind the camera have no sensible screen position

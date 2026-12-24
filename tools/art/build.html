@@ -32,6 +32,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="thorn.js"></script>
 <script src="walls.js"></script>
 <script src="buildings.js"></script>
+<script src="nature.js"></script>
 <script src="ui.js"></script>
 <script src="cursors.js"></script>
 <script>
@@ -45,12 +46,13 @@ function pack(models) {
   const s = new T.Scene();
   for (const [k, fn] of Object.entries(models)) { const g = fn(); g.name = k; g.userData.key = k; if (HERO[k]) g.userData.teams = 1; s.add(g); }
   // joints are found by userData.j (the loader renames nodes that share a name); flat normals are recomputed when loading
-  s.traverse(o => { if (o.isMesh) { if (o.material.name !== 'baked') o.geometry.deleteAttribute('normal'); } else if (o.name && !o.userData.key) o.userData.j = o.name; });
+  s.traverse(o => { if (o.isMesh) { if (o.material.name !== 'baked' && o.name !== 'green') o.geometry.deleteAttribute('normal'); } else if (o.name && !o.userData.key) o.userData.j = o.name; });
   return s;
 }
 BUILD['models/heroes.glb'] = () => pack(HERO);
 BUILD['models/units.glb'] = () => pack(UNITS);
 BUILD['models/buildings.glb'] = () => pack(window.ValeBuildings);
+BUILD['models/nature.glb'] = () => pack(window.ValeNature);
 const GROUND = ['grass', 'dirt', 'cobble', 'mud', 'rock', 'water'];
 
 const cv = document.getElementById('v');
@@ -61,7 +63,7 @@ const cam = new T.PerspectiveCamera(35, 1, 1, 5000);
 const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshLambertMaterial({color: 0x6f8a45})); ground.rotation.x = -Math.PI / 2; sc.add(ground);
 let shown = null, spin = 0;
 const sel = document.getElementById('pick');
-const VIEW = Object.assign({}, BUILD, HERO, UNITS, window.ValeBuildings); delete VIEW['models/heroes.glb']; delete VIEW['models/units.glb']; delete VIEW['models/buildings.glb'];
+const VIEW = Object.assign({}, BUILD, HERO, UNITS, window.ValeBuildings, window.ValeNature); delete VIEW['models/nature.glb']; delete VIEW['models/heroes.glb']; delete VIEW['models/units.glb']; delete VIEW['models/buildings.glb'];
 for (const k of Object.keys(VIEW)) sel.add(new Option(k, k));
 sel.onchange = () => show(sel.value);
 function show(k) {

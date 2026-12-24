@@ -55,6 +55,24 @@ function windMat(o, amp, lean) {
 }
 const bannerMats = new Map();
 function bannerMesh(o) { const map = o.material.map; if (!bannerMats.has(map)) { map.encoding = T.LinearEncoding; map.needsUpdate = true; bannerMats.set(map, windMat({map}, 2, 1.35)); } o.material = bannerMats.get(map); o.geometry.setAttribute('loose', o.geometry.attributes.uv); }
+// Leaves and needles: cut-out pictures, lit alike from both sides, and the crowns lean and tremble in the wind. Only the crown moves,
+// more the higher it is; every tree by its own beat (its place on the map)
+const LEAF = [];
+function leafMat(map) {
+  map.encoding = T.LinearEncoding; map.anisotropy = 4; map.needsUpdate = true;
+  const m = fogPatch(new T.MeshLambertMaterial({map, vertexColors: true, alphaTest: 0.4, side: T.DoubleSide})), base = m.onBeforeCompile;
+  m.onBeforeCompile = sh => {
+    base(sh); sh.uniforms.windT = windT; sh.fragmentShader = sh.fragmentShader.replace(/gl_FrontFacing/g, 'true');
+    sh.vertexShader = 'uniform float windT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  vec2 at_ = instanceMatrix[3].xz; float up_ = clamp((transformed.y - 14.0) / 46.0, 0.0, 1.3), gu_ = 0.6 + 0.4 * sin(windT * 0.45 + at_.x * 0.004);
+  transformed.xz += up_ * up_ * gu_ * vec2(sin(windT * 1.15 + at_.x * 0.013 + at_.y * 0.009), 0.7 * sin(windT * 0.9 + at_.y * 0.012 + 1.3)) * 1.7;
+  transformed += up_ * gu_ * 0.5 * sin(windT * 3.4 + dot(position, vec3(0.31, 0.23, 0.27)) + at_.x) * normalize(position + vec3(0.01));
+  #endif`);
+  };
+  m.customProgramCacheKey = () => 'leaf'; return m;
+}
+function leafMesh(o) { const map = o.material.map; o.material = leafMat(map); o.userData.shade = new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking, map, alphaTest: 0.4, side: T.DoubleSide}); }
 const glowCache = {};
 const GLOW = c => glowCache[c] || (glowCache[c] = new T.MeshBasicMaterial({color: c}));
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
@@ -107,14 +125,19 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {heroes: 'assets/models/heroes.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
+const ART_FILES = {heroes: 'assets/models/heroes.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb', nature: 'assets/models/nature.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'mud', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
+const LITE = document.documentElement.classList.contains('touch');   // phones and tablets: less memory and a weaker graphics chip
+function shrink(map) {
+  const i = map.image; if (!LITE || !i || map.userData && map.userData.half || i.width < 1024) return;
+  const c = document.createElement('canvas'); c.width = i.width / 2; c.height = i.height / 2; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); map.image = c; if (i.close) i.close();
+}
 function artMaterial(old) {
   const map = old && old.map; const key = map ? map.uuid : 'plain:' + (old && old.color ? old.color.getHex() : 0);
   if (!artMats.has(key)) {
-    if (map) { map.encoding = T.LinearEncoding; map.anisotropy = 4; map.needsUpdate = true; }
+    if (map) { shrink(map); map.encoding = T.LinearEncoding; map.anisotropy = LITE ? 2 : 4; map.needsUpdate = true; }
     const m = fogPatch(new T.MeshLambertMaterial({map: map || null, color: map ? 0xffffff : (old && old.color ? old.color : 0xffffff), side: old ? old.side : T.FrontSide}));
     if (old && old.emissive) m.emissive = old.emissive.clone();
     artMats.set(key, m);
@@ -178,9 +201,47 @@ function poseBox(o) {
 function freeRig(R) { R.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
 function artGlow(R, at, list) { for (const [j, x, y, z, r, c] of list || []) if (at[j]) glowAt(at[j], x, y, z, r, c); }
 // a pre-built model that is not a biped (mounts, flyers, machines, beasts)
+// Lit at night: the windows shine, and lanterns and fires throw warm light up the walls (strongest near the ground)
+const nightU = {value: 0}, litMats = new Map(), glassMats = new Map();
+function litWall(m) {
+  if (!litMats.has(m)) {
+    const n = fogPatch(new T.MeshLambertMaterial({map: m.map, color: m.color, side: m.side})), base = n.onBeforeCompile;
+    n.onBeforeCompile = sh => {
+      base(sh); sh.uniforms.nightU = nightU;
+      sh.vertexShader = 'varying vec3 vWall;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWall = position;');
+      sh.fragmentShader = 'uniform float nightU; varying vec3 vWall;\n' + sh.fragmentShader.replace('vec3 outgoingLight =', `float pool_ = 0.75 + 0.25 * sin(vWall.x * 0.11 + 0.7) * sin(vWall.z * 0.13 + 1.9);
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.6, 0.27) * nightU * pool_ * (0.85 * exp(-max(vWall.y, 0.0) / 34.0) + 0.14);
+  vec3 outgoingLight =`);
+    };
+    n.customProgramCacheKey = () => 'litwall'; litMats.set(m, n);
+  }
+  return litMats.get(m);
+}
+function litGlass(m) {
+  if (!glassMats.has(m)) { const n = fogPatch(new T.MeshLambertMaterial({map: m.map, color: m.color, emissive: 0xffa640, emissiveMap: m.map})); glassMats.set(m, n); }
+  return glassMats.get(m);
+}
+// a soft shine in front of every window: one set of points per model
+const shineGeo = new Map(); let shineMat = null;
+function windowShine(o) {
+  if (!shineMat) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [k, v] of [[0, 1], [0.18, 0.62], [0.45, 0.2], [0.75, 0.05], [1, 0]]) q.addColorStop(k, `rgb(${Math.round(255 * v)},${Math.round(176 * v)},${Math.round(84 * v)})`); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
+    shineMat = fogPatch(new T.PointsMaterial({map: new T.CanvasTexture(c), size: 46, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0}));
+  }
+  if (!shineGeo.has(o.geometry)) {
+    const P = o.geometry.attributes.position, spots = [], v = new T.Vector3(); o.updateMatrix();
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrix); let s = spots.find(q => Math.hypot(q.a.x - v.x, q.a.y - v.y, q.a.z - v.z) < 16); if (!s) spots.push(s = {a: v.clone(), sum: new T.Vector3(), n: 0}); s.sum.add(v); s.n++; }
+    const pos = []; for (const s of spots) { s.sum.divideScalar(s.n); const d = Math.hypot(s.sum.x, s.sum.z) || 1; pos.push(s.sum.x * (1 + 5 / d), s.sum.y, s.sum.z * (1 + 5 / d)); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeBoundingSphere(); shineGeo.set(o.geometry, g);
+  }
+  const m = new T.Points(shineGeo.get(o.geometry), shineMat); m.renderOrder = 4; return m;
+}
 function artBld(key, team) {
   const src = ART[key]; if (!src) return null;
   const g = src.clone(true), d = src.userData;
+  g.traverse(o => { if (o.isMesh && !/^(banner|green)/.test(o.name)) o.material = /^window/.test(o.name) ? litGlass(o.material) : litWall(o.material); });
+  const panes = []; g.traverse(o => { if (o.isMesh && /^window/.test(o.name)) panes.push(o); }); for (const o of panes) g.add(windowShine(o));
   for (const f of d.flags || []) flag(g, ...f);
   for (const [k, x, y, z, r, c] of d.fx || []) { const m = glowAt(g, x, y, z, r, c); if (k !== 'glow') shopGlows.push({m, [k]: 1, team, y}); }
   return g;
@@ -207,8 +268,8 @@ function loadArt(onProg) {
   if (T.GLTFLoader) {
     const L = new T.GLTFLoader();
     for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
-      const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { if (/^banner/.test(o.name)) bannerMesh(o); else o.material = artMaterial(o.material); o.castShadow = true; } });
-      if (k === 'units' || k === 'heroes' || k === 'buildings') unpack(sc);
+      const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { if (/^banner/.test(o.name)) bannerMesh(o); else if (/^green/.test(o.name)) leafMesh(o); else o.material = artMaterial(o.material); o.castShadow = true; } });
+      if (k === 'units' || k === 'heroes' || k === 'buildings' || k === 'nature') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
       tick(); ok();
     }, undefined, () => { tick(); ok(); })));
@@ -305,10 +366,18 @@ function strike(style, p, n) {
   } else if (style === 'bow') {   // side on to the target, and a jolt when the string is let go
     const d = p < 0.55 ? ease(p / 0.55) : 1 - ease(cl((p - 0.55) / 0.12, 0, 1)); A.aL = 1.5; A.aR = 1.45; A.eL = 0.08; A.eR = 0.2 + 1.9 * d;
     A.ty = kf(p, 0, 0, 0.3, -0.45, 0.55, -0.5, 0.64, -0.25); A.yL = A.yR = -A.ty; A.tz = kf(p, 0, 0, 0.5, 0.1, 0.6, -0.08, 0.75, 0); A.step = kf(p, 0, 0, 0.5, -0.8, 0.62, 0.6);
-  } else if (style === 'xbow') {   // the shot goes off at once and kicks
-    const k = kf(p, 0, 0, 0.1, 1, 0.55, 0); A.aL = 1.45 + 0.4 * k; A.aR = 1.4 + 0.4 * k; A.eL = 0.2 + 0.3 * k; A.eR = 0.12 + 0.35 * k; A.tz = 0.2 * k; A.ty = -0.15 * k; A.step = -1.6 * k;
+  } else if (style === 'xbow') {   // taken to the shoulder, then the shot kicks
+    const k = kf(p, 0, 0, 0.12, -0.35, 0.28, -0.3, 0.36, 1, 0.8, 0); A.aL = 1.45 + 0.4 * k; A.aR = 1.4 + 0.4 * k; A.eL = 0.2 + 0.3 * k; A.eR = 0.12 + 0.35 * k; A.tz = 0.2 * k; A.ty = -0.15 * k; A.step = -1.6 * k;
   }
   return A;
+}
+// where in its movement each kind of attack meets its target; the rules let the blow land WIND of the way through (game.js), so the
+// drawing runs a little faster or slower before and after that point until both agree
+const WIND = 0.4, MEETS = {melee: 0.45, dual: 0.32, thrust: 0.38, throw: 0.37, slam: 0.44, staff: 0.38, bow: 0.57, xbow: 0.3};
+function meets(R) { return R.anim === animSiege ? 0.3 : R.anim === animPlant ? 0.52 : R.anim === animBeast ? 0.5 : R.anim === animBiped ? MEETS[R.style] || 0.4 : R.rider ? 0.4 : 0.38; }
+function attackAt(R, e, t) {
+  const W = e.wuT || 0, p = (t - e.atkT) / (W ? W / WIND : Math.min(0.7, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8)), c = meets(R);
+  return !(p >= 0 && p < 1) ? -1 : !W ? p : p < WIND ? p / WIND * c : c + (p - WIND) / (1 - WIND) * (1 - c);
 }
 function animBiped(R, st) {
   const s = Math.sin(st.walk), mv = st.mv;
@@ -450,7 +519,7 @@ function siegeRig(key, o, crew) {
 }
 function animSiege(R, st) {
   for (const w of R.wheels) w.rotation.z = -st.roll / R.wr;
-  const kick = st.atk >= 0 ? kf(st.atk, 0, 0, 0.08, 1, 0.6, 0) : 0; R.gun.position.x = 2 - 4 * kick; R.cart.position.x = -3 * kick; R.cart.rotation.z = 0.07 * kick;
+  const kick = st.atk >= 0 ? kf(st.atk, 0, 0, 0.26, -0.25, 0.3, -0.25, 0.38, 1, 0.8, 0) : 0; R.gun.position.x = 2 - 4 * kick; R.cart.position.x = -3 * kick; R.cart.rotation.z = 0.07 * kick;
   if (R.crew) animBiped(R.crew, {walk: st.walk, mv: st.mv, atk: -1, cast: -1, seed: st.seed});
 }
 
@@ -1240,7 +1309,7 @@ function cullNature() {
   }
 }
 function dressNature() {
-  if (!ART.tree0) return;
+  if (!ART.oak) return;
   for (const m of NATURE.old) scene.remove(m); NATURE.old.length = 0; NATURE.live.length = 0; NATURE.at = '';
   const col = new T.Color(), N = NATURE;
   // one instanced mesh per material of the model; tint(material, tree) colours the pale materials
@@ -1248,16 +1317,17 @@ function dressNature() {
     for (const src of ART[key].children) {
       const m = new T.InstancedMesh(src.geometry, src.material, list.length);
       list.forEach((t, i) => { if (fn) fn(t); else _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(t.s, t.s, t.s)); m.setMatrixAt(i, _m); m.setColorAt(i, col.set(tint(src.name.replace(/_\d+$/, ''), t))); });
+      if (src.userData.shade) m.customDepthMaterial = src.userData.shade;
       m.castShadow = true; m.frustumCulled = false; scene.add(m); N.old.push(m);
       N.live.push({m, list, mats: m.instanceMatrix.array.slice(), cols: m.instanceColor.array.slice()});
     } };
   const green = ['#6f9a45', '#7fae4c', '#8aa844', '#64924a', '#9ab24a'], autumn = ['#d0702f', '#e0a43a', '#b34a2c', '#c4983a', '#a8743a'], fir = ['#4f8a55', '#5a9a5c', '#478050'], firE = ['#5c7a4c', '#6b7f48', '#4f6f4a'];
   const wood = t => t.e ? '#a08a7c' : '#ffffff', pick = (a, t) => a[Math.floor((t.c ?? 0.5) * 997) % a.length];
   const half = k => N.leafy.filter((t, i) => i % 2 === k);
-  for (const k of [0, 1]) plant('tree' + k, half(k), (m, t) => m === 'leaves' ? pick(t.e ? autumn : green, t) : wood(t));
-  plant('pine', N.pines, (m, t) => m === 'needles' ? pick(t.e ? firE : fir, t) : wood(t));
-  plant('deadtree', N.dead, () => '#c8bcae');
-  for (const k of [0, 1]) plant('rock' + k, N.rocks.filter((t, i) => (i % 3 === 0) === !!k), (m, t) => t.s > 1.2 ? '#a8a39a' : '#bab4a8', t => _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r * 2, 0)), _s.set(t.s * 1.1, t.s, t.s)));
+  for (const k of [0, 1]) plant(k ? 'elm' : 'oak', half(k), (m, t) => m === 'green' ? pick(t.e ? autumn : green, t) : wood(t));
+  plant('fir', N.pines, (m, t) => m === 'green' ? pick(t.e ? firE : fir, t) : wood(t));
+  plant('bare', N.dead, () => '#d8cec2');
+  for (const k of [0, 1]) plant('rock' + k, N.rocks.filter((t, i) => (i % 3 === 0) === !!k), (m, t) => t.s > 1.2 ? '#c2beb6' : '#cfcac0', t => _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r * 2, 0)), _s.set(t.s * 1.1, t.s, t.s)));
   plant('shroom', N.shrooms, () => '#ffffff');
   buildCamps();
   for (const r of RUINS) { const m = ART.ruin.clone(true); m.position.set(r.x, H(r.x, r.y), r.y); m.rotation.y = r.r; scene.add(m); }
@@ -1277,7 +1347,7 @@ function buildCamps() {
     for (let i = 0; i < n; i++) { if (i % 3 === 2 && c.k < 2) continue; const a = a0 + i / n * PI * 2 + R() * 0.25, d = 118 + R() * 22, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
       L[c.k === 2 ? (i % 2 ? 'stone' : 'menhir') : c.k === 1 ? (i % 3 ? 'stone' : 'log') : (i % 3 ? 'log' : 'stone')].push({x, y, r: -a + PI / 2 + (R() - 0.5) * 0.5, s: 0.8 + R() * 0.35}); }
     for (let i = 0; i < 1 + c.k; i++) { const a = R() * 6.28, d = 62 + R() * 30; L.bones.push({x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, r: R() * 6, s: 0.8 + R() * 0.4}); } }
-  for (const k in L) { if (!L[k].length) continue; const m = new T.InstancedMesh(G[k], V, L[k].length); L[k].forEach((t, i) => m.setMatrixAt(i, _m.compose(_p.set(t.x, H(t.x, t.y) - 0.5, t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(t.s, t.s, t.s)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; campMesh.add(m); }
+  for (const k in L) { if (!L[k].length) continue; const art = ART[{log: 'log', stone: 'stones', menhir: 'menhir'}[k]], src = art && art.children[0], m = new T.InstancedMesh(src ? src.geometry : G[k], src ? src.material : V, L[k].length); L[k].forEach((t, i) => m.setMatrixAt(i, _m.compose(_p.set(t.x, H(t.x, t.y) - 0.5, t.y), _q.setFromEuler(_e.set(0, t.r, 0)), _s.set(t.s, t.s, t.s)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; campMesh.add(m); }
 }
 // fountains, shops and the merchant; built again once the models are there
 let statics = [];
@@ -1324,7 +1394,7 @@ function buildTorches() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [k, v] of [[0, 1], [0.2, 0.72], [0.45, 0.32], [0.7, 0.1], [1, 0]]) gr.addColorStop(k, `rgb(${Math.round(255 * v)},${Math.round(150 * v)},${Math.round(62 * v)})`); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const pg = new T.PlaneGeometry(1, 1); pg.rotateX(-PI / 2);
-  const gm = TORCH.glow = new T.InstancedMesh(pg, new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), 64);
+  const gm = TORCH.glow = new T.InstancedMesh(pg, new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), 128);
   gm.setColorAt(0, new T.Color(1, 1, 1)); gm.frustumCulled = false; gm.renderOrder = 3; scene.add(gm);
   // four real lights move to the fires nearest the middle of the view and light the soldiers passing by
   for (let i = 0; i < 4; i++) { const l = new T.PointLight(0xff9a48, 0, 300, 1.6); scene.add(l); TORCH.lights.push({l, t: null, k: 0}); }
@@ -1341,6 +1411,13 @@ function stepTorches(dt) {
     if (Math.random() < dt * 7) emit(t.x, t.top - 1, t.y, 1, {add: 1, col: '#ffe08a', up: 14, spread: 2, jit: t.bowl ? 9 : 3, life: 0.35, size: t.bowl ? 15 : 10, grow: -0.4});
     if (Math.random() < dt * 1.1) emit(t.x, t.top + 6, t.y, 1, {add: 1, col: '#ffc060', up: 46, spread: 12, jit: 6, life: 1.4, size: 3});
     if (n < 64) { const s = (250 + 90 * night) * big * (0.96 + 0.05 * fl); _m.makeScale(s, 1, s); _m.setPosition(t.x, t.z + 2.5, t.y); gm.setMatrixAt(n, _m); gm.setColorAt(n, _c.setScalar((0.08 + 0.46 * night) * fl)); n++; }
+  }
+  // light from the windows and lanterns of the buildings, on the ground around them
+  if (night > 0.02 && lastG) {
+    const pool = (x, y, r) => { if (n >= 128 || Math.hypot(x - target.x, y - target.z) > reach || !visAt(x, y)) return; const s = r * 5.2; _m.makeScale(s, 1, s); _m.setPosition(x, H(x, y) + 2.7, y); gm.setMatrixAt(n, _m); gm.setColorAt(n, _c.setScalar(0.6 * night)); n++; };
+    for (const e of lastG.ents) if (!e.dead && (e.kind === 'castle' || e.kind === 'barracks' || e.kind === 'tower')) pool(e.x, e.y, e.r * (e.kind === 'castle' ? 1.7 : 1.5));
+    for (const t of C.SHOPS) for (const k in t) pool(t[k].x, t[k].y, 52);
+    for (const p of C.NEUT) pool(p.x, p.y, 48);
   }
   gm.count = n; gm.instanceMatrix.needsUpdate = gm.instanceColor.needsUpdate = true;
   inView.sort((a, b) => a.d - b.d); const want = inView.slice(0, 4), have = TORCH.lights.map(o => o.t);
@@ -1624,9 +1701,9 @@ const MADE = {
 const CAST_SND = {ember: 'cast', barrage: 'cast', wisp: 'cast', fury: 'cast', titan: 'cast', hurl: 'swing', shatter: 'wind', lunge: 'swing', whirl: 'swing', gale: 'wind', rime: 'frost', chain: 'zap',
   mend: 'magic', tide: 'magic', ward: 'magic', siphon: 'dark', hush: 'dark', veil: 'dark', eclipse: 'dark', roots: 'rock', grove: 'rock', clay: 'rock', wardens: 'rock', turret: 'clang'};
 const LAND_SND = {shatter: 'rock', barrage: 'boom', eclipse: 'boom'};
-const ALIKE = {thunk: 'hit', burn: 'boom', rock: 'boom', frost: 'zap', wind: 'swing', dark: 'cast', bolt: 'magic', bolthit: 'magic', recall: 'magic', teleport: 'magic'};   // what stands in for a sound that did not load
+const ALIKE = {thunk: 'hit', burn: 'boom', rock: 'boom', frost: 'zap', wind: 'swing', dark: 'cast', bolt: 'magic', bolthit: 'magic', recall: 'magic', teleport: 'magic', reborn: 'magic'};   // what stands in for a sound that did not load
 const lanceHits = new WeakMap();
-const PEAK = {recall: 0.26, teleport: 0.34, burn: 0.34, rock: 0.45, frost: 0.28, wind: 0.28, dark: 0.26, bolt: 0.2, bolthit: 0.16, thunk: 0.2, hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
+const PEAK = {recall: 0.26, reborn: 0.34, teleport: 0.34, burn: 0.34, rock: 0.45, frost: 0.28, wind: 0.28, dark: 0.26, bolt: 0.2, bolthit: 0.16, thunk: 0.2, hit: 0.34, clang: 0.26, arrow: 0.24, swing: 0.26, die: 0.32, boom: 0.6, crumble: 0.7, magic: 0.24, cast: 0.24, zap: 0.28};
 const made = {}, lastMade = {}; let room = null;
 function makeSound(name) {
   return Array.from({length: name === 'crumble' ? 1 : 4}, () => {
@@ -1647,7 +1724,7 @@ function playMade(name, t, v, skip) {
 }
 // made a few at a time while the hero is being chosen, so the first fight does not stutter
 // The recorded-sounding set (assets/sfx, see tools/sfx) takes their place as soon as it is loaded; the made ones stay as a fallback.
-const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap', 'recall', 'teleport'];
+const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap', 'recall', 'teleport', 'reborn'];
 function loadSounds() {
   for (const n of REC) fetch('assets/sfx/' + n + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
     const d = b.getChannelData(0); let p = 0, i = 0; for (const x of d) p = Math.max(p, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < p * 0.02) i++;
@@ -1797,8 +1874,8 @@ async function init(cfg, step) {
   step = step || (() => {});
   C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); target.set(C.MW / 2, 0, C.MH / 2);
   canvas = document.getElementById('cv'); labelsEl = document.getElementById('labels');
-  renderer = new T.WebGLRenderer({canvas, antialias: true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer = new T.WebGLRenderer({canvas, antialias: !(LITE && window.devicePixelRatio >= 2)});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   scene = new T.Scene();
   scene.background = new T.Color(0x8fb3c9); scene.fog = new T.Fog(0x8fb3c9, 1250, 2600);
@@ -1808,7 +1885,7 @@ async function init(cfg, step) {
   const fd = new Uint8Array([255, 255, 255, 255]); fogTex = new T.DataTexture(fd, 1, 1, T.RGBAFormat); fogTex.needsUpdate = true; fogU.fogMap.value = fogTex;
   fogU.fogK.value.set(1 / C.MW, 1 / C.MH);
   sun = new T.DirectionalLight(0xffe0b0, 0.95); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -1000, right: 1000, top: 1000, bottom: -1000, near: 50, far: 3000});
+  sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); Object.assign(sun.shadow.camera, {left: -1000, right: 1000, top: 1000, bottom: -1000, near: 50, far: 3000});
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
   await step(0.1); await buildTerrain(step);
@@ -1871,7 +1948,9 @@ function frame(G, meId, dt, nowSec) {
   if (me && jump) { target.x = me.x; target.z = me.y; jump = false; }   // a new game opens on the hero
   // camera
   if (me) {
-    const F = C.FOUNT[me.team], fx = me.dead ? F.x + (me.team ? -280 : 280) : me.x, fz = me.dead ? F.y : me.y;
+    // a fallen hero: the picture stays until the body has sunk into the ground, then goes home
+    const F = C.FOUNT[me.team]; if (!me.dead) fellAt = null; else if (fellAt === null) fellAt = now;
+    const gone = me.dead && now - fellAt > FALL_T, fx = gone ? F.x + (me.team ? -280 : 280) : me.x, fz = gone ? F.y : me.y;
     const k = 1 - Math.pow(0.0005, dt);
     target.x += (fx - target.x) * k; target.z += (fz - target.z) * k;
   } else { idleT += dt; target.x = C.MW / 2 + Math.sin(idleT * 0.05) * 900; target.z = C.MH / 2 + Math.sin(idleT * 0.07) * 700; }
@@ -1894,6 +1973,8 @@ function frame(G, meId, dt, nowSec) {
     const hp = hovShop && hovShop !== selShop ? (hovShop === 'merch' ? (lastG ? lastG.merch : null) : shopPosT[myTeam][hovShop]) : null;
     ringHovShop.visible = !!hp; if (hp) { ringHovShop.position.set(hp.x, H(hp.x, hp.y) + 2.1, hp.y); ringHovShop.scale.setScalar(/^fount/.test(hovShop) ? 1.9 : hovShop === 'merch' ? 0.9 : 1.1); }
   }
+  nightU.value = 1 - dayF; for (const m of glassMats.values()) m.emissiveIntensity = 0.3 + 2.6 * (1 - dayF);
+  if (shineMat) { shineMat.opacity = 0.85 * (1 - dayF); shineMat.visible = dayF < 0.98; }
   stepTorches(dt);
   for (const fg of fountainGlow) if (Math.hypot(fg.x - target.x, fg.y - target.z) < 1100 && Math.random() < dt * 26) {   // splashes where the water lands
     const jet = Math.random() < 0.6, a = jet ? (Math.floor(Math.random() * 8) + 0.5) / 8 * PI * 2 : Math.random() * PI * 2, r = jet ? 43 : 30;
@@ -1962,7 +2043,7 @@ function frameGame(G, me, dt) {
     if (e.kind === 'hero') {
       recallSound(e, v, G);
       if (e.dead && !v.wasDead) { v.wasDead = true; v.deadAt = now; sfx('die', e.x, e.y, 1.3); emit(e.x, gh + 10, e.y, 14, {col: '#8a7a5a', up: 30, spread: 40, life: 1, size: 16, grow: 1}); }
-      if (!e.dead && v.wasDead) { v.wasDead = false; v.thud = 0; R.inner.rotation.set(0, 0, 0); R.inner.position.set(0, 0, 0); R.root.visible = true; v.lx = e.x; v.ly = e.y; emit(e.x, gh + 5, e.y, 30, {add: 1, col: [TEAMC[e.team], '#fff1c9'], up: 70, spread: 30, life: 1.2, size: 10}); }
+      if (!e.dead && v.wasDead) { v.wasDead = false; if (e.id === meIdNow) sfx('reborn', undefined, undefined, 1, true); else if (e.team === myTeam) sfx('reborn', e.x, e.y, 0.5); v.thud = 0; R.inner.rotation.set(0, 0, 0); R.inner.position.set(0, 0, 0); R.root.visible = true; v.lx = e.x; v.ly = e.y; emit(e.x, gh + 5, e.y, 30, {add: 1, col: [TEAMC[e.team], '#fff1c9'], up: 70, spread: 30, life: 1.2, size: 10}); }
       if (e.dead) { dying(v, now - v.deadAt); continue; }
     }
     const hid = isHidden(e);
@@ -1984,8 +2065,10 @@ function frameGame(G, me, dt) {
     R.root.position.set(e.x, gh, e.y); R.root.rotation.y = v.yaw;
     // attack / cast / hit
     const isRanged = e.rng > 150;
-    if (e.atkT !== undefined && e.atkT !== v.atkT) {
-      v.atkT = e.atkT; v.n = (v.n || 0) + 1;
+    if (e.atkT !== undefined && e.atkT !== v.atkT) { v.atkT = e.atkT; v.snd = e.atkT > 0 ? 1 : 0; if (v.snd) v.n = (v.n || 0) + 1; }
+    // the whoosh as the arm comes down, the bowstring at the moment the shot leaves
+    if (v.snd && G.t - e.atkT >= (e.wuT || 0) * (isRanged ? 1 : 0.55) && (!isRanged || !e.wu)) {
+      v.snd = 0;
       if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell' || e.hid === 'brenna') || e.role === 'healer' || e.role === 'magic' || e.role === 'ranged' && e.team === 1 ? 'bolt' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
       else if (e.id === meIdNow) sfx('swing', e.x, e.y, 1, true);
     }
@@ -2004,11 +2087,10 @@ function frameGame(G, me, dt) {
     v.hp = e.hp;
     v.kb = Math.max(0, v.kb - dt * 6);
     R.inner.position.x = -v.kb * 2.5;
-    const atkDur = Math.min(0.7, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8);
-    const pa = e.atkT !== undefined ? (G.t - e.atkT) / atkDur : 9;
+    const pa = e.atkT !== undefined ? attackAt(R, e, G.t) : -1;
     const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
     if (off) continue;
-    R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll, n: v.n});
+    R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll, n: v.n});
     if (e.stunT > 0 && Math.random() < dt * 8) emit(e.x, gh + R.top * sc + 8, e.y, 1, {add: 1, col: '#ffe680', up: 5, spread: 25, life: 0.5, size: 6});
     if (e.slowT > 0 && Math.random() < dt * 5) emit(e.x, gh + 6, e.y, 1, {add: 1, col: '#bfe6ff', up: 12, spread: 15, life: 0.8, size: 7});
     // bars
@@ -2102,8 +2184,10 @@ function frameGame(G, me, dt) {
 let meIdNow = 0; const meId = () => meIdNow;
 // Falling in battle: the knees give way and the body drops on its back, its face or its side; beasts roll over, flyers tumble out of the sky,
 // carts break down and plants wilt. The fallen lie still for a moment, then sink into the ground.
+const FALL_T = 3.2;   // seconds from the last blow until the body is gone
+let fellAt = null;
 function dying(v, d) {
-  const R = v.rig, I = R.inner, END = 3.2, rest = 1.5;
+  const R = v.rig, I = R.inner, END = FALL_T, rest = 1.5;
   if (d > END) { R.root.visible = false; return false; }
   const side = v.seed > 4.5 ? 1 : -1, way = Math.floor(v.seed * 10) % 3, bip = R.anim === animBiped, heavy = !R.hero && R.top >= 28;
   const a = bip ? (heavy ? 0.3 : 0.16) : 0.08, b = bip ? (heavy ? 1.0 : 0.6) : R.fly ? 0.65 : 0.7;

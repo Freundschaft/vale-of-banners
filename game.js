@@ -964,6 +964,7 @@ function moveTo(e, x, y, dt) {
   if (e.stunT > 0) return true;
   const dx = x - e.x, dy = y - e.y, d = dhypot(dx, dy);
   if (d < 2) return true;
+  if (e.wu) calmDown(e);
   const s = Math.min(speedOf(e) * dt, d);
   e.x = clamp(e.x + dx / d * s, 20, MW - 20); e.y = clamp(e.y + dy / d * s, 20, MH - 20);
   if (!e.fly) unblock(e, dx / d, dy / d);
@@ -971,12 +972,29 @@ function moveTo(e, x, y, dt) {
   return d - s < 2;
 }
 function inRange(e, t) { return dist(e, t) <= e.rng + e.r + t.r; }
+// An attack takes its time: the arm is drawn back first, and the blow lands, or the arrow leaves, windUp seconds later. Walking off before
+// that calls the attack off and costs nothing. Buildings shoot at once. e.wu: {id, at} while an attack is on its way, e.wuT: how long it takes
+const WIND = 0.4;   // the part of the whole movement that comes before the blow (render3d.js draws it to match)
+const windUp = e => isBld(e) ? 0 : WIND * Math.min(0.7, atkTime(e) * 0.8);
+function calmDown(e) { e.wu = null; e.acd = 0; e.atkT = -9; }
+function strikeNow(e) {
+  const t = get(e.wu.id);
+  if (e.stunT > 0 || !t || t.dead || e.recall || e.dash || !canSee(e.team, t)) { calmDown(e); return; }
+  if (G.t < e.wu.at) return;
+  e.wu = null;
+  if (dist(e, t) <= e.rng + e.r + t.r + (e.rng > 150 ? 200 : 90)) fire(e, t);   // one that got far enough away is missed
+}
 function tryAttack(e, t) {
+  if (e.wu) {
+    const w = get(e.wu.id);
+    if (w && (w === t || e.kind !== 'hero')) { e.fa = datan2(w.y - e.y, w.x - e.x); return true; }
+    calmDown(e);
+  }
   if (!inRange(e, t) || !canSee(e.team, t)) return false;
   e.fa = datan2(t.y - e.y, t.x - e.x);
   if (e.acd <= 0 && e.stunT <= 0) {
-    e.acd = atkTime(e); e.atkT = G.t;
-    fire(e, t);
+    e.acd = atkTime(e); e.atkT = G.t; e.wuT = windUp(e);
+    if (e.wuT) e.wu = {id: t.id, at: G.t + e.wuT}; else fire(e, t);
   }
   return true;
 }
@@ -1370,7 +1388,7 @@ function cast(h, id, aim) {
   const L = lvlOf(h, id) || 1;
   const ang = datan2(aim.y - h.y, aim.x - h.x);
   const dA = dhypot(aim.x - h.x, aim.y - h.y);
-  h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; h.castS = id; unveil(h);
+  h.mp -= s.mp; h.cds[id] = s.cd * (h.cdr || 1); h.fa = ang; h.castT = G.t; h.castS = id; if (h.wu) calmDown(h); unveil(h);
   if (!h.shown) h.shown = {}; h.shown[id] = (h.shown[id] || 0) + 1;   // from now on the computer heroes reckon with it
   const f0 = G.fx.length, p0 = G.pend.length;
   const col = h.team ? '#ff8f8f' : '#ffd88a';
@@ -1834,6 +1852,7 @@ function update(dt) {
     if (e.dead) { if (e.kind === 'hero') heroUpdate(e, dt); continue; }
     e.acd -= dt; if (e.stunT > 0) e.stunT -= dt; if (e.slowT > 0) e.slowT -= dt;
     if (e.auraReg) heal(e, e.auraReg * dt);
+    if (e.wu) strikeNow(e);
     if (e.kind === 'creep' || e.kind === 'summon') creepUpdate(e, dt);
     else if (e.kind === 'hero') heroUpdate(e, dt);
     else if (e.kind === 'wild') wildUpdate(e, dt);
@@ -1987,8 +2006,10 @@ function heroUpdate(h, dt) {
   if (h.stunT > 0) return;
   if (h.ai) { h.think -= dt; if (h.think <= 0) { h.think = 0.3; aiThink(h); } }
   const o = h.ord;
-  // a computer hero on the run hits back whenever its weapon is ready
-  if (h.ai && h.goHome && h.acd <= 0) { const f = nearestEnemy(h, h.rng + 20, e => e.kind === 'hero'); if (f) tryAttack(h, f); }
+  if (h.ai && h.wu) return;   // a computer hero sees a blow through
+  // on the run it turns round only when it cannot get away, or when one blow finishes the pursuer
+  if (h.ai && h.goHome && h.acd <= 0) { const f = nearestEnemy(h, h.rng + 20, e => e.kind === 'hero'); if (f && (h.rootT > G.t || f.hp < dmgOf(h) * 0.9) && tryAttack(h, f)) return; }
+  if (h.wu && !o) calmDown(h);
   if (o && o.t === 'move') { if (walk(h, o.x, o.y, dt)) { h.ord = null; h.path = null; } return; }
   if (o && o.t === 'cast') {
     const t = o.id ? get(o.id) : null; if (o.id && !castable(h, o.s, t)) { h.ord = null; h.path = null; return; }
@@ -2037,6 +2058,11 @@ if (typeof document === 'undefined') return;
 
 /* =================== browser: UI (3D drawing lives in render3d.js, icons in icons.js) =================== */
 const $ = id => document.getElementById(id);
+// phones and tablets (index.html decides): no mouse to hover with and no right button, see "touch" further down
+const root = document.documentElement, TOUCH = root.classList.contains('touch');
+const isSmall = () => root.classList.contains('small');
+const sizeUp = () => root.classList.toggle('small', TOUCH && Math.min(innerWidth, innerHeight) < 600); sizeUp(); addEventListener('resize', sizeUp);
+const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/Esc or tap cancels\.?/g, 'Tap Stop to cancel.').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
 const cv = $('cv'), mini = $('mini'), mctx = mini.getContext('2d');
 const IC = id => ICONS.get(id);
 let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
@@ -2111,7 +2137,7 @@ function drawMini() {
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const mr = mini.getBoundingClientRect(); mini.width = Math.round(mr.width * dpr); mini.height = Math.round(mr.height * dpr);
-  R3.setInsets($('top').offsetHeight + 18, $('console').offsetHeight + 20);
+  if (isSmall()) R3.setInsets($('top').offsetHeight + 12, 34); else R3.setInsets($('top').offsetHeight + 18, $('console').offsetHeight + 20);
 }
 new ResizeObserver(resize).observe($('stage'));
 
@@ -2186,7 +2212,7 @@ function onLog() {
   const cls = l => l.chat !== undefined ? 'c' + l.chat : l.bad !== undefined ? (l.bad === T ? l.bc : 'ok') : l.who !== undefined && l.who === G.me ? 'ok' : l.cls;
   // rebuild the lines only when they changed: a fresh set of DOM nodes several times a second makes the browser stall
   const html = mine.slice(-7).map(l => `<div style="opacity:${G.t - l.t > 10 ? 0 : 1};color:${LOGC[cls(l)] || '#fff'}">${esc(l.text)}</div>`).join('');
-  if (html !== logHtml) { logHtml = html; $('log').innerHTML = html; }
+  if (html !== logHtml) { logHtml = html; $('log').innerHTML = tapped(html); }
 }
 function note(t) { if (G) say(t, 'hot'); }
 
@@ -2391,6 +2417,7 @@ function setTarg(t) {
   const h = $('hint'); h.hidden = !targ;
   if (castId()) { const id = castId(), k = AIM[id].k; h.textContent = `${SK[id].n}: click ${k === 'unit' ? 'an enemy' : k === 'spot' ? 'a spot' : 'a direction'}. Esc or right-click cancels.`; }
   else if (targ) h.textContent = targ === 'move' ? 'Move: click a spot. Esc or right-click cancels.' : 'Attack: click an enemy, or the ground to attack-move. Esc or right-click cancels.';
+  h.textContent = tapped(h.textContent);
 }
 function aimPoint(m) {
   if (pointer && pointer.mouse && G.t - pointer.t < 30) return {x: pointer.wx, y: pointer.wy};
@@ -2546,7 +2573,7 @@ const TIPS = {
   quests: () => tHead('Quests', 'F9') + '<p>What to do to win, and the controls.</p>', menu: () => tHead('Menu', 'F10') + `<p>${NET ? 'Pause, sound and leaving the game.' : 'Pauses the battle. P does the same.'}</p>`,
   allies: () => tHead('Allies', 'F11') + '<p>The heroes fighting on your side.</p>', log: () => tHead('Message log', 'F12') + '<p>Everything that was announced so far.</p>',
 };
-function showTip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = html; t.hidden = false; }
+function showTip(html) { const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = tapped(html); t.classList.remove('act'); t.hidden = false; }
 function tipOf(el) {
   if (el.classList.contains('cbtn')) return cmdTip(el);
   if (el.dataset.inv) return invTip(+el.dataset.inv);
@@ -2555,6 +2582,7 @@ function tipOf(el) {
   return '';
 }
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
+  if (TOUCH) return;   // there a long press explains things
   const el = e.target.closest && e.target.closest('.cbtn,[data-inv],[data-tip],[data-st]');
   tipFor = el || null; showTip(el && me() ? tipOf(el) : ''); placeTip(el);
 });
@@ -2565,7 +2593,7 @@ function placeTip(el) {
   const b = el.getBoundingClientRect(), side = el.id === 'heroBtn';
   t.style.left = (side ? b.right + 10 : clamp(b.left + b.width / 2 - 165, 10, innerWidth - 352)) + 'px'; t.style.top = (side ? b.top : Math.max(b.bottom, 40) + 10) + 'px';
 }
-const refreshTip = () => { if (tipFor && document.contains(tipFor)) showTip(tipOf(tipFor)); else if (tipFor) { tipFor = null; showTip(''); } };
+const refreshTip = () => { if (tipFor && document.contains(tipFor)) { showTip(tipOf(tipFor)); if (TOUCH) tipActs(tipFor); } else if (tipFor) { tipFor = null; showTip(''); } };
 
 /* ----- learning skills ----- */
 function learned(id, r) {
@@ -2707,7 +2735,7 @@ function hud() {
     const bk = isBkSel(), bkLane = selBk ? ['north', 'middle', 'south'][selBk.lane] : '';
     $('hname').textContent = merch ? 'Wandering Merchant' : bk ? BK_DEF[bkKind()].n : shopDef(sel).n; $('htitle').textContent = merch ? `moves in ${Math.ceil(G.merch.t)}s` : neutI(sel) >= 0 ? 'serves both sides' : FACTIONS[myT()].name;
     const sub = $('hsub'); sub.className = open ? '' : 'dead';
-    sub.textContent = merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : TEACH[sel] ? `${SHOP_DEF[sel].d} You have ${m.ap} skill points.${open ? ' Click a skill to learn it.' : ' Your hero must be at your base to learn new ones.'}` : neutI(sel) >= 0 ? shopDef(sel).d + (open ? ' Click an icon to buy.' : ' Walk your hero up to it to buy.') : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.');
+    sub.textContent = tapped(merch ? (open ? 'Relics and tomes for gold. Click an icon to buy.' : 'Walk your hero up to the cart to buy.') : bk ? (selBk && selBk.dead ? 'Destroyed.' : `${bkLane[0].toUpperCase() + bkLane.slice(1)} lane. ${BK_DEF[bkKind()].d} Each recruit joins every lane that still has this barracks.` + (open ? '' : ' Walk your hero closer to recruit.')) : TEACH[sel] ? `${SHOP_DEF[sel].d} You have ${m.ap} skill points.${open ? ' Click a skill to learn it.' : ' Your hero must be at your base to learn new ones.'}` : neutI(sel) >= 0 ? shopDef(sel).d + (open ? ' Click an icon to buy.' : ' Walk your hero up to it to buy.') : (open ? SHOP_DEF[sel].d + ' Click an icon to buy.' : 'Your hero must be at your base to buy. Press B to recall.'));
   } else {
     $('sDmg').parentElement.parentElement.style.display = '';
     $('hname').textContent = d.name; $('htitle').textContent = d.title;
@@ -2863,7 +2891,7 @@ function hover() {
   R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
   const foe = h && h.team !== m.team && (h.team <= 1 || h.kind === 'wild');
   if (steer && steer.walk) cur = 'steer';
-  else if (targ) cur = targ === 'move' ? 'move' : foe ? 'attack' : 'strike';
+  else if (targ) cur = foe && h.kind !== 'wild' ? 'aimfoe' : h && h.team === m.team || sh && !(neutI(sh) >= 0 || sh === 'merch') ? 'aimpal' : h || sh ? 'aimneu' : 'aim';   // grey over open ground
   else if (steer && steer.foe || foe) cur = 'attack';
   else if (sh) cur = isFount(sh) ? 'hand' : 'shop';
   else if (h) cur = 'hand';
@@ -2875,6 +2903,7 @@ cv.addEventListener('pointermove', ev => {
   const w = R3.pick(ev.clientX, ev.clientY);
   if (w) pointer = {wx: w.x, wy: w.y, mouse: ev.pointerType === 'mouse', t: G ? G.t : 0};
   if (drag) { drag.x1 = ev.clientX; drag.y1 = ev.clientY; drawDrag(); }
+  if (finger.aim === ev.pointerId) return;
   mouseAt = ev.pointerType === 'mouse' ? {x: ev.clientX, y: ev.clientY} : null; hover();
 });
 function drawDrag() {
@@ -2924,7 +2953,7 @@ setInterval(() => {
 // The browser reports a button pressed while another one is still down as a 'pointermove', not a 'pointerdown'.
 // Players right-click to walk and left-click a moment later, so both have to count as a press.
 const chord = ev => ev.pointerType === 'mouse' && ev.button >= 0 && (ev.buttons & [1, 4, 2][ev.button]) > 0;
-cv.addEventListener('pointerdown', press);
+cv.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse') press(ev); else fingerDown(ev); });
 cv.addEventListener('pointermove', ev => { if (chord(ev)) press(ev); });
 function press(ev) {
   R3.unlock();
@@ -2960,6 +2989,95 @@ function press(ev) {
   if (ev.pointerType !== 'mouse') { if (sel !== 'hero') setSel('hero'); order(ev, m, w); return; }   // touch has no right click: a tap still walks or attacks
   if (e) { setSel('ent', e); return; }
   drag = {x0: ev.clientX, y0: ev.clientY, x1: ev.clientX, y1: ev.clientY};
+}
+/* ----- touch ----- */
+// One finger: a tap walks or attacks, holding it steers. Two fingers: pinch to zoom. While something is being aimed the finger moves the
+// aim, and lifting it casts. A skill can also be dragged from its button onto the battlefield. A long press on any button explains it;
+// things for sale explain themselves at the first tap and are bought with the second.
+const finger = {on: new Map(), pend: null, aim: null, gap: 0};
+const asPress = ev => ({clientX: ev.clientX, clientY: ev.clientY, pointerId: ev.pointerId, pointerType: 'touch', button: 0, buttons: 1});
+const gapOf = () => { const [a, b] = [...finger.on.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+function aimAt(ev) { mouseAt = {x: ev.clientX, y: ev.clientY}; const w = R3.pick(ev.clientX, ev.clientY); if (w && G) pointer = {wx: w.x, wy: w.y, mouse: true, t: G.t}; hover(); }
+function endAim() { finger.aim = null; mouseAt = null; hover(); }
+function fingerDown(ev) {
+  R3.unlock(); hideTip(); finger.on.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  if (finger.on.size > 1) { if (finger.pend) { clearTimeout(finger.pend.timer); finger.pend = null; } steer = null; if (finger.aim !== null) endAim(); if (finger.on.size === 2) finger.gap = gapOf(); return; }
+  if (!G) return;
+  if (targ) { finger.aim = ev.pointerId; aimAt(ev); return; }
+  const p = asPress(ev); finger.pend = {ev: p, timer: setTimeout(() => { finger.pend = null; press(p); }, 110)};   // a moment to see whether a second finger follows
+}
+addEventListener('pointermove', ev => {
+  const f = finger.on.get(ev.pointerId); if (!f) return;
+  f.x = ev.clientX; f.y = ev.clientY;
+  if (finger.on.size === 2) { const g = gapOf(); if (finger.gap > 0 && g > 0) R3.zoomBy(clamp(finger.gap / g, 0.8, 1.25)); finger.gap = g; }
+  else if (finger.aim === ev.pointerId) aimAt(ev);
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => {
+  if (!finger.on.delete(ev.pointerId)) return;
+  if (finger.pend && finger.pend.ev.pointerId === ev.pointerId) { clearTimeout(finger.pend.timer); const p = finger.pend.ev; finger.pend = null; if (t === 'pointerup') { press(p); steer = null; } }
+  else if (finger.aim === ev.pointerId) { if (t === 'pointerup' && targ) press(asPress(ev)); endAim(); }
+});
+let tipKey = '', hold = null, held = false;   // hold: a button the finger rests on
+function hideTip() { if (!TOUCH) return; tipFor = null; tipKey = ''; showTip(''); }
+function touchTip(el) {
+  if (!me()) return; const html = tipOf(el); if (!html) return;
+  tipFor = el; showTip(html); placeTip(el); tipActs(el);
+}
+// what the right mouse button or a second click does elsewhere, as buttons under the explanation
+function tipActs(el) {
+  const m = me(), c = el._c, acts = [];
+  if (c && c.buy) {
+    const id = c.buy[0] === 's' ? c.buy.slice(2) : null;
+    acts.push([id ? 'Learn' : 'Buy', () => runCmd(c)]);
+    if (id && tierOf(m, id)) acts.push(['Forget', () => send({t: 'forget', s: id, pts: refundOf(m, id)})]);
+  } else if (el.dataset.inv && m.items[+el.dataset.inv]) {
+    const i = +el.dataset.inv; acts.push(['Use', () => useInv(i)]);
+    acts.push(['Sell', () => { const it = me().items[i]; if (it) send({t: 'sell', i, nm: ITEMS[it.id].n}); hideTip(); }]);
+  }
+  if (!acts.length) return;
+  const d = document.createElement('div'); d.className = 'tact';
+  for (const [n, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.className = n === 'Sell' || n === 'Forget' ? 'btn alt' : 'btn'; b.textContent = n; b.addEventListener('click', fn); d.append(b); }
+  $('tip').append(d); $('tip').classList.add('act');
+}
+if (TOUCH) {
+  const what = t => t.closest && t.closest('.cbtn,[data-inv],[data-tip],[data-st]');
+  document.addEventListener('pointerdown', ev => {
+    R3.unlock(); held = false; const el = what(ev.target);
+    if (!el) { if (!ev.target.closest('#tip')) hideTip(); return; }
+    clearTimeout(hold && hold.timer);
+    hold = {el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { if (hold && !hold.drag) { held = true; touchTip(el); } }, 380)};
+    if (el.setPointerCapture && el.classList.contains('cbtn')) try { el.setPointerCapture(ev.pointerId); } catch (e) { /* already lifted */ }
+  }, true);
+  document.addEventListener('pointermove', ev => {
+    if (!hold || ev.pointerId !== hold.id) return;
+    const far = Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y);
+    if (!hold.drag && far > 14) {
+      clearTimeout(hold.timer); const c = hold.el._c, m = me();
+      if (c && m && !held && (c.slot !== undefined || c.act === 'amove')) { if (c.slot !== undefined) { const id = slotSkill(m, c.slot); if (id && AIM[id]) useSkill(id, c.slot); } else runCmd(c); if (targ) { hold.drag = 1; steer = null; hideTip(); } }
+    }
+    if (hold.drag) aimAt(ev);
+  });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => {
+    if (!hold || ev.pointerId !== hold.id) return;
+    clearTimeout(hold.timer); const h = hold; hold = null;
+    if (h.drag) { held = true; const over = document.elementFromPoint(ev.clientX, ev.clientY); if (t === 'pointerup' && over === cv && targ) press(asPress(ev)); else setTarg(null); endAim(); }
+  });
+  document.addEventListener('click', ev => {
+    const el = what(ev.target); if (!el) return;
+    if (held) { held = false; ev.stopPropagation(); ev.preventDefault(); return; }
+    const c = el._c; if (!c || !c.buy) { if (c) hideTip(); return; }
+    if (tipKey !== c.buy) { tipKey = c.buy; touchTip(el); tipKey = c.buy; ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+  document.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); }, true);
+  document.addEventListener('gesturestart', ev => ev.preventDefault());
+  addEventListener('pointerup', () => R3.unlock());   // phones allow sound only after a finger was lifted
+  $('chatBtn').addEventListener('click', () => openChat(false)); $('chatIn').placeholder = 'Message';
+  setInterval(() => { root.classList.toggle('net', !!NET); root.classList.toggle('play', !!G && $('pick').hidden); root.classList.toggle('picked', sel !== 'hero'); }, 200);
+  // a phone's own bars take a lot of the low side of the screen: the battle starts in full screen where the browser allows it
+  document.addEventListener('click', ev => {
+    if (!isSmall() || !document.fullscreenEnabled || fsOn() || !ev.target.closest('#soloGo,#oGo,#oJoin,#oHost')) return;
+    const p = document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* it also works without */ });
+  });
 }
 cv.addEventListener('wheel', ev => { ev.preventDefault(); R3.zoomBy(ev.deltaY > 0 ? 1.08 : 1 / 1.08); }, {passive: false});
 for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.preventDefault());

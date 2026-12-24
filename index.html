@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c0907">
 <title>Vale of Banners</title>
 <meta name="claude:search" content="Vale of Banners is a 3D browser lane-war strategy game in the style of classic fantasy RTS hero arena maps: pick a hero, buy soldiers to grow the waves your side spawns every 45 seconds, upgrade your army, gain experience to level up and freely combine skills from the skill shops by your fountain, buy items at neutral shops between the lanes, then push down three lanes and destroy the enemy castle. Angled RTS camera, animated low-poly gold and crimson armies, ornate carved console with minimap, portrait and command card, spell effects and sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,8 +19,8 @@
   --slab:url(assets/ui/stone.jpg?v=3) 0 0/320px;--hide:#2a1a12 url(assets/ui/leather.jpg?v=1) 0 0/200px;--rail:url(assets/ui/trim.jpg?v=2) 0 0/auto 100% repeat-x;--trim:url(assets/ui/trim.jpg?v=2) 0 0/90px}
 *{box-sizing:border-box;min-width:0}
 /* cursors: tools/art/cursors.js */
-:root{--c-point:url(assets/ui/cur-point.png?v=1) 3 2,default;--c-hand:url(assets/ui/cur-hand.png?v=1) 3 2,pointer;--c-attack:url(assets/ui/cur-attack.png?v=1) 2 2,crosshair;--c-steer:url(assets/ui/cur-steer.png?v=1) 3 2,default;--c-move:url(assets/ui/cur-move.png?v=1) 16 16,cell;--c-strike:url(assets/ui/cur-strike.png?v=1) 16 16,crosshair;--c-shop:url(assets/ui/cur-shop.png?v=1) 3 2,pointer;--c-no:url(assets/ui/cur-no.png?v=1) 3 2,not-allowed;--c-help:url(assets/ui/cur-help.png?v=1) 3 2,help;--c-text:url(assets/ui/cur-text.png?v=1) 16 16,text}
-@supports (cursor:image-set(url(a.png) 1x) 1 1,auto){:root{--c-point:image-set(url(assets/ui/cur-point.png?v=1) 1x,url(assets/ui/cur-point@2x.png?v=1) 2x) 3 2,default;--c-hand:image-set(url(assets/ui/cur-hand.png?v=1) 1x,url(assets/ui/cur-hand@2x.png?v=1) 2x) 3 2,pointer;--c-attack:image-set(url(assets/ui/cur-attack.png?v=1) 1x,url(assets/ui/cur-attack@2x.png?v=1) 2x) 2 2,crosshair;--c-steer:image-set(url(assets/ui/cur-steer.png?v=1) 1x,url(assets/ui/cur-steer@2x.png?v=1) 2x) 3 2,default;--c-move:image-set(url(assets/ui/cur-move.png?v=1) 1x,url(assets/ui/cur-move@2x.png?v=1) 2x) 16 16,cell;--c-strike:image-set(url(assets/ui/cur-strike.png?v=1) 1x,url(assets/ui/cur-strike@2x.png?v=1) 2x) 16 16,crosshair;--c-shop:image-set(url(assets/ui/cur-shop.png?v=1) 1x,url(assets/ui/cur-shop@2x.png?v=1) 2x) 3 2,pointer;--c-no:image-set(url(assets/ui/cur-no.png?v=1) 1x,url(assets/ui/cur-no@2x.png?v=1) 2x) 3 2,not-allowed;--c-help:image-set(url(assets/ui/cur-help.png?v=1) 1x,url(assets/ui/cur-help@2x.png?v=1) 2x) 3 2,help;--c-text:image-set(url(assets/ui/cur-text.png?v=1) 1x,url(assets/ui/cur-text@2x.png?v=1) 2x) 16 16,text}}
+:root{--c-point:url(assets/ui/cur-point.png?v=1) 3 2,default;--c-hand:url(assets/ui/cur-hand.png?v=1) 3 2,pointer;--c-attack:url(assets/ui/cur-attack.png?v=1) 2 2,crosshair;--c-steer:url(assets/ui/cur-steer.png?v=1) 3 2,default;--c-aim:url(assets/ui/cur-aim.png?v=1) 16 16,crosshair;--c-aimfoe:url(assets/ui/cur-aimfoe.png?v=1) 16 16,crosshair;--c-aimpal:url(assets/ui/cur-aimpal.png?v=1) 16 16,crosshair;--c-aimneu:url(assets/ui/cur-aimneu.png?v=1) 16 16,crosshair;--c-shop:url(assets/ui/cur-shop.png?v=1) 3 2,pointer;--c-no:url(assets/ui/cur-no.png?v=1) 3 2,not-allowed;--c-help:url(assets/ui/cur-help.png?v=1) 3 2,help;--c-text:url(assets/ui/cur-text.png?v=1) 16 16,text}
+@supports (cursor:image-set(url(a.png) 1x) 1 1,auto){:root{--c-point:image-set(url(assets/ui/cur-point.png?v=1) 1x,url(assets/ui/cur-point@2x.png?v=1) 2x) 3 2,default;--c-hand:image-set(url(assets/ui/cur-hand.png?v=1) 1x,url(assets/ui/cur-hand@2x.png?v=1) 2x) 3 2,pointer;--c-attack:image-set(url(assets/ui/cur-attack.png?v=1) 1x,url(assets/ui/cur-attack@2x.png?v=1) 2x) 2 2,crosshair;--c-steer:image-set(url(assets/ui/cur-steer.png?v=1) 1x,url(assets/ui/cur-steer@2x.png?v=1) 2x) 3 2,default;--c-aim:image-set(url(assets/ui/cur-aim.png?v=1) 1x,url(assets/ui/cur-aim@2x.png?v=1) 2x) 16 16,crosshair;--c-aimfoe:image-set(url(assets/ui/cur-aimfoe.png?v=1) 1x,url(assets/ui/cur-aimfoe@2x.png?v=1) 2x) 16 16,crosshair;--c-aimpal:image-set(url(assets/ui/cur-aimpal.png?v=1) 1x,url(assets/ui/cur-aimpal@2x.png?v=1) 2x) 16 16,crosshair;--c-aimneu:image-set(url(assets/ui/cur-aimneu.png?v=1) 1x,url(assets/ui/cur-aimneu@2x.png?v=1) 2x) 16 16,crosshair;--c-shop:image-set(url(assets/ui/cur-shop.png?v=1) 1x,url(assets/ui/cur-shop@2x.png?v=1) 2x) 3 2,pointer;--c-no:image-set(url(assets/ui/cur-no.png?v=1) 1x,url(assets/ui/cur-no@2x.png?v=1) 2x) 3 2,not-allowed;--c-help:image-set(url(assets/ui/cur-help.png?v=1) 1x,url(assets/ui/cur-help@2x.png?v=1) 2x) 3 2,help;--c-text:image-set(url(assets/ui/cur-text.png?v=1) 1x,url(assets/ui/cur-text@2x.png?v=1) 2x) 16 16,text}}
 html,body{height:100%;margin:0;cursor:var(--c-point)}
 input:not([type=checkbox]),textarea{cursor:var(--c-text)}input[type=checkbox],select,label:has(input[type=checkbox]){cursor:var(--c-hand)}
 body{background:#0c0907;color:var(--ink);font:15px/1.4 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow:hidden;user-select:none}
@@ -161,7 +165,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .arow .its img,.arow .its span{width:26px;height:26px;border:1px solid #000;background:#0a0806;display:block}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .btn.alt{filter:saturate(.28) brightness(.8) contrast(1.1);color:#fff1d0}.btn.alt:hover{filter:saturate(.45) brightness(1)}
-#cv[data-cur=hand]{cursor:var(--c-hand)}#cv[data-cur=attack]{cursor:var(--c-attack)}#cv[data-cur=steer]{cursor:var(--c-steer)}#cv[data-cur=move]{cursor:var(--c-move)}#cv[data-cur=strike]{cursor:var(--c-strike)}#cv[data-cur=shop]{cursor:var(--c-shop)}body[data-targ=move] #mini{cursor:var(--c-move)}body[data-targ=amove] #mini{cursor:var(--c-strike)}body[data-targ=cast] #mini{cursor:var(--c-no)}
+#cv[data-cur=hand]{cursor:var(--c-hand)}#cv[data-cur=attack]{cursor:var(--c-attack)}#cv[data-cur=steer]{cursor:var(--c-steer)}#cv[data-cur=aim]{cursor:var(--c-aim)}#cv[data-cur=aimfoe]{cursor:var(--c-aimfoe)}#cv[data-cur=aimpal]{cursor:var(--c-aimpal)}#cv[data-cur=aimneu]{cursor:var(--c-aimneu)}#cv[data-cur=shop]{cursor:var(--c-shop)}body[data-targ=move] #mini{cursor:var(--c-aim)}body[data-targ=amove] #mini{cursor:var(--c-aim)}body[data-targ=cast] #mini{cursor:var(--c-no)}
 .cbtn.off{cursor:var(--c-no)}
 .st{display:flex;gap:8px;align-items:center}
 .st img{width:34px;height:34px;flex:none;border:1px solid #000;box-shadow:0 0 0 1px #6b5028}
@@ -437,9 +441,71 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #chatw[hidden]{display:none}
 #chatTo{font-weight:700;color:var(--hi);white-space:nowrap}
 #chatIn{width:min(420px,60vw);height:32px;font:16px "Alegreya Sans",sans-serif;color:#fff;background:#0d0a07;border:1px solid #000;padding:0 8px}
+/* ---------- phones and tablets (class "touch"), and small screens on top of that (class "small"): see the touch part of game.js ---------- */
+.touch body,.touch button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none}
+.touch #console,.touch #top{touch-action:none}
+.touch #tip.act{pointer-events:auto}
+#tip .tact{display:flex;gap:10px;margin-top:10px}#tip .tact .btn{flex:1;padding:0 10px}
+#tipX{display:none}
+.touch .monly,html:not(.touch) .tonly{display:none}
+.touch .hgo .hint{display:none}
+#chatBtn{display:none}.touch.net #chatBtn{display:block}
+#turn{display:none}
+.small{--topH:30px;--conH:0px;--b:clamp(38px,12.4vh,50px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+.small :is(#questBtn,#allyBtn,#logBtn,#top .fsBtn,#top [data-tip=clock]){display:none}
+.small #top{padding:0 calc(8px + var(--sr)) 3px calc(8px + var(--sl));gap:6px}
+.small #res{gap:9px;font-size:14px}.small #res .kd{display:flex}.small #res img{width:17px;height:17px}.small #todI{width:14px;height:14px}
+.small #plaque{width:32vw;height:42px}.small #plaque .in{padding:0 16px 3px;gap:7px}.small .cbar{font-size:9px}.small .cbar .bar{height:7px}
+.small #wave{font-size:10px}.small #wave b{font-size:15px}
+.small #heroBtn{left:calc(8px + var(--sl));top:42px;width:52px;height:68px}.small #heroBtn img{width:50px;height:50px}
+.small #console{display:block;height:0;padding:0;background:none;box-shadow:none}.small #console::before,.small .ilabel,.small #center::before,.small #center::after,.small #portWrap,.small #sMore,.small #xpb,.small #info #stats{display:none!important}
+.small #mapwell{position:absolute;left:calc(6px + var(--sl));bottom:6px;width:clamp(116px,38vh,170px);height:clamp(87px,28.5vh,128px);opacity:.94}
+.small #cmd{position:absolute;right:calc(6px + var(--sr));bottom:6px;grid-template-columns:repeat(4,var(--b));grid-template-rows:repeat(3,var(--b));gap:4px;padding:4px}
+.small .cbtn{width:var(--b);height:var(--b)}
+.small #invWrap{position:absolute;right:calc(4*var(--b) + 32px + var(--sr));bottom:6px}
+.small #inv{grid-template-columns:repeat(2,calc(var(--b)*.8));grid-template-rows:repeat(3,calc(var(--b)*.8));gap:4px;padding:4px}.small .islot{width:calc(var(--b)*.8);height:calc(var(--b)*.8)}
+.small #center{position:static;display:contents}
+.small #status{position:absolute;left:calc(68px + var(--sl));right:auto;top:auto;bottom:calc(100vh - 68px);bottom:calc(100dvh - 68px);width:200px}
+.small #status .se{flex-basis:24px;height:24px}.small #status img{width:22px;height:22px}
+.small #info{display:none}
+.small.picked #info{display:flex;position:absolute;left:calc(clamp(116px,38vh,170px) + 18px + var(--sl));right:calc(5.6*var(--b) + 60px + var(--sr));bottom:6px;padding:6px 10px;gap:2px;max-height:86px}
+.small #hname{font-size:15px}.small :is(#htitle,#hsub),.small #info.shopmode #hsub{font-size:12px;line-height:1.25}
+.small #log{left:calc(8px + var(--sl));bottom:calc(clamp(87px,28.5vh,128px) + 16px);max-width:42vw}.small #log div{font-size:12px;line-height:1.25}
+.small #hint{left:calc(clamp(116px,38vh,170px) + 18px + var(--sl));right:calc(5.6*var(--b) + 60px + var(--sr));transform:none;bottom:100px;font-size:13px;line-height:1.25;text-align:center;padding:4px 8px}.small:not(.picked) #hint{bottom:10px}.small #chan{bottom:104px;width:180px}
+.small #tip,.small #tip.up{left:auto!important;top:auto!important;right:calc(8px + var(--sr));bottom:calc(3*var(--b) + 28px);width:min(400px,60vw);max-height:calc(100vh - 3*var(--b) - 70px);max-height:calc(100dvh - 3*var(--b) - 70px);overflow:auto;font-size:13px;line-height:1.3;padding:8px 10px;touch-action:pan-y}
+.small #tip .tact{position:sticky;bottom:-8px;margin:6px -10px -8px;padding:6px 10px;background:#0a0806}.small #tip .tact .btn{height:34px;line-height:32px;font-size:14px}
+.small #guide{top:40px;right:calc(8px + var(--sr));width:min(270px,36vw);padding:6px 10px 8px}.small #guide h3{font-size:16px;margin:1px 0 2px}.small #guide p{font-size:12.5px;line-height:1.25;margin-bottom:6px}
+.small #guide .mbtn{padding:0 7px;font-size:11px}
+.small #fallen{top:44px;padding:4px 0 8px;width:260px}.small #fallen span{font-size:17px}.small #fallenN{font-size:56px;line-height:54px}.small #fallen small{font-size:12px}
+.small #score{top:36px;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);overflow:auto;padding:4px 6px;touch-action:pan-x pan-y;font-size:13px;border-width:8px}
+.small #finale{padding-bottom:0}
+.small .fpanel{bottom:auto;top:40px;max-height:calc(100dvh - 50px);overflow:auto;touch-action:pan-y}
+.small #log div:nth-last-child(n+5){display:none}.small.picked #log div:nth-last-child(n+3){display:none}
+.small #soloGo{position:fixed;right:calc(14px + var(--sr));bottom:12px;z-index:4;height:44px;line-height:42px;font-size:18px;box-shadow:0 0 0 1px #000,0 4px 14px #000}
+.small #chatw{bottom:auto;top:44px;left:calc(68px + var(--sl))}
+.small .ovl{padding:10px calc(10px + var(--sr)) 10px calc(10px + var(--sl))}
+.small .panel{padding:10px 14px}.small .cpanel h2{font-size:30px}.small .cpanel .btn{height:36px;line-height:34px;font-size:14px;padding:0 14px}.small .cpanel .note{margin:4px 0;font-size:13px}
+.small .menu{gap:8px}.small #pick[data-step=home] .menu{padding-top:16px}.small #pick[data-step=home] h2{font-size:clamp(34px,11vh,54px)}
+.small #pick:not([data-step=home]) h2{font-size:20px}.small #pick .lede{font-size:14px;margin:2px auto 8px}
+.small #pick .mhome{padding:10px 16px}.small .mhome .btn{height:42px;line-height:40px;font-size:18px}.small .mhome .btn+.btn{margin-top:7px}
+.small .tribute{margin-top:10px;font-size:12px}.small .tribute small{font-size:11px;margin-top:4px}
+.small .panel.mpick{padding:6px 10px}.small .mpick .mh{display:none}.small .roles{gap:6px}.small .role{gap:6px}.small .role h3{font-size:12px;padding-bottom:2px}
+.small #pick .hero{height:clamp(62px,19vh,110px)}.small .hero .nm{font-size:13px;padding:8px 2px 3px}
+.small .hdet{margin-top:8px;padding:8px 10px;min-height:0;grid-template-columns:70px minmax(0,1fr);gap:10px}.small .hdet .pw{width:70px;height:84px}
+.small .hdet h4{font-size:20px}.small .hdet h4 small{font-size:13px}.small .hdet .stat,.small .hdet .inn{font-size:12px;margin:3px 0}.small .sks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:3px 8px}.small .sks div{font-size:12px}.small .sks img{width:20px;height:20px}
+.small .hgo{margin-top:6px}.small .hgo .btn{height:36px;line-height:34px}
+.small #mBack{top:8px;left:calc(8px + var(--sl))}
+@media(max-width:700px){.small #todW{display:none}}
+@media(orientation:portrait){
+  .small.play #turn{display:grid;position:absolute;inset:0;z-index:20;place-content:center;gap:10px;text-align:center;padding:24px;background:#0c0907f2;font-size:17px}.small.play #turn h2{font-size:30px;color:var(--hi)}
+  .small #pick:not([data-step=home]) .mtitle{padding-top:36px}
+  .small .oteams,.small #pick .mcols{grid-template-columns:minmax(0,1fr)!important}.small #pick .roles{grid-template-columns:repeat(5,1fr)}.small .hero .nm{font-size:11px}
+}
 </style>
 </head>
 <body>
+<script>/* phones and tablets: no mouse to hover with, no right button. ?touch in the address turns it on anywhere */
+(r => { r.classList.toggle('touch', /[?&]touch\b/.test(location.search) || matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches); })(document.documentElement);</script>
 <main id="stage">
   <canvas id="cv" aria-label="Battlefield. Left-click selects, right-click moves or attacks."></canvas>
   <div id="labels"></div>
@@ -457,6 +523,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <button class="mbtn" id="pauseBtn" type="button" data-tip="menu">Menu</button>
     <button class="mbtn" id="allyBtn" type="button" data-tip="allies">Allies</button>
     <button class="mbtn" id="logBtn" type="button" data-tip="log">Log</button>
+    <button class="mbtn" id="chatBtn" type="button">Chat</button>
     <button class="mbtn fsBtn" type="button">Full screen</button>
     <div id="plaque"><div class="in">
       <div class="cbar" data-tip="castle0"><span>Sunward</span><div class="bar" id="c0"><i></i></div></div>
@@ -579,7 +646,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
         <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives 2 skill points and every enemy hero you kill gives 1. The skill shops by your fountain teach any hero any skill: up to five, a special skill from minute 8 and an ultimate from minute 12. The same shops raise the skills you know; right-click one there to forget it.</div>
         <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
-        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
+        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well tonly"><b>Controls on a phone or tablet</b>Tap to walk, or to attack an enemy; keep the finger down and your hero follows it. Two fingers zoom. Tap a skill and then its target, or drag the skill straight onto the battlefield. Hold any button to read what it does. In a shop the first tap explains and the second one buys. The sword button (A) is attack-move: your hero fights everything on the way. Your portrait brings you back from a shop, and the kills in the top bar open the scoreboard.</div><div class="well monly"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
       </div>
       </div>
     </div>
@@ -601,6 +668,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
   <div id="chatw" hidden><span id="chatTo">To your team:</span><input id="chatIn" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Chat message"></div>
 
+  <div id="turn"><h2>Turn your phone</h2><span>The battlefield needs the wide side.</span></div>
   <div id="finale" hidden role="status"><b id="finT"></b></div>
   <section class="ovl" id="end" hidden>
     <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button> <button class="btn alt fbBtn" type="button">Send feedback</button></div>
@@ -608,17 +676,17 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122408';</script>
+<script>window.VALE_V = '2026122419';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122408"></script>
-<script src="render3d.js?v=2026122408"></script>
-<script src="game.js?v=2026122408"></script>
+<script src="icons.js?v=2026122419"></script>
+<script src="render3d.js?v=2026122419"></script>
+<script src="game.js?v=2026122419"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122408"></script>
-<script src="music.js?v=2026122408"></script>
-<script src="guide.js?v=2026122408"></script>
-<script src="net.js?v=2026122408"></script>
-<script src="gamelist.js?v=2026122408"></script>
-<script src="lobby.js?v=2026122408"></script>
+<script src="voice.js?v=2026122419"></script>
+<script src="music.js?v=2026122419"></script>
+<script src="guide.js?v=2026122419"></script>
+<script src="net.js?v=2026122419"></script>
+<script src="gamelist.js?v=2026122419"></script>
+<script src="lobby.js?v=2026122419"></script>
 </body>
 </html>

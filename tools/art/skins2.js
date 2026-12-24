@@ -266,5 +266,6 @@ const odo = () => { const HX = 2, HY = 14.6, HR = 3.85, SH = [128, 70, 52];
       armL: [...upper('sleeve', 1.2), fore('glove', 1.25), ring('bronze', -6, 1.6, 0.3), ring('strap', -8.2, 1.62, 0.2), ...palm('glove', 1.25, -1, -11.5)],
       armR: [...upper('sleeve', 1.2), fore('glove', 1.25), ring('bronze', -6, 1.6, 0.3), ring('bronze', -10, 1.4, 0.3), ...fist('glove', 1.25, 1, -11.7), ...crossbow(1.15), ...held([[B(3.4, 4.6, 3.8), 'bronze', [2.5, -5, 0]], [tor(1.8, 0.35, 18), 'gold', [2.6, -5, 2.4]], ...[0, 1, 2, 3].map(i => [C(0.18, 0.18, 1.8), 'gold', [2.6 + Math.cos(i * PI / 2) * 0.9, -5 + Math.sin(i * PI / 2) * 0.9, 2.4], [0, 0, i * PI / 2 + PI / 2]]), [C(0.32, 0.32, 2.4), 'wood', [2.6, -3.2, 3.6], FLAT]], HAND)],
       leg: [thigh('hose', 1.3), [O(1.75), 'hose', [0.2, -5.5, 0]], loft('boot', [[-5.8, 1.9, 1.85], [-7.4, 1.95, 1.85, -0.1], [-9.2, 1.65, 1.6, 0], [-10.5, 1.75, 1.7, 0.1]]), ring('bronze', -6.3, 1.95, 0.24, 0.1), ...boot('boot', 1.5, 3.2)]})}; };
+Object.assign(root.ValeSkin, {scales, vane, flame, glow, ember});
 Object.assign(root.ValeHeroes, Object.fromEntries(Object.entries({isolde, brannoc, oriel, pell, quill, nyx, brenna, odo}).map(([k, f]) => [k, painted(k, f)])));
 })(window);

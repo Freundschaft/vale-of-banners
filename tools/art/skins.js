@@ -21,7 +21,7 @@ function grid(fn, nu, nv) {
 }
 // a limb or trunk: rows from top to bottom [y, half depth, half width, shift forward, shift sideways], rounded between the rows and closed
 function loft(tile, rows, n, tag) {
-  const c = new T.CatmullRomCurve3(rows.map(q => new T.Vector3(q[0], q[1], q[2]))), d = new T.CatmullRomCurve3(rows.map(q => new T.Vector3(q[3] || 0, q[4] || 0, 0))), mid = (rows[0][0] + rows[rows.length - 1][0]) / 2, nv = rows.length * 3 + 2;
+  const c = new T.CatmullRomCurve3(rows.map(q => new T.Vector3(q[0], q[1], q[2]))), d = new T.CatmullRomCurve3(rows.map(q => new T.Vector3(q[3] || 0, q[4] || 0, 0))), mid = (rows[0][0] + rows[rows.length - 1][0]) / 2, nv = Math.round(rows.length * (loft.k || 3)) + 2;
   const g = grid((t, v) => { const k = BK.cl((v * nv - 1) / (nv - 2), 0, 1), a = c.getPoint(k), o = d.getPoint(k), e = v <= 0 || v >= 1 ? 0.02 : 1, an = t * PI; return [o.x + Math.cos(an) * a.y * e, a.x - mid, o.y + Math.sin(an) * a.z * e]; }, n || 14, nv);
   return [g, tile, [0, mid, 0], 0, 0, undefined, tag];   // the piece sits at its own middle, so it hangs on the right joint
 }

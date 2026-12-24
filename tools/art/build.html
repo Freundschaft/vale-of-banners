@@ -27,6 +27,7 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="bake.js"></script>
 <script src="skins.js"></script>
 <script src="skins2.js"></script>
+<script src="troops.js"></script>
 <script src="soldiers.js"></script>
 <script src="buildings.js"></script>
 <script src="ui.js"></script>
@@ -36,7 +37,6 @@ canvas#v{display:block;width:100vw;height:100vh}
 const T = THREE, M = window.ValeModels, A = window.ValeArt;
 // what gets built: file name -> builder
 const BUILD = {
-  'models/pike.glb': () => M.pikeman(),
   'models/tower0.glb': () => M.towerSun(),
 };
 // one file with every other hero, soldier, beast and summon, all on one atlas
@@ -74,6 +74,7 @@ function show(k) {
 }
 let SHEET = null;
 function loop() {
+  if (SHEET && !SHEET.length) return;
   if (SHEET) return sheetDraw();
   const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   spin += 0.006; const {c, d} = cam.userData;
@@ -93,6 +94,10 @@ function sheetDraw() {
     const c = full ? new T.Vector3(1, 13, 0) : m.getObjectByName('head').getWorldPosition(new T.Vector3()).add(new T.Vector3(1, 2.4, 0)), d = full ? 62 : 24; cam.position.set(c.x + Math.cos(a) * d, c.y + d * (full ? 0.4 : 0.22), c.z + Math.sin(a) * d); cam.lookAt(c); r.render(sc, cam); }); sc.remove(m); });
   r.setScissorTest(false); setTimeout(loop, 400);
 }
+// many models at once, each fitted into its cell and seen from the front and from behind: board(['pike', 'sling'], 4)
+window.board = (list, cols) => { if (shown) sc.remove(shown); shown = null; const w = innerWidth, h = innerHeight, n = list.length * 2, rows = Math.ceil(n / cols), cw = w / cols, ch = h / rows; SHEET = []; r.setSize(w, h, false); r.setScissorTest(true); sun.position.set(300, 500, 260);
+  list.forEach((k, i) => { const m = stand(VIEW[k]()); sc.add(m); m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), d = Math.max(s.y, Math.hypot(s.x, s.z) * 0.72) * 1.75; [0.6, PI2 + 0.6].forEach((a, j) => { const q = i * 2 + j, x = q % cols, y = Math.floor(q / cols); r.setViewport(x * cw, h - (y + 1) * ch, cw, ch); r.setScissor(x * cw, h - (y + 1) * ch, cw, ch); cam.aspect = cw / ch; cam.updateProjectionMatrix(); cam.position.set(c.x + Math.cos(a) * d, c.y + d * 0.42, c.z + Math.sin(a) * d); cam.lookAt(c); r.render(sc, cam); }); sc.remove(m); }); r.setScissorTest(false); };
+const PI2 = Math.PI;
 window.viewAt = (k, a) => { sel.value = k; show(k); spin = a; };
 
 async function post(path, blob) { const res = await fetch('/save?path=' + encodeURIComponent(path), {method: 'POST', body: blob}); if (!res.ok) throw new Error(path + ': ' + res.status); }

@@ -31,7 +31,7 @@ function merge(list) {
 // shapes
 // classic RTS units are low-poly and faceted: segment counts are capped and normals are flat
 // (models painted by bake.js are shaded smoothly and get rounder pieces: ValeKit.fine)
-let FINE = 0; const LO = (n, m) => FINE ? Math.round(Math.min(n, m) * (Math.min(n, m) > 5 ? 1.75 : 1.2)) : Math.min(n, m);
+let FINE = 0; const LO = (n, m) => FINE ? Math.round(Math.min(n, m) * (Math.min(n, m) > 5 ? FINE : Math.min(FINE, 1.2))) : Math.min(n, m);
 const S = {
   box: (w, h, d) => new T.BoxGeometry(w, h, d),
   cyl: (rt, rb, h, n) => new T.CylinderGeometry(rt, rb, h, LO(n || 8, 8)),
@@ -40,7 +40,7 @@ const S = {
   tor: (r, t, rs, ts, arc) => new T.TorusGeometry(r, t, LO(rs || 4, 4), LO(ts || 10, 10), arc),
   // profile points from top to bottom; turned around so the faces point outward
   lathe: (pts, n) => new T.LatheGeometry(pts.slice().sort((a, b) => a[1] - b[1]).map(([x, y]) => new T.Vector2(x, y)), n || 14),
-  tube: (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 12, r, n || 6, false),
+  tube: (pts, r, n) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), FINE && FINE < 1.5 && r < 1 ? 5 : 12, r, n || 6, false),
   // a horn: a tube that narrows to a point
   horn: (pts, r) => { const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 14, 1, 7, false); const p = g.attributes.position, c = g.parameters.path, segs = 14, rs = 8;
     const pt = new T.Vector3(); for (let i = 0; i <= segs; i++) { const center = c.getPointAt(i / segs), k = r * (1 - i / segs * 0.92); for (let j = 0; j <= rs - 1 + 1 && (i * (rs) + j) < p.count; j++) { const idx = i * rs + j; if (idx >= p.count) break; pt.fromBufferAttribute(p, idx).sub(center).multiplyScalar(k).add(center); p.setXYZ(idx, pt.x, pt.y, pt.z); } }
@@ -163,6 +163,7 @@ function pikeman() {
 // Pieces are given in one list per limb; each goes to the joint its centre is on.
 const KNEE = -5.6, ANKLE = -10, FOOT = -10.5, ELBOW = -5.2;   // pieces centred below FOOT turn with the ankle
 function atlasMat(at) {
+  if (at.tiles.bake) return new T.MeshBasicMaterial();
   if (at.mat) return at.mat;
   const tex = new T.CanvasTexture(at.canvas); tex.name = 'atlas'; tex.format = T.RGBFormat;   // RGB makes the exporter store a JPEG, a quarter of the size
   at.mat = new T.MeshLambertMaterial({map: tex}); at.mat.name = 'atlas'; return at.mat;
@@ -265,5 +266,5 @@ function towerSun() {
 }
 
 root.ValeModels = {pikeman, towerSun};
-root.ValeKit = {fine(fn) { FINE = 1; try { return fn(); } finally { FINE = 0; } }, S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
+root.ValeKit = {fine(fn, k) { FINE = k || 1.75; try { return fn(); } finally { FINE = 0; } }, S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
 })(typeof window !== 'undefined' ? window : globalThis);

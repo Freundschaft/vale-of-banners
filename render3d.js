@@ -90,7 +90,7 @@ const mir = items => items.map(([k, a, c, p, r, s]) => [k, a, c, p ? [p[0], p[1]
 
 /* ======================= pre-built art (assets/) ======================= */
 const ART = {}, GTEX = {};
-const ART_FILES = {heroes: 'assets/models/heroes.glb', pike: 'assets/models/pike.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
+const ART_FILES = {heroes: 'assets/models/heroes.glb', tower0: 'assets/models/tower0.glb', units: 'assets/models/units.glb', buildings: 'assets/models/buildings.glb'};
 const GROUND_TEX = ['grass', 'dirt', 'cobble', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else

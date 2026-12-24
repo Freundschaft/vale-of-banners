@@ -23,6 +23,7 @@ const SPEC = [
 ];
 let AT = null;
 function atlas() {
+  if (K.bakeOn) return {tiles: {bake: 1}};   // the model is about to get a painted texture of its own
   if (!AT) { AT = A.atlas(1024, 8, SPEC, 41); for (const n of ['cape', 'team', 'shield', 'plume']) AT.tiles[n] = AT.tiles[n + '0']; }
   return AT;
 }

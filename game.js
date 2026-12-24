@@ -3033,7 +3033,7 @@ function tipActs(el) {
   const m = me(), c = el._c, acts = [];
   if (c && c.buy) {
     const id = c.buy[0] === 's' ? c.buy.slice(2) : null;
-    acts.push([id ? 'Learn' : 'Buy', () => runCmd(c)]);
+    acts.push([id ? 'Learn (or tap it again)' : 'Buy (or tap it again)', () => runCmd(c)]);
     if (id && tierOf(m, id)) acts.push(['Forget', () => send({t: 'forget', s: id, pts: refundOf(m, id)})]);
   } else if (el.dataset.inv && m.items[+el.dataset.inv]) {
     const i = +el.dataset.inv; acts.push(['Use', () => useInv(i)]);
@@ -3123,15 +3123,15 @@ function thumbs() {
   const gapTo = (m, e) => dist(m, e) - m.rng - e.r, least = (l, f) => l.reduce((b, e) => !b || f(e) < f(b) ? e : b, null);
   function prey(m, mode) {
     const L = G.ents.filter(e => !e.dead && enemyOf(m)(e) && gapTo(m, e) < 420), near = (f, g) => L.filter(e => f(e) && gapTo(m, e) < g);
-    const hero = e => e.kind === 'hero', foot = e => !hero(e) && !isBld(e), dying = e => e.hp <= dmgOf(m) * 0.95, by = e => gapTo(m, e);
+    const hero = e => e.kind === 'hero', foot = e => !hero(e) && !isBld(e), dying = e => { const a = Math.max(0, armorOf(e)); return e.hp <= dmgOf(m) * 0.9 * TYPES.hero[typesOf(e)[1]] / (1 + 0.06 * a); }, by = e => gapTo(m, e);
     if (mode === 'b') return least(near(isBld, 420), by);
-    if (mode === 's') return least(near(e => foot(e) && dying(e), 60), by) || least(near(foot, 40), e => e.hp) || least(near(foot, 220), by);
     const cur = m.ord && m.ord.t === 'atk' && L.find(e => e.id === m.ord.id);
+    if (mode === 's') return least(near(e => foot(e) && dying(e), 60), by) || (cur && foot(cur) && gapTo(m, cur) < 40 ? cur : null) || least(near(foot, 40), e => e.hp) || least(near(foot, 220), by);
     if (cur && hero(cur) && gapTo(m, cur) < 140) return cur;
     return least(near(hero, 70), e => e.hp) || least(near(e => foot(e) && dying(e), 20), by) || (cur && gapTo(m, cur) < 200 ? cur : null) || least(near(e => !isBld(e) && e.kind !== 'wild', 220), by) || least(near(() => true, 120), by);
   }
   function strike(first) {
-    const a = T.atk, m = free(); if (!a || !m) return;
+    const a = T.atk, m = free(); if (!a || !m || !first && m.wu) return;   // a blow on its way is never broken off for a better target
     const t = prey(m, a.mode); a.hit = t ? t.id : 0;
     if (!t) { if (first) note(a.mode === 'b' ? 'No enemy building near.' : 'No enemy near.'); return; }
     if (first) { T.at0 = m.atkT; T.block = now() + (gapTo(m, t) < 30 ? 900 : 0); say1('atk'); }

@@ -4,6 +4,12 @@ A browser strategy game in the style of a classic AOS map: two teams of five her
 
 Play: https://freundschaft.github.io/vale-of-banners/
 
+## A tribute
+
+This game exists because we love **The Great Strategy**, the Warcraft III custom map by **Hobgoblinbutter**, **Hank_s** and everyone else who shaped it over the years. Its idea of buying soldiers for your side while leading a hero down three lanes is the heart of Vale of Banners. Thank you!
+
+Vale of Banners is a fan project with its own heroes, art, sounds and code. It is not affiliated with the makers of the map or with Blizzard Entertainment.
+
 ## Online play (up to 10 players)
 
 1. One player enters a name and presses **Host a game**. The game appears under **Open games** for everyone on the hero screen (tick **Private game** to keep it off the list), and the host can also send the 5-letter code or the invite link.

@@ -3041,7 +3041,7 @@ function tipActs(el) {
   }
   if (!acts.length) return;
   const d = document.createElement('div'); d.className = 'tact';
-  for (const [n, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.className = n === 'Sell' || n === 'Forget' ? 'btn alt' : 'btn'; b.textContent = n; b.addEventListener('click', fn); d.append(b); }
+  for (const [n, fn] of acts) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.disabled = /^(Buy|Learn)/.test(n) && el.classList.contains('off'); b.textContent = n; b.addEventListener('click', fn); d.append(b); }
   $('tip').append(d); $('tip').classList.add('act');
 }
 if (TOUCH) {

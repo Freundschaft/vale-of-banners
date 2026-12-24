@@ -171,7 +171,8 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .arow .its{display:grid;grid-template-columns:repeat(6,26px);gap:2px}
 .arow .its img,.arow .its span{width:26px;height:26px;border:1px solid #000;background:#0a0806;display:block}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
-.btn.alt{filter:saturate(.28) brightness(.8) contrast(1.1);color:#fff1d0}.btn.alt:hover{filter:saturate(.45) brightness(1)}
+/* grey means: cannot be used right now. Nothing else may look like this */
+.btn:disabled,.btn:disabled:hover{filter:saturate(.28) brightness(.8) contrast(1.1);color:#fff1d0;cursor:var(--c-no)}
 #cv[data-cur=hand]{cursor:var(--c-hand)}#cv[data-cur=attack]{cursor:var(--c-attack)}#cv[data-cur=steer]{cursor:var(--c-steer)}#cv[data-cur=aim]{cursor:var(--c-aim)}#cv[data-cur=aimfoe]{cursor:var(--c-aimfoe)}#cv[data-cur=aimpal]{cursor:var(--c-aimpal)}#cv[data-cur=aimneu]{cursor:var(--c-aimneu)}#cv[data-cur=shop]{cursor:var(--c-shop)}body[data-targ=move] #mini{cursor:var(--c-aim)}body[data-targ=amove] #mini{cursor:var(--c-aim)}body[data-targ=cast] #mini{cursor:var(--c-no)}
 .cbtn.off{cursor:var(--c-no)}
 .st{display:flex;gap:8px;align-items:center}
@@ -639,7 +640,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <button class="btn" id="mSolo" type="button">Single player</button>
         <button class="btn" id="mOnline" type="button">Multiplayer</button>
         <button class="btn" id="mRejoin" type="button" hidden>Rejoin</button>
-        <button class="btn alt" id="mHelp" type="button">How to play</button>
+        <button class="btn" id="mHelp" type="button">How to play</button>
       </nav>
       <p class="tribute">Made with love for <b>The Great Strategy</b>, the Warcraft III map by <b>Hobgoblinbutter</b>, <b>Hank_s</b> and everyone else who shaped it over the years. Thank you for a map we still love.<small>Vale of Banners is a fan project with its own heroes, art and sounds. It is not affiliated with the makers of the map or with Blizzard Entertainment.</small></p>
       <div class="mcols">
@@ -657,16 +658,16 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
           <label class="ochk" title="Open games show your name and game code to anyone in the multiplayer menu."><input type="checkbox" id="oPriv"> Private game (not listed)</label>
           <i class="brk"></i>
           <label>Game code <input id="oCode" maxlength="5" autocomplete="off" spellcheck="false"></label>
-          <button class="btn alt" id="oJoin" type="button">Join</button>
-          <button class="btn alt" id="oRejoin" type="button" hidden>Rejoin</button>
+          <button class="btn" id="oJoin" type="button">Join</button>
+          <button class="btn" id="oRejoin" type="button" hidden>Rejoin</button>
         </div>
         <p class="omsg" id="oMsg" role="status"></p>
         <div id="oLobby" hidden>
           <div class="orow">
             <span class="ocode">Game code <b id="oCodeShow"></b></span>
-            <button class="btn alt" id="oCopy" type="button">Copy invite link</button>
+            <button class="btn" id="oCopy" type="button">Copy invite link</button>
             <span class="ospace"></span>
-            <button class="btn alt" id="oLeave" type="button">Leave</button>
+            <button class="btn" id="oLeave" type="button">Leave</button>
             <button class="btn" id="oGo" type="button" hidden>Start the battle</button>
           </div>
           <div class="oteams"><div class="oteam"><h3 style="color:var(--sun)">Sunward Crown</h3><ol id="oT0"></ol></div><div class="oteam"><h3 style="color:var(--thorn)">Thornmarch</h3><ol id="oT1"></ol></div></div>
@@ -693,7 +694,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
 
   <section class="ovl" id="paused" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt fsBtn" type="button">Full screen</button><button class="btn alt" id="guideBtn" type="button">First steps</button><button class="btn alt fbBtn" type="button">Send feedback</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn fsBtn" type="button">Full screen</button><button class="btn" id="guideBtn" type="button">First steps</button><button class="btn fbBtn" type="button">Send feedback</button><button class="btn" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
   </section>
 
   <section class="ovl" id="prepOv" hidden>
@@ -701,32 +702,32 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
 
   <section class="ovl" id="waitOv" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">Waiting</h2><p class="note" id="waitWho"></p><div class="mrow"><button class="btn alt" id="waitDrop" type="button" hidden>Go on without them</button></div></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">Waiting</h2><p class="note" id="waitWho"></p><div class="mrow"><button class="btn" id="waitDrop" type="button" hidden>Go on without them</button></div></div>
   </section>
   <section class="ovl" id="hostGone" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">The host left</h2><p class="note">The online game has ended. You can finish this battle against the AI.</p><div class="mrow"><button class="btn" id="goSolo" type="button">Keep playing</button><button class="btn alt" id="goMenu" type="button">Leave</button></div></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)">The host left</h2><p class="note">The online game has ended. You can finish this battle against the AI.</p><div class="mrow"><button class="btn" id="goSolo" type="button">Keep playing</button><button class="btn" id="goMenu" type="button">Leave</button></div></div>
   </section>
   <div id="chatw" hidden><span id="chatTo">To your team:</span><input id="chatIn" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Chat message"></div>
 
   <div id="turn"><h2>Turn your phone</h2><span>The battlefield needs the wide side.</span></div>
   <div id="finale" hidden role="status"><b id="finT"></b></div>
   <section class="ovl" id="end" hidden>
-    <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button> <button class="btn alt fbBtn" type="button">Send feedback</button></div>
+    <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button> <button class="btn fbBtn" type="button">Send feedback</button></div>
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122424';</script>
+<script>window.VALE_V = '2026122425';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122424"></script>
-<script src="render3d.js?v=2026122424"></script>
-<script src="game.js?v=2026122424"></script>
+<script src="icons.js?v=2026122425"></script>
+<script src="render3d.js?v=2026122425"></script>
+<script src="game.js?v=2026122425"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122424"></script>
-<script src="music.js?v=2026122424"></script>
-<script src="guide.js?v=2026122424"></script>
-<script src="net.js?v=2026122424"></script>
-<script src="gamelist.js?v=2026122424"></script>
-<script src="lobby.js?v=2026122424"></script>
+<script src="voice.js?v=2026122425"></script>
+<script src="music.js?v=2026122425"></script>
+<script src="guide.js?v=2026122425"></script>
+<script src="net.js?v=2026122425"></script>
+<script src="gamelist.js?v=2026122425"></script>
+<script src="lobby.js?v=2026122425"></script>
 </body>
 </html>

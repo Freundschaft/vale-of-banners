@@ -1508,7 +1508,7 @@ function cast(h, id, aim) {
 function summon(h, o) {
   const kin = h.innate === 'kin';
   const life = o.life; delete o.life;
-  return add(Object.assign({kind: 'summon', team: h.team, owner: h.id, lane: h.lane, wp: 0, acqT: 0, tgt: 0, fa: 0, until: G.t + life}, o,
+  return add(Object.assign({kind: 'summon', team: h.team, owner: h.id, lane: h.lane, wp: 0, acqT: 0, tgt: 0, fa: 0, until: G.t + life, life}, o,
     {mhp: Math.round(o.mhp * (kin ? 1.1 : 1)), dmg: o.dmg * (kin ? 1.05 : 1)}));
 }
 

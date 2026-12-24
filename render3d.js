@@ -1879,7 +1879,12 @@ function frameGame(G, me, dt) {
       bar(e.x, gh + top + 6, e.y, 46, e.hp / e.mhp, e.team !== myTeam ? '#e0566c' : '#f2c14e', 5);
       bar(e.x, gh + top, e.y, 46, e.mp / e.mmp, '#5a8fd8', 3);
       if (hr < heroRings.length) { const r = heroRings[hr++]; r.visible = true; r.position.set(e.x, gh + 1.5, e.y); r.material.color.set(e.id === meId() ? 0xfff1c9 : e.team !== myTeam ? 0xff5a6a : 0x9fd06a); r.scale.setScalar(e.id === meId() ? 0.001 : 1); }
-    } else bar(e.x, gh + top, e.y, e.r * 2.6, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team > 1 ? '#e0a24a' : e.team !== myTeam ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
+    } else {
+      // a summon has a second, pale bar: the time it has left, orange for the last few seconds
+      const left = e.kind === 'summon' && e.life ? cl((e.until - G.t) / e.life, 0, 1) : -1, bw = left < 0 ? e.r * 2.6 : Math.max(28, e.r * 2.6);
+      if (left >= 0) bar(e.x, gh + top, e.y, bw, left, e.until - G.t < 4 ? '#ff9a3c' : '#f4ead0', 2.5);
+      bar(e.x, gh + top + (left < 0 ? 0 : 5.5), e.y, bw, e.hp / e.mhp, e.hp > e.mhp * 0.6 ? (e.team > 1 ? '#e0a24a' : e.team !== myTeam ? '#e0566c' : '#5fd35f') : e.hp > e.mhp * 0.3 ? '#e8d24a' : '#e0443a', 3);
+    }
   }
   for (let i = hr; i < heroRings.length; i++) heroRings[i].visible = false;
   // vanished units -> ghosts

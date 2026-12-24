@@ -24,6 +24,9 @@ canvas#v{display:block;width:100vw;height:100vh}
 <script src="models.js"></script>
 <script src="roster.js"></script>
 <script src="heroes.js"></script>
+<script src="bake.js"></script>
+<script src="skins.js"></script>
+<script src="skins2.js"></script>
 <script src="soldiers.js"></script>
 <script src="buildings.js"></script>
 <script src="ui.js"></script>
@@ -42,7 +45,7 @@ function pack(models) {
   const s = new T.Scene();
   for (const [k, fn] of Object.entries(models)) { const g = fn(); g.name = k; g.userData.key = k; if (HERO[k]) g.userData.teams = 1; s.add(g); }
   // joints are found by userData.j (the loader renames nodes that share a name); flat normals are recomputed when loading
-  s.traverse(o => { if (o.isMesh) o.geometry.deleteAttribute('normal'); else if (o.name && !o.userData.key) o.userData.j = o.name; });
+  s.traverse(o => { if (o.isMesh) { if (o.material.name !== 'baked') o.geometry.deleteAttribute('normal'); } else if (o.name && !o.userData.key) o.userData.j = o.name; });
   return s;
 }
 BUILD['models/heroes.glb'] = () => pack(HERO);
@@ -69,13 +72,27 @@ function show(k) {
   const mat = []; shown.traverse(o => { if (o.material && o.material.map && !mat.includes(o.material.map)) mat.push(o.material.map); });
   document.getElementById('atl').src = mat[0] ? mat[0].image.toDataURL() : '';
 }
+let SHEET = null;
 function loop() {
+  if (SHEET) return sheetDraw();
   const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   spin += 0.006; const {c, d} = cam.userData;
   if (c) { cam.position.set(c.x + Math.cos(spin) * d, c.y + d * 0.45, c.z + Math.sin(spin) * d); cam.lookAt(c); }
   r.render(sc, cam); requestAnimationFrame(loop);
 }
 show(sel.value); loop();
+// one picture with front, back and face of several models: sheet(['tamsin', 'varka']); a model may also be given itself
+window.sheet = list => { if (shown) sc.remove(shown); shown = null; SHEET = list.map(k => stand(typeof k === 'string' ? VIEW[k]() : k)); };
+// roughly the way the game stands them: bent knees and elbows, plus the hero's own stance
+function stand(m) { const j = n => m.getObjectByName(n), u = m.userData, c = u.crouch || 0.12; const set = (n, x, y, z) => { const o = j(n), p = (u.pose || {})[n] || [0, 0, 0]; if (o) o.rotation.set(x + p[0], y + p[1], z + p[2]); }; const ll = c * 1.3, lr = c * 0.15, a = u.lean || 0;
+  set('hips', 0, 0, 0); set('torso', 0, 0, -a); set('head', 0, 0, a * 0.75); set('armL', 0.18 + c * 0.4, 0, a * 0.9); set('armR', -0.18 - c * 0.4, 0, a * 0.9); set('foreL', 0, 0, 0.75); set('foreR', 0, 0, 0.75); set('legL', c * 0.35, 0, ll); set('legR', -c * 0.35, 0, lr); set('shinL', 0, 0, -c * 1.6); set('shinR', 0, 0, -c * 1.1); set('footL', 0, 0, c * 0.3); set('footR', 0, 0, c * 0.95); return m; }
+function sheetDraw() {
+  const w = innerWidth, h = innerHeight; r.setSize(w, h, false); r.setScissorTest(true); sun.position.set(300, 500, 260);
+  const n = SHEET.length, cw = w / 3, ch = h / n; SHEET.forEach((m, i) => { sc.add(m); [[0.55, 1], [Math.PI + 0.6, 1], [0.35, 0]].forEach(([a, full], j) => {
+    r.setViewport(j * cw, h - (i + 1) * ch, cw, ch); r.setScissor(j * cw, h - (i + 1) * ch, cw, ch); cam.aspect = cw / ch; cam.updateProjectionMatrix();
+    const c = full ? new T.Vector3(1, 13, 0) : m.getObjectByName('head').getWorldPosition(new T.Vector3()).add(new T.Vector3(1, 2.4, 0)), d = full ? 62 : 24; cam.position.set(c.x + Math.cos(a) * d, c.y + d * (full ? 0.4 : 0.22), c.z + Math.sin(a) * d); cam.lookAt(c); r.render(sc, cam); }); sc.remove(m); });
+  r.setScissorTest(false); setTimeout(loop, 400);
+}
 window.viewAt = (k, a) => { sel.value = k; show(k); spin = a; };
 
 async function post(path, blob) { const res = await fetch('/save?path=' + encodeURIComponent(path), {method: 'POST', body: blob}); if (!res.ok) throw new Error(path + ': ' + res.status); }

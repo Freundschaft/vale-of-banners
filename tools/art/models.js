@@ -30,7 +30,8 @@ function merge(list) {
 }
 // shapes
 // classic RTS units are low-poly and faceted: segment counts are capped and normals are flat
-const LO = (n, m) => Math.min(n, m);
+// (models painted by bake.js are shaded smoothly and get rounder pieces: ValeKit.fine)
+let FINE = 0; const LO = (n, m) => FINE ? Math.round(Math.min(n, m) * (Math.min(n, m) > 5 ? 1.75 : 1.2)) : Math.min(n, m);
 const S = {
   box: (w, h, d) => new T.BoxGeometry(w, h, d),
   cyl: (rt, rb, h, n) => new T.CylinderGeometry(rt, rb, h, LO(n || 8, 8)),
@@ -50,7 +51,7 @@ const S = {
     g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - b.min.x) / (b.max.x - b.min.x), (p.getY(i) - b.min.y) / (b.max.y - b.min.y)); return g; },
 };
 // build a part list: [shape geometry, tile name, pos, rot, scale, uvRepeat]
-function parts(tiles, list) { return merge(list.map(([g, t, pos, rot, scl, rep]) => { const q = place(inTile(g, tiles[t], rep), pos, rot, scl); q.computeVertexNormals(); return q; })); }
+function parts(tiles, list) { if (tiles.bake) return root.ValeBake.collect(list, place); return merge(list.map(([g, t, pos, rot, scl, rep]) => { const q = place(inTile(g, tiles[t], rep), pos, rot, scl); q.computeVertexNormals(); return q; })); }
 
 /* ---------- heads ---------- */
 // Big, modelled faces, the way classic RTS units are made: at game distance a painted face disappears,
@@ -167,9 +168,9 @@ function atlasMat(at) {
   at.mat = new T.MeshLambertMaterial({map: tex}); at.mat.name = 'atlas'; return at.mat;
 }
 function bipedGroup(at, o) {
-  const mat = atlasMat(at);
+  const mat = at.tiles.bake ? new T.MeshBasicMaterial() : atlasMat(at);
   const t = at.tiles;
-  const mesh = (list, name, dy, dx) => { const m = new T.Mesh(parts(t, list.map(q => { const r = q.slice(); const pp = (r[2] || [0, 0, 0]); r[2] = [pp[0] - (dx || 0), pp[1] - (dy || 0), pp[2]]; return r; })), mat); m.name = name + 'Mesh'; return m; };
+  const mesh = (list, name, dy, dx) => { const m = new T.Mesh(parts(t, list.map(q => { const r = q.slice(); const pp = (r[2] || [0, 0, 0]); r[2] = [pp[0] - (dx || 0), pp[1] - (dy || 0), pp[2]]; return r; })), mat); m.name = name + 'Mesh'; m.userData.off = [dx || 0, dy || 0]; return m; };
   const grp = (name, parent, x, y, z) => { const g = new T.Group(); g.name = name; g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; };
   const yOf = q => (q[2] || [0, 0, 0])[1];
   const root = new T.Group(); root.name = 'unit';
@@ -191,10 +192,13 @@ function bipedGroup(at, o) {
   }
   // more joints (wings, a tail): [name, joint it hangs on, where, pieces]
   for (const [n, par, p, list] of o.extra || []) grp(n, {hips, torso, head}[par], ...p).add(mesh(list, n));
+  // a cape hangs on a chain of four joints, which the game sways; it is drawn in the chest's own frame. cape: [height of its top, length, pieces]
+  if (o.cape) { const [y, len, list] = o.cape; let g = grp('cape', torso, 0, y, 0); g.add(mesh(list, 'cape', y)); for (let i = 1; i < 4; i++) g = grp('cape' + i, g, 0, -len / 4, 0); }
   // the build of a people: leg and arm length against the body
   const lk = o.legs || 1, ak = o.arms || 1; hips.position.y = o.hipY * lk;
   hips.children.forEach(c => { if (/^leg/.test(c.name)) c.scale.setScalar(lk); }); torso.children.forEach(c => { if (/^arm/.test(c.name)) c.scale.setScalar(ak); });
-  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0, size: o.size || 1};
+  if (!t.bake) root.traverse(m => { if (m.isMesh) m.userData = {}; });
+  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0, size: o.size || 1}; if (o.pose) root.userData.pose = o.pose; if (o.cape) root.userData.capeLen = o.cape[1];
   return root;
 }
 
@@ -261,5 +265,5 @@ function towerSun() {
 }
 
 root.ValeModels = {pikeman, towerSun};
-root.ValeKit = {S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
+root.ValeKit = {fine(fn) { FINE = 1; try { return fn(); } finally { FINE = 0; } }, S, head, place, merge, parts, bipedGroup, atlasMat, sunEmblem, thornEmblem, tileTex, stoneTile, KNEE, ELBOW};
 })(typeof window !== 'undefined' ? window : globalThis);

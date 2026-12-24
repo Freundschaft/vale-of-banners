@@ -105,15 +105,15 @@ function artMaterial(old) {
   return artMats.get(key);
 }
 // a file with many models on one atlas: normals are rebuilt (flat), joints get their names back,
-// and a hero's enemy version is the same mesh reading the next row of the atlas
+// and a hero's enemy version is the same mesh reading the next row of the atlas (tv: how high that row is, for heroes with a texture of their own)
 function unpack(sc) {
   sc.traverse(o => { if (o.isMesh && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); if (o.userData.j) o.name = o.userData.j; });
   for (const m of sc.children.slice()) {
     const k = m.userData.key; if (!k) continue;
     if (!m.userData.teams) { ART[k] = m; continue; }
-    ART[k + 0] = m; const e = ART[k + 1] = m.clone(true); e.userData = m.userData;
+    ART[k + 0] = m; const e = ART[k + 1] = m.clone(true), tv = m.userData.tv; e.userData = m.userData;
     e.traverse(o => { if (!o.isMesh) return; const g = o.geometry, uv = g.attributes.uv; let a = null;
-      for (let i = 0; i < uv.count; i++) if (uv.getX(i) < 0.5 && uv.getY(i) > 0.875) { a = a || uv.array.slice(); a[i * 2 + 1] -= 0.125; }
+      for (let i = 0; i < uv.count; i++) if (tv ? uv.getY(i) > 1 - tv : uv.getX(i) < 0.5 && uv.getY(i) > 0.875) { a = a || uv.array.slice(); a[i * 2 + 1] -= tv || 0.125; }
       if (a) { o.geometry = g.clone(); o.geometry.setAttribute('uv', new T.BufferAttribute(a, 2)); } });
   }
 }
@@ -125,32 +125,35 @@ function fuse(src) {
   const bare = src.clone(true), joints = [], pieces = []; let mat = null;
   bare.traverse(o => { if (!o.isMesh) joints.push(o); });
   bare.traverse(o => { if (o.isMesh) { pieces.push([o, joints.indexOf(o.parent)]); mat = mat || o.material; } });
+  const inv = joints.map(j => /^cape[1-3]$/.test(j.userData.j) ? new T.Matrix4().makeTranslation(0, j.userData.j.slice(4) * src.userData.capeLen / 4, 0) : IDENT);
   let n = 0; for (const [o] of pieces) n += (o.geometry.index || o.geometry.attributes.position).count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); let k = 0;
   for (const [o, j] of pieces) {
-    o.updateMatrix(); let g = o.geometry.clone().applyMatrix4(o.matrix); if (g.index) g = g.toNonIndexed(); const c = g.attributes.position.count;
+    o.updateMatrix(); let g = o.geometry.clone().applyMatrix4(o.matrix); if (g.index) g = g.toNonIndexed(); const c = g.attributes.position.count, cape = src.userData.capeLen && joints[j].userData.j === 'cape' ? [0, 1, 2, 3].map(q => joints.findIndex(x => x.userData.j === 'cape' + (q || ''))) : null;
     for (let i = 0; i < c; i++, k++) {
       for (let a = 0; a < 3; a++) { pos[k * 3 + a] = g.attributes.position.array[i * 3 + a]; }
       nor[k * 3] = g.attributes.normal.getX(i); nor[k * 3 + 1] = g.attributes.normal.getY(i); nor[k * 3 + 2] = g.attributes.normal.getZ(i);
       uv[k * 2] = g.attributes.uv.getX(i); uv[k * 2 + 1] = g.attributes.uv.getY(i); si[k * 4] = j; sw[k * 4] = 1;
+      // cloth: each point follows the two joints of the cape nearest to it
+      if (cape) { const u = cl(-g.attributes.position.getY(i) / src.userData.capeLen * 4 - 0.5, 0, 3), b = Math.min(2, Math.floor(u)); si[k * 4] = cape[b]; si[k * 4 + 1] = cape[b + 1]; sw[k * 4] = 1 - u + b; sw[k * 4 + 1] = u - b; }
     }
     o.parent.remove(o);
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); g.computeBoundingSphere();
-  return {bare, geo: g, mat: skinMat(mat)};
+  return {bare, geo: g, mat: skinMat(mat), inv};
 }
 function artClone(key) {
   const src = ART[key]; if (!FUSED.has(key)) FUSED.set(key, fuse(src));
   const f = FUSED.get(key), m = f.bare.clone(true), joints = []; m.traverse(o => joints.push(o));
   const s = new T.SkinnedMesh(f.geo, f.mat); s.castShadow = true; s.frustumCulled = false;
-  s.bind(new T.Skeleton(joints, joints.map(() => IDENT)), IDENT); m.add(s); return m;
+  s.bind(new T.Skeleton(joints, f.inv), IDENT); m.add(s); return m;
 }
 // the box around a model as it is posed (a fused mesh's own box knows nothing of its joints)
 function poseBox(o) {
   const b = new T.Box3(), v = new T.Vector3(); o.updateWorldMatrix(true, true);
   o.traverse(m => {
-    if (m.isSkinnedMesh) { const p = m.geometry.attributes.position, j = m.geometry.attributes.skinIndex; for (let i = 0; i < p.count; i += 2) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.skeleton.bones[j.getX(i)].matrixWorld)); }
+    if (m.isSkinnedMesh) { const p = m.geometry.attributes.position, j = m.geometry.attributes.skinIndex; for (let i = 0; i < p.count; i += 2) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.skeleton.boneInverses[j.getX(i)]).applyMatrix4(m.skeleton.bones[j.getX(i)].matrixWorld)); }
     else if (m.isMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); }
   });
   return b;
@@ -208,10 +211,10 @@ function loadArt(onProg) {
 function artBiped(key, style) {
   const src = ART[key]; if (!src) return null;
   const R = rig(), m = artClone(key); R.inner.add(m);
-  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR', 'wingL', 'wingR', 'tail']) R[n] = m.getObjectByName(n) || null;
+  for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR', 'wingL', 'wingR', 'tail', 'cape', 'cape1', 'cape2', 'cape3']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
   R.legK = R.legL ? R.legL.scale.y : 1; R.size = src.userData.size || 1;
-  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; artGlow(R, R, src.userData.glow);
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.pose = src.userData.pose || null; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; artGlow(R, R, src.userData.glow);
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
@@ -283,6 +286,21 @@ function animBiped(R, st) {
   if (R.wingL) { const f = 0.1 * Math.sin(now * 1.8 + st.seed) + 0.16 * Math.sin(st.walk * 2) * mv + (st.cast >= 0 ? 0.55 * Math.sin(PI * cl(st.cast, 0, 1)) : 0); R.wingL.rotation.y = -f; R.wingR.rotation.y = f; }
   if (R.tail) { R.tail.rotation.y = 0.28 * Math.sin(now * 1.5 + st.seed) + 0.25 * s * mv; R.tail.rotation.z = 0.08 * Math.sin(now * 2.1 + st.seed); }
   if (R.foreL) animJoints(R, st, s, c, mv, aL, aR);
+  if (R.cape) animCape(R, st, mv);
+}
+// A cape in the wind: it hangs from the shoulders, streams out behind when its owner runs, trails to the side in a turn,
+// and waves travel down it all the time
+function animCape(R, st, mv) {
+  const dt = cl(now - (R.cT ?? now), 0, 0.1), yaw = R.root.rotation.y + R.torso.rotation.y; R.cT = now;
+  let dy = yaw - (R.cYaw ?? yaw); dy -= Math.round(dy / (2 * PI)) * 2 * PI; R.cYaw = yaw;
+  R.cS = R.cS === undefined ? mv : R.cS + (mv - R.cS) * (1 - Math.exp(-4 * dt)); if (dt > 0) R.cSide = (R.cSide || 0) + (cl(dy / dt * 0.07, -0.5, 0.5) - (R.cSide || 0)) * (1 - Math.exp(-6 * dt));
+  R.cP = (R.cP ?? st.seed * 3) + dt * (2.1 + 5.5 * R.cS); const v = R.cS, side = R.cSide || 0, gust = 0.5 + 0.5 * Math.sin(now * 0.55 + st.seed);
+  for (let k = 0; k < 4; k++) {
+    const o = k ? R['cape' + k] : R.cape, a = R.cP - k * 1.15, grow = 0.45 + k * 0.3;
+    o.rotation.z = (k ? -0.05 : -0.55 * R.torso.rotation.z - 0.1) - gust * 0.05 - v * (k ? 0.1 : 0.27) + Math.sin(a) * (0.045 + 0.1 * v) * grow;
+    o.rotation.x = Math.sin(a * 0.63 + 1) * (0.03 + 0.03 * v) * grow + side * (k ? 0.25 : 0.4);
+    o.rotation.y = Math.sin(a * 0.8 + 2) * 0.05 * k * (0.5 + v);
+  }
 }
 // models with knees, elbows and a neck: bend them so limbs never swing as straight sticks
 function animJoints(R, st, s, c, mv, aL, aR) {
@@ -329,6 +347,11 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   if (R.head) {
     R.head.rotation.z = -R.torso.rotation.z * 0.75 + 0.06 * Math.sin(now * 0.9 + st.seed) * idle;
     R.head.rotation.y = -R.torso.rotation.y * 0.7 + 0.25 * Math.sin(now * 0.35 + st.seed * 3) * idle;
+  }
+  // a stance of the model's own (weight on one leg, a turned chest, uneven arms); it gives way when walking and striking
+  if (R.pose) {
+    const want = (1 - 0.65 * mv) * (st.atk >= 0 || st.cast >= 0 ? 0.25 : 1); R.poseK = R.poseK === undefined ? want : R.poseK + (want - R.poseK) * 0.14; const k = R.poseK;
+    for (const n in R.pose) { const o = R[n], p = R.pose[n]; if (!o) continue; if (n === 'hips') { o.rotation.x += p[0] * k; o.rotation.y = p[1] * k; o.rotation.z = p[2] * k; } else if (/^(fore|head|leg)/.test(n)) { o.rotation.x = (n[0] === 'l' ? o.rotation.x : 0) + p[0] * k; o.rotation.y = (n === 'head' ? o.rotation.y : 0) + p[1] * k; o.rotation.z += p[2] * k; } else { o.rotation.x += p[0] * k; o.rotation.y += p[1] * k; o.rotation.z += p[2] * k; } }
   }
 }
 

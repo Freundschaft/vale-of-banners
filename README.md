@@ -79,3 +79,7 @@ The music was composed for this game and is worked out note by note by `tools/mu
 - [PeerJS](https://github.com/peers/peerjs) (MIT) connects the players
 - The fonts Marcellus SC and Alegreya Sans (SIL Open Font License), from Google Fonts
 - Voices and sounds were generated with the Apache 2.0 models named above
+
+## Licence
+
+The code, art, music and sounds in this repository are released under the [MIT licence](LICENSE). The libraries and fonts listed above are loaded from their own sources and keep their own licences.

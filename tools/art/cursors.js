@@ -41,7 +41,7 @@ function aim(g, c) {
     poly(g, [[0, 3.6], [0, 12.4], [-3.7, 14.4]], c[0]); poly(g, [[0, 3.6], [3.7, 14.4], [0, 12.4]], c[1]); g.restore(); }
   g.beginPath(); g.arc(0, 0, 1.5, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(0, 0, 0.9, 0, 7); g.fillStyle = c[0]; g.fill(); g.restore();
 }
-// the same sign glowing: red over an enemy, green over a friend, yellow over a neutral
+// the same sign glowing (the pulsing light under it is #aimGlow in index.html): red over an enemy, green over a friend, yellow over a neutral
 const LIT = {
   foe: ['255,45,15', ['#ffe0c0', '#ff3a1c', '#d01808', '#700'], ['#fff0dc', '#ff2a10', '#c01000']],
   pal: ['60,235,50', ['#efffd8', '#4fe03a', '#1c9a18', '#0a4a08'], ['#f4ffe4', '#3fd62c', '#148a10']],
@@ -50,7 +50,7 @@ const LIT = {
 const PLAIN = [['#e2e2e2', '#cfcfcf', '#bdbdbd', '#a8a8a8'], ['#e4e4e4', '#c6c6c6', '#b4b4b4']];   // pale and flat, as if switched off
 function aimIn(g, ring, blades) { const keep = GOLD.slice(); GOLD.splice(0, 4, ...ring); aim(g, blades); GOLD.splice(0, 4, ...keep); }
 function aimLit(g, [glow, ring, blades]) {
-  for (const [r, a] of [[15.5, 0.5], [11, 0.55]]) { const q = g.createRadialGradient(16, 16, 1, 16, 16, r); q.addColorStop(0, `rgba(${glow},${a})`); q.addColorStop(0.7, `rgba(${glow},${a * 0.8})`); q.addColorStop(1, `rgba(${glow},0)`); g.fillStyle = q; g.fillRect(0, 0, 32, 32); }
+  for (const [r, a] of [[15.5, 0.16], [11, 0.12]]) { const q = g.createRadialGradient(16, 16, 1, 16, 16, r); q.addColorStop(0, `rgba(${glow},${a})`); q.addColorStop(0.7, `rgba(${glow},${a * 0.8})`); q.addColorStop(1, `rgba(${glow},0)`); g.fillStyle = q; g.fillRect(0, 0, 32, 32); }
   aimIn(g, ring, blades);
 }
 function coin(g) {

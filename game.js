@@ -2728,6 +2728,15 @@ function hud() {
 }
 
 // full screen: the buttons in the top bar, the menu and the hero selection, or Alt+Enter
+// Feedback opens GitHub's own form with the text prepared; nothing is sent until the player presses the button there.
+// Only what helps to find a fault goes along: version, hero, minute, browser. No names and no game codes.
+function feedbackUrl() {
+  const m = me(), b = (navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Version)\/(\d+)/) || ['', 'unknown', '']), os = (navigator.userAgent.match(/Windows|Mac OS|Android|iPhone|iPad|Linux/) || ['unknown'])[0];
+  const info = [`Version ${window.VALE_V || '?'}`, m ? `${NET ? 'online' : 'alone'}, ${m.name} level ${m.lvl}, minute ${Math.floor(G.t / 60)}` : 'hero screen', `${{Edg: 'Edge', OPR: 'Opera', Version: 'Safari'}[b[1]] || b[1]} ${b[2]} on ${os}, window ${innerWidth} x ${innerHeight}`];
+  const body = `**What happened, or what would you like to be different?**\n\n\n\n**If something went wrong: what did you do just before?**\n\n\n\n---\n${info.join('\n')}`;
+  return 'https://github.com/Freundschaft/vale-of-banners/issues/new?title=' + encodeURIComponent('Feedback: ') + '&body=' + encodeURIComponent(body);
+}
+for (const b of document.querySelectorAll('.fbBtn')) { b.title = 'Opens a prepared form on GitHub in a new tab (needs a free GitHub account)'; b.addEventListener('click', () => { window.open(feedbackUrl(), '_blank', 'noopener'); b.blur(); }); }
 const fsBtns = document.querySelectorAll('.fsBtn'), fsOn = () => !!document.fullscreenElement;
 function toggleFull() {
   if (fsOn()) { document.exitFullscreen(); return; }

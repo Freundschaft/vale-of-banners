@@ -4,6 +4,8 @@ A browser strategy game in the style of a classic AOS map: two teams of five her
 
 Play: https://freundschaft.github.io/vale-of-banners/
 
+Found a fault or have an idea? Press **Send feedback** in the game or [open an issue](https://github.com/Freundschaft/vale-of-banners/issues/new).
+
 ## A tribute
 
 This game exists because we love **The Great Strategy**, the Warcraft III custom map by **Hobgoblinbutter**, **Hank_s** and everyone else who shaped it over the years. Its idea of buying soldiers for your side while leading a hero down three lanes is the heart of Vale of Banners. Thank you!
@@ -70,3 +72,10 @@ The sounds in `assets/sfx` were generated for this game with [MOSS-SoundEffect v
 ## Music
 
 The music was composed for this game and is worked out note by note by `tools/music/make.py`, without recordings or samples. It has three layers (strings and harp, flute, battle drums) that the game fades with what happens around your hero.
+
+## Made with
+
+- [three.js](https://github.com/mrdoob/three.js) (MIT) draws the 3D world
+- [PeerJS](https://github.com/peers/peerjs) (MIT) connects the players
+- The fonts Marcellus SC and Alegreya Sans (SIL Open Font License), from Google Fonts
+- Voices and sounds were generated with the Apache 2.0 models named above

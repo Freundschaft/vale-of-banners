@@ -495,7 +495,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
 
   <section class="ovl" id="pick">
-    <button class="mbtn fsBtn" type="button" style="position:absolute;right:14px;top:12px">Full screen</button>
+    <div style="position:absolute;right:14px;top:12px;display:flex;gap:8px"><button class="mbtn fbBtn" type="button">Send feedback</button><button class="mbtn fsBtn" type="button">Full screen</button></div>
     <p id="ver" style="position:absolute;right:14px;bottom:8px;margin:0;font-size:13px;color:#a89a7c"></p>
     <div class="menu">
       <header class="mtitle">
@@ -555,7 +555,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
 
   <section class="ovl" id="paused" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt fsBtn" type="button">Full screen</button><button class="btn alt" id="guideBtn" type="button">First steps</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn alt" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn alt fsBtn" type="button">Full screen</button><button class="btn alt" id="guideBtn" type="button">First steps</button><button class="btn alt fbBtn" type="button">Send feedback</button><button class="btn alt" id="quitBtn" type="button">Leave game</button></div><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Music <input type="range" id="musicVol" min="0" max="100" step="5" value="50" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Sound effects <input type="range" id="sfxVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label><label class="note" style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px">Hero voices <input type="range" id="voiceVol" min="0" max="100" step="5" value="80" style="width:170px;accent-color:#d9a441"></label></div>
   </section>
 
   <section class="ovl" id="prepOv" hidden>
@@ -572,22 +572,22 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 
   <div id="finale" hidden role="status"><b id="finT"></b></div>
   <section class="ovl" id="end" hidden>
-    <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button></div>
+    <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button> <button class="btn alt fbBtn" type="button">Send feedback</button></div>
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122323';</script>
+<script>window.VALE_V = '2026122324';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122323"></script>
-<script src="render3d.js?v=2026122323"></script>
-<script src="game.js?v=2026122323"></script>
+<script src="icons.js?v=2026122324"></script>
+<script src="render3d.js?v=2026122324"></script>
+<script src="game.js?v=2026122324"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122323"></script>
-<script src="music.js?v=2026122323"></script>
-<script src="guide.js?v=2026122323"></script>
-<script src="net.js?v=2026122323"></script>
-<script src="gamelist.js?v=2026122323"></script>
-<script src="lobby.js?v=2026122323"></script>
+<script src="voice.js?v=2026122324"></script>
+<script src="music.js?v=2026122324"></script>
+<script src="guide.js?v=2026122324"></script>
+<script src="net.js?v=2026122324"></script>
+<script src="gamelist.js?v=2026122324"></script>
+<script src="lobby.js?v=2026122324"></script>
 </body>
 </html>

@@ -225,10 +225,17 @@ function groundTex(kind, size, seed) {
     P.strokes('#6a5236', 200, 0.05, 1.2, 0, Math.PI, 0.35);
     for (let i = 0; i < 160; i++) { const x = P.R(), y = P.R(), r = 1.5 + P.R() * 4, cc = shade('#a8956e', (P.R() - 0.5) * 0.5); P.each(x, y, (cx, cy) => { g.fillStyle = 'rgba(40,30,20,.45)'; g.beginPath(); g.ellipse(cx + 1, cy + 1.5, r, r * 0.75, 0, 0, 7); g.fill(); g.fillStyle = rgba(cc); g.beginPath(); g.ellipse(cx, cy, r, r * 0.75, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,210,.35)'; g.beginPath(); g.ellipse(cx - r * 0.3, cy - r * 0.3, r * 0.4, r * 0.3, 0, 0, 7); g.fill(); }); }
   } else if (kind === 'cobble') {
-    P.fill('#7a6e5c');
-    for (let i = 0; i < 70; i++) { const x = P.R(), y = P.R(), r = size * (0.035 + P.R() * 0.03), cc = shade('#b5a88e', (P.R() - 0.5) * 0.35);
-      P.each(x, y, (cx, cy) => { g.fillStyle = 'rgba(30,25,20,.55)'; g.beginPath(); g.ellipse(cx + 1.5, cy + 2, r, r * 0.8, P.R(), 0, 7); g.fill(); g.fillStyle = rgba(cc); g.beginPath(); g.ellipse(cx, cy, r, r * 0.8, 0, 0, 7); g.fill(); const gr = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 0, cx, cy, r); gr.addColorStop(0, 'rgba(255,245,220,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, r, r * 0.8, 0, 0, 7); g.fill(); }); }
-    P.specks('#5f7d35', 60, 1.5, 0.5);
+    // worn paving: stones cut to fit each other, with sunken joints; close in tone, so that units stand out against them
+    const n = 6, pts = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) pts.push([(j + (i % 2) * 0.5 + 0.5 + (P.R() - 0.5) * 0.62) / n % 1, (i + 0.5 + (P.R() - 0.5) * 0.5) / n, (P.R() - 0.5) * 0.17, (P.R() - 0.5) * 12, P.R() * 6.28]);
+    const L = 16, V = Array.from({length: L * L * 3}, () => P.R()), nz = (x, y, f, o) => { const X = x * f, Y = y * f, a = Math.floor(X), b = Math.floor(Y), sm = t => t * t * (3 - 2 * t), u = sm(X - a), v = sm(Y - b), at = (p, q) => V[o * L * L + ((q % f + f) % f % L) * L + ((p % f + f) % f % L)]; return (at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - v) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * v; };
+    const im = g.createImageData(size, size), d = im.data, H = new Float32Array(size * size), ID = new Uint8Array(size * size), cl = (v, a, b) => Math.max(a, Math.min(b, v)), st = (a, b, v) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const u = x / size + (nz(x / size, y / size, 12, 0) - 0.5) * 0.022, v = y / size + (nz(x / size, y / size, 12, 1) - 0.5) * 0.022; let a = 9, b = 9, ia = 0, av = 0, bv = 0;
+      pts.forEach(([px, py], i) => { let dx = u - px, dy = v - py; dx -= Math.round(dx); dy -= Math.round(dy); const q = dx * dx + dy * dy; if (q < a) { b = a; bv = av; a = q; av = [dx, dy]; ia = i; } else if (q < b) { b = q; bv = [dx, dy]; } });
+      const w = Math.hypot(av[0] - bv[0], av[1] - bv[1]) || 1, e = (b - a) / (2 * w) * n;   // distance to the joint, in stone widths
+      const f = nz(x / size, y / size, 8, 2) * 0.6 + nz(x / size, y / size, 16, 1) * 0.4; H[y * size + x] = st(0.02, 0.15, e) * (0.8 + f * 0.25); ID[y * size + x] = ia; }
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const k = y * size + x, h = H[k], p = pts[ID[k]], gx = H[y * size + (x + 2) % size] - H[y * size + (x + size - 2) % size], gy = H[((y + 2) % size) * size + x] - H[((y + size - 2) % size) * size + x], light = cl(-(gx * 0.6 + gy) * 0.34, -0.2, 0.17), f = nz(x / size, y / size, 16, 0) - 0.5, gr = P.R() - 0.5, t = 1 + p[2] + light + f * 0.1 + gr * 0.05, m = st(0.15, 0.62, h), mo = st(0.55, 0.75, nz(x / size, y / size, 6, 2)) * (1 - m);
+      const c1 = [172 + p[3], 161 + p[3] * 0.6, 137 - p[3] * 0.2], c0 = [120 - 16 * mo, 110 + 6 * mo, 90 - 18 * mo]; for (let q = 0; q < 3; q++) d[k * 4 + q] = (c0[q] * (1 - m) + c1[q] * m) * t; d[k * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
   } else if (kind === 'rock') {
     P.fill('#8a8274'); P.blotch('#a39a8a', 30, 0.2, 0.5); P.blotch('#655e54', 30, 0.18, 0.5);
     P.strokes('#4e4840', 120, 0.12, 1.5, 0.3, 0.6, 0.5); P.strokes('#c2b8a6', 100, 0.1, 1.2, 0.3, 0.6, 0.4);

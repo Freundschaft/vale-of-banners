@@ -214,7 +214,7 @@ function artBiped(key, style) {
   for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR', 'wingL', 'wingR', 'tail', 'cape', 'cape1', 'cape2', 'cape3']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
   R.legK = R.legL ? R.legL.scale.y : 1; R.size = src.userData.size || 1;
-  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.pose = src.userData.pose || null; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; artGlow(R, R, src.userData.glow);
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.pose = src.userData.pose || null; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; R.gown = /^oriel/.test(key); artGlow(R, R, src.userData.glow);
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
@@ -249,9 +249,54 @@ function biped(key, o) {
   for (const g of o.glow || []) glowAt(R[g[0]], g[1], g[2], g[3], g[4], g[5]);
   return R;
 }
+// a value that eases from key to key: kf(p, time, value, time, value, ...)
+function kf(p, ...k) { if (p <= k[0]) return k[1]; for (let i = 2; i < k.length; i += 2) if (p < k[i]) { const t = (p - k[i - 2]) / (k[i] - k[i - 2]); return k[i - 1] + (k[i + 1] - k[i - 1]) * t * t * (3 - 2 * t); } return k[k.length - 1]; }
+// One moment of an attack: wind-up with the striking shoulder drawn back, a quick blow, a follow-through. n counts the blows, so that
+// two in a row differ. a: arm raised forward, x: held off the body, y: swept sideways, e: elbow, ty: chest turn, tz: chest bend, step: weight thrown forward
+function strike(style, p, n) {
+  const A = {aL: 0.3, aR: 0.3, xL: 0.2, xR: -0.2, yL: 0, yR: 0, eL: 0.7, eR: 0.7, ty: 0, tz: 0, step: 0, push: 0};
+  const blow = kf(p, 0, 0, 0.26, -0.35, 0.42, 1, 0.75, 0.8), v = n % 3;
+  if (style === 'melee') {
+    A.step = 3.2 * blow; A.eL = 1.1;
+    if (v === 0) { A.aR = kf(p, 0, 0.6, 0.26, 2.9, 0.42, 0.55, 0.75, 0.2); A.xR = -0.3; A.eR = kf(p, 0, 0.8, 0.26, 1.5, 0.42, 0.1); A.ty = kf(p, 0, 0, 0.26, -0.5, 0.45, 0.55, 0.75, 0.4); A.tz = kf(p, 0, 0, 0.26, 0.2, 0.44, -0.38, 0.75, -0.25); A.aL = kf(p, 0, 0.3, 0.26, 1, 0.45, -0.4); }
+    else if (v === 1) { A.aR = 1.4; A.xR = 0; A.yR = kf(p, 0, -0.5, 0.26, -1.6, 0.44, 0.85, 0.75, 0.7); A.eR = kf(p, 0, 0.7, 0.26, 0.9, 0.4, 0.1); A.ty = kf(p, 0, 0, 0.26, -0.75, 0.46, 0.65, 0.75, 0.5); A.tz = kf(p, 0, 0, 0.26, 0.05, 0.44, -0.2); A.aL = kf(p, 0, 0.3, 0.26, 0.8, 0.45, -0.5); }
+    else { A.aR = kf(p, 0, 0.8, 0.26, 1.1, 0.44, 1.7); A.xR = 0; A.yR = kf(p, 0, 0, 0.26, 1.05, 0.44, -1.1, 0.75, -0.9); A.eR = kf(p, 0, 0.7, 0.26, 1.4, 0.42, 0.1); A.ty = kf(p, 0, 0, 0.26, 0.6, 0.46, -0.5, 0.75, -0.35); A.tz = kf(p, 0, 0, 0.26, -0.15, 0.44, 0.02); A.aL = kf(p, 0, 0.3, 0.26, 0.2, 0.45, 0.9); }
+  } else if (style === 'dual') {
+    A.step = 3 * blow;
+    if (v === 2) { A.aL = A.aR = kf(p, 0, 0.6, 0.26, 2.7, 0.42, 0.5, 0.75, 0.2); A.yR = kf(p, 0.26, -0.3, 0.42, 0.5); A.yL = -A.yR; A.eL = A.eR = kf(p, 0, 0.7, 0.26, 1.2, 0.42, 0.15); A.tz = kf(p, 0, 0, 0.26, 0.25, 0.44, -0.45, 0.75, -0.3); }
+    else {   // one blade, then the other
+      const m = v ? -1 : 1, one = {a: kf(p, 0, 0.8, 0.2, 1.5, 0.75, 1.2), y: kf(p, 0, -0.4, 0.2, -1.5, 0.34, 0.8, 0.75, 0.5), e: kf(p, 0.2, 0.9, 0.32, 0.1)}, two = {a: kf(p, 0, 0.8, 0.36, 1.5, 0.75, 1.2), y: kf(p, 0, -0.3, 0.36, -1.5, 0.52, 0.8), e: kf(p, 0.36, 0.9, 0.5, 0.1)};
+      const r = v ? two : one, l = v ? one : two; A.aR = r.a; A.yR = r.y; A.eR = r.e; A.aL = l.a; A.yL = -l.y; A.eL = l.e; A.xL = A.xR = 0;
+      A.ty = m * kf(p, 0, 0, 0.2, -0.6, 0.35, 0.5, 0.52, -0.55); A.tz = kf(p, 0, 0, 0.34, -0.25);
+    }
+  } else if (style === 'thrust') {   // upper arm and elbow together keep the shaft level
+    A.step = 3.6 * blow; A.aR = kf(p, 0, 0.3, 0.26, -0.5, 0.4, 1.05, 0.7, 0.9); A.eR = kf(p, 0, 0.7, 0.26, 1.5, 0.4, 0.1); A.push = kf(p, 0, 0, 0.26, -1.5, 0.4, 3, 0.75, 2);
+    A.ty = kf(p, 0, 0, 0.26, -0.45, 0.42, 0.45, 0.75, 0.3); A.tz = kf(p, 0, 0, 0.26, 0.08, 0.42, -0.28, 0.75, -0.2); A.yR = -A.ty; A.aL = 0.9; A.eL = 1;
+  } else if (style === 'throw') {
+    A.step = 2.6 * blow; A.aR = kf(p, 0, 0.8, 0.26, 3.3, 0.42, 0.9, 0.75, 0.2); A.xR = -0.35; A.eR = kf(p, 0, 0.8, 0.26, 1.5, 0.4, 0.1); A.ty = kf(p, 0, 0, 0.26, -0.7, 0.44, 0.7, 0.75, 0.5); A.tz = kf(p, 0, 0, 0.26, 0.25, 0.44, -0.4, 0.75, -0.25); A.aL = kf(p, 0, 0.4, 0.26, 1.4, 0.44, -0.4);
+  } else if (style === 'slam') {
+    A.step = 2.2 * blow;
+    if (v === 0) { A.aL = A.aR = kf(p, 0, 0.5, 0.3, 2.9, 0.46, 0.6, 0.75, 0.4); A.eL = A.eR = kf(p, 0, 0.5, 0.3, 0.9, 0.46, 0.1); A.tz = kf(p, 0, 0, 0.3, 0.3, 0.46, -0.55, 0.75, -0.4); }
+    else {   // a hook, right and left in turn
+      const m = v === 1 ? 1 : -1, a = kf(p, 0, 0.4, 0.28, 0.9, 0.44, 1.6), y = kf(p, 0, -0.2, 0.28, -1.4, 0.44, 0.7), e = kf(p, 0, 0.5, 0.28, 1.1, 0.44, 0.2);
+      if (m > 0) { A.aR = a; A.yR = y; A.eR = e; A.aL = kf(p, 0.28, 0.8, 0.44, -0.4); } else { A.aL = a; A.yL = -y; A.eL = e; A.aR = kf(p, 0.28, 0.8, 0.44, -0.4); }
+      A.ty = m * kf(p, 0, 0, 0.28, -0.6, 0.46, 0.7, 0.75, 0.5); A.tz = kf(p, 0, 0, 0.28, 0.08, 0.46, -0.28);
+    }
+  } else if (style === 'staff') {   // the staff stays upright, the free hand throws the spell
+    A.step = 1.5 * blow; A.aR = kf(p, 0, 0.1, 0.26, 0.05, 0.42, 0.75, 0.75, 0.5); A.eR = kf(p, 0, 0.5, 0.26, 0.8, 0.42, 0.1); A.aL = kf(p, 0, 0.3, 0.26, 0.5, 0.4, 1.6, 0.75, 1.4); A.eL = kf(p, 0, 0.7, 0.26, 1.9, 0.4, 0.1); A.xL = 0.05;
+    A.ty = kf(p, 0, 0, 0.26, 0.45, 0.42, -0.45, 0.75, -0.3); A.tz = kf(p, 0, 0, 0.26, 0.12, 0.42, -0.22); A.yL = -A.ty * 0.8;
+  } else if (style === 'bow') {   // side on to the target, and a jolt when the string is let go
+    const d = p < 0.55 ? ease(p / 0.55) : 1 - ease(cl((p - 0.55) / 0.12, 0, 1)); A.aL = 1.5; A.aR = 1.45; A.eL = 0.08; A.eR = 0.2 + 1.9 * d;
+    A.ty = kf(p, 0, 0, 0.3, -0.45, 0.55, -0.5, 0.64, -0.25); A.yL = A.yR = -A.ty; A.tz = kf(p, 0, 0, 0.5, 0.1, 0.6, -0.08, 0.75, 0); A.step = kf(p, 0, 0, 0.5, -0.8, 0.62, 0.6);
+  } else if (style === 'xbow') {   // the shot goes off at once and kicks
+    const k = kf(p, 0, 0, 0.1, 1, 0.55, 0); A.aL = 1.45 + 0.4 * k; A.aR = 1.4 + 0.4 * k; A.eL = 0.2 + 0.3 * k; A.eR = 0.12 + 0.35 * k; A.tz = 0.2 * k; A.ty = -0.15 * k; A.step = -1.6 * k;
+  }
+  return A;
+}
 function animBiped(R, st) {
   const s = Math.sin(st.walk), mv = st.mv;
-  if (R.legL) { R.legL.rotation.z = s * 0.75 * mv; R.legR.rotation.z = -s * 0.75 * mv; }
+  const stride = R.gown ? 0.42 : 0.75;   // a long gown allows only short steps
+  if (R.legL) { R.legL.rotation.z = s * stride * mv; R.legR.rotation.z = -s * stride * mv; }
   const c = Math.cos(st.walk), idle = 1 - mv, br = Math.sin(now * 2.2 + st.seed);
   // the whole body moves: hips bob and roll with each step, the chest twists against the legs,
   // and standing still it breathes and shifts its weight
@@ -261,27 +306,18 @@ function animBiped(R, st) {
   R.torso.rotation.y = s * 0.2 * mv;
   R.torso.rotation.x = -s * 0.05 * mv;
   let aL = -s * 0.6 * mv + br * 0.04 * idle, aR = s * 0.6 * mv - br * 0.04 * idle, xL = 0.12 + 0.06 * idle, xR = -0.12 - 0.06 * idle, pushR = 0;
-  const p = st.atk;
+  const p = st.atk, mix = (a, b, k) => a + (b - a) * k; let yL = 0, yR = 0; R.A = null;
   if (p >= 0) {
-    const st2 = R.style;
-    if (st2 === 'melee') {
-      // wind up with the shoulders turned back, then a big swing that carries the body through
-      const up = p < 0.45 ? ease(p / 0.45) : 1 - ease(cl((p - 0.45) / 0.25, 0, 1));
-      aR = p < 0.45 ? 2.6 * up : 2.6 - 3.2 * ease(cl((p - 0.45) / 0.25, 0, 1)); xR = -0.12 - 0.5 * up;
-      R.torso.rotation.y = p < 0.45 ? 0.45 * up : 0.45 - 0.85 * ease(cl((p - 0.45) / 0.3, 0, 1));
-      R.torso.rotation.z = -(R.lean + 0.25 * Math.sin(PI * cl((p - 0.3) / 0.5, 0, 1))); aL = -0.5 * up;
-    }
-    else if (st2 === 'thrust') { const k = Math.sin(PI * cl(p * 1.4, 0, 1)); aR = 0.35 + 0.3 * Math.sin(PI * p); pushR = 5 * k; R.torso.rotation.z = -(R.lean + 0.18 * k); R.torso.rotation.y = -0.25 * k; }
-    else if (st2 === 'throw') { aR = p < 0.5 ? 2.9 * ease(p / 0.5) : 2.9 - 2.4 * ease(cl((p - 0.5) / 0.2, 0, 1)); }
-    else if (st2 === 'bow') { aL = 1.5; aR = 1.45; if (!R.art) pushR = p < 0.6 ? -4 * ease(p / 0.6) : -4 + 4 * ease(cl((p - 0.6) / 0.15, 0, 1)); }
-    else if (st2 === 'xbow') { aL = 1.45; aR = 1.4; pushR = -1.5 * Math.sin(PI * cl(p * 2, 0, 1)); }
-    else if (st2 === 'slam') { const a = p < 0.5 ? 2.7 * ease(p / 0.5) : 2.7 - 3.0 * ease(cl((p - 0.5) / 0.2, 0, 1)); aL = a; aR = a; }
-    else if (st2 === 'staff') { aR = p < 0.5 ? 1.9 * ease(p / 0.5) : 1.9 - 0.9 * ease((p - 0.5) / 0.5); }
-    else if (st2 === 'dual') { aR = p < 0.45 ? 2.3 * ease(p / 0.45) : 2.3 - 2.7 * ease(cl((p - 0.45) / 0.2, 0, 1)); const q = cl(p - 0.15, 0, 1); aL = q < 0.4 ? 2.1 * ease(q / 0.4) : 2.1 - 2.5 * ease(cl((q - 0.4) / 0.2, 0, 1)); }
-  } else if (R.style === 'bow' || R.style === 'xbow') { aL = Math.max(aL, 0.5); }
-  if (R.art && R.style === 'staff') aR = p >= 0 ? 0.9 * Math.sin(PI * p) : aR * 0.3;   // a staff is carried upright, not swung
+    // the blow takes over from the resting pose quickly and hands back gently
+    const A = R.A = strike(R.style, p, st.n || 0), w = R.Aw = kf(p, 0, 0, 0.1, 1, 0.72, 1, 1, 0);
+    aL = mix(aL, A.aL, w); aR = mix(aR, A.aR, w); xL = mix(xL, A.xL, w); xR = mix(xR, A.xR, w); yL = A.yL * w; yR = A.yR * w; pushR = A.push * w;
+    R.torso.rotation.y = mix(R.torso.rotation.y, A.ty, w); R.torso.rotation.z += A.tz * w;
+    // the weight goes with it: hips forward over the front leg, the back leg stretched
+    const go = A.step * w * (1 - mv);
+    if (!st.ride) { if (R.hipX0 === undefined) R.hipX0 = R.hips.position.x; R.hips.position.x = R.hipX0 + go; if (R.legL) { const g = R.gown ? 0.06 : 0.11; R.legL.rotation.z += g * go; R.legR.rotation.z -= g * go; } }
+  } else { if (R.hipX0 !== undefined) R.hips.position.x = R.hipX0; if (R.style === 'bow' || R.style === 'xbow') aL = Math.max(aL, 0.5); if (R.art && R.style === 'staff') aR *= 0.3; }
   if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); const shoot = R.style === 'bow' || R.style === 'xbow'; aL = Math.max(aL, (R.art && shoot ? 1.4 : 2.7) * c); aR = Math.max(aR, (R.art && R.style === 'staff' ? 1 : R.art && shoot ? 1.35 : 2.7) * c); xL += 0.45 * c; xR -= 0.45 * c; }
-  R.armL.rotation.set(xL, 0, aL); R.armR.rotation.set(xR, 0, aR);
+  R.armL.rotation.set(xL, yL, aL); R.armR.rotation.set(xR, yR, aR);
   R.armR.position.x = pushR;
   if (R.wingL) { const f = 0.1 * Math.sin(now * 1.8 + st.seed) + 0.16 * Math.sin(st.walk * 2) * mv + (st.cast >= 0 ? 0.55 * Math.sin(PI * cl(st.cast, 0, 1)) : 0); R.wingL.rotation.y = -f; R.wingR.rotation.y = f; }
   if (R.tail) { R.tail.rotation.y = 0.28 * Math.sin(now * 1.5 + st.seed) + 0.25 * s * mv; R.tail.rotation.z = 0.08 * Math.sin(now * 2.1 + st.seed); }
@@ -308,8 +344,8 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   // the knee folds while its leg swings forward, and stays a little soft when standing
   const crouch = R.crouch || 0.12;
   if (R.shinL) {
-  R.shinL.rotation.z = -(crouch * (1 + 0.6 * idle) + 1.05 * Math.max(0, c) ** 1.5 * mv);
-  R.shinR.rotation.z = -(crouch * (1 + 0.1 * idle) + 1.05 * Math.max(0, -c) ** 1.5 * mv);
+  R.shinL.rotation.z = -(crouch * (1 + 0.6 * idle) + (R.gown ? 0.5 : 1.05) * Math.max(0, c) ** 1.5 * mv);
+  R.shinR.rotation.z = -(crouch * (1 + 0.1 * idle) + (R.gown ? 0.5 : 1.05) * Math.max(0, -c) ** 1.5 * mv);
   // fighting stance: left foot forward, right foot back, feet apart; walking keeps the bent knees
   R.legL.rotation.z += crouch * (0.5 + 0.8 * idle); R.legR.rotation.z += crouch * (0.5 - 0.35 * idle);
   R.legL.rotation.x = crouch * (0.1 + 0.25 * idle); R.legR.rotation.x = -crouch * (0.1 + 0.25 * idle);
@@ -332,15 +368,7 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up
   let eL = eB + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = eB + 0.35 * Math.max(0, aR) + 0.25 * mv;
   if (R.style === 'xbow') eR += 0.5;   // carried level, not dragged
-  const p = st.atk;
-  if (p >= 0) {
-    if (R.style === 'melee') eR = p < 0.45 ? eB + (1.7 - eB) * ease(p / 0.45) : 1.7 - 1.6 * ease(cl((p - 0.45) / 0.2, 0, 1));
-    else if (R.style === 'thrust') eR = eB - (eB - 0.1) * Math.sin(PI * cl(p * 1.4, 0, 1));
-    else if (R.style === 'bow') { eL = 0.08; eR = 0.2 + 1.9 * (p < 0.6 ? ease(p / 0.6) : 1 - ease(cl((p - 0.6) / 0.12, 0, 1))); }
-    else if (R.style === 'xbow') { eL = 0.2; eR = 0.12; }
-    else if (R.style === 'slam' || R.style === 'dual') { eL = Math.min(eL, 0.55); eR = Math.min(eR, 0.55); }
-    else if (R.style === 'staff') eR = p < 0.4 ? eB + 0.35 * ease(p / 0.4) : p < 0.6 ? eB + 0.35 - (eB + 0.3) * ease((p - 0.4) / 0.2) : 0.05 + (eB - 0.05) * ease((p - 0.6) / 0.4);
-  }
+  if (R.A) { eL += (R.A.eL - eL) * R.Aw; eR += (R.A.eR - eR) * R.Aw; }
   if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = R.style === 'staff' || R.style === 'xbow' ? eB * (1 - k) + 0.05 : Math.max(eR, 0.2 + 0.4 * (1 - k)); }
   R.foreL.rotation.z = eL; R.foreR.rotation.z = eR;
   // the head steadies against the body and looks around a little when idle
@@ -364,14 +392,17 @@ function mount(key, o, riderSpec) {
   if (riderSpec) { R.rider = biped(key + 'r', Object.assign({noLegs: true}, riderSpec)); R.rider.root.position.set(-1, o.saddle - 11, 0); R.body.add(R.rider.root); }
   return R;
 }
+// animals throw their whole body into the attack
+function lungeBody(R, st, k) { const u = R.body.userData; u.x0 = u.x0 ?? R.body.position.x; R.body.position.x = u.x0 + (st.atk >= 0 ? k * kf(st.atk, 0, 0, 0.24, -0.5, 0.42, 1, 1, 0) : 0); }
 function animMount(R, st) {
   const ph = [0, PI, PI, 0], g = st.mv;
   R.legs.forEach((l, i) => l.rotation.z = Math.sin(st.walk * 0.8 + ph[i]) * (R.knees ? 0.6 : 0.8) * g);
   if (R.knees) R.knees.forEach((k, i) => k.rotation.z = -1.1 * Math.max(0, Math.cos(st.walk * 0.8 + ph[i])) * g);
   R.body.position.y = R.body.userData.y0 ?? (R.body.userData.y0 = R.body.position.y);
   R.body.position.y = R.body.userData.y0 + Math.abs(Math.sin(st.walk * 0.8)) * 1.5 * g;
-  R.body.rotation.z = Math.sin(st.walk * 0.8) * 0.05 * g + (st.atk >= 0 ? -0.08 * Math.sin(PI * st.atk) : 0);
-  if (R.rider) animBiped(R.rider, {walk: 0, mv: 0, atk: st.atk, cast: -1, seed: st.seed});
+  R.body.rotation.z = Math.sin(st.walk * 0.8) * 0.05 * g + (st.atk >= 0 ? kf(st.atk, 0, 0, 0.24, 0.16, 0.42, -0.1, 1, 0) : 0);
+  lungeBody(R, st, 4);
+  if (R.rider) animBiped(R.rider, {walk: 0, mv: 0, atk: st.atk, cast: -1, seed: st.seed, n: st.n, ride: 1});
 }
 
 function flyer(key, o) {
@@ -387,7 +418,8 @@ function animFlyer(R, st) {
   R.wL.rotation.x = f * 0.7; R.wR.rotation.x = -f * 0.7;
   if (R.tips) { const t = Math.sin(now * (R.fast || 9) + st.seed - 0.9) * 0.55; R.tips[0].rotation.x = t; R.tips[1].rotation.x = -t; }   // the wing tips lag behind
   R.inner.position.y = R.fly + Math.sin(now * 2 + st.seed) * 3 - f * 1.2;
-  R.body.rotation.z = st.atk >= 0 ? -0.5 * Math.sin(PI * st.atk) : 0.05 * st.mv;
+  R.body.rotation.z = st.atk >= 0 ? kf(st.atk, 0, 0, 0.22, 0.3, 0.42, -0.6, 1, 0) : 0.05 * st.mv;
+  lungeBody(R, st, 9);
 }
 
 function siegeRig(key, o, crew) {
@@ -401,7 +433,7 @@ function siegeRig(key, o, crew) {
 }
 function animSiege(R, st) {
   for (const w of R.wheels) w.rotation.z = -st.roll / R.wr;
-  R.gun.position.x = 2 - (st.atk >= 0 ? 4 * Math.sin(PI * cl(st.atk * 2, 0, 1)) : 0);
+  const kick = st.atk >= 0 ? kf(st.atk, 0, 0, 0.08, 1, 0.6, 0) : 0; R.gun.position.x = 2 - 4 * kick; R.cart.position.x = -3 * kick; R.cart.rotation.z = 0.07 * kick;
   if (R.crew) animBiped(R.crew, {walk: st.walk, mv: st.mv, atk: -1, cast: -1, seed: st.seed});
 }
 
@@ -508,7 +540,8 @@ function animBeast(R, st) {
   R.body.position.y = (R.body.userData.y0 ?? (R.body.userData.y0 = R.body.position.y)) + Math.abs(Math.sin(st.walk * 0.55)) * 1.2 * g;
   if (R.knees) R.knees.forEach((k, i) => k.rotation.z = -0.8 * Math.max(0, Math.cos(st.walk * 0.55 + [0, PI, PI, 0][i])) * g);
   if (R.tips) { const t = 0.75 + 0.15 * Math.sin(now * 2.6 + st.seed - 0.8); R.tips[0].rotation.x = -t * 0.6; R.tips[1].rotation.x = t * 0.6; }
-  const biter = Math.floor(st.seed * 7) % R.necks.length;
+  const biter = (Math.floor(st.seed * 7) + (st.n || 0)) % R.necks.length;
+  lungeBody(R, st, 6); R.body.rotation.z = st.atk >= 0 ? kf(st.atk, 0, 0, 0.24, 0.12, 0.42, -0.08, 1, 0) : 0;
   R.necks.forEach((n, i) => {
     const ph = st.seed + i * 1.7;
     let z = 0.12 * Math.sin(now * 1.6 + ph);
@@ -713,10 +746,11 @@ const TURRET = () => plantRig('turret', {
 function unitRig(id, iconSize) {
   if (id === 'warden') return artUnit(id) || WARDEN();
   if (id === 'guardian') { const R = artUnit(id) || GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
-  if (id === 'wisp') return artUnit(id) || WISP();
-  if (id === 'turret') return artUnit(id) || TURRET();
+  if (id === 'wisp') { const R = artUnit(id) || WISP(); R.key = id; return R; }
+  if (id === 'turret') { const R = artUnit(id) || TURRET(); R.key = id; return R; }
   if (id === 'clay') { const R = unitRig('golem', iconSize); R.root.scale.multiplyScalar(0.72); return R; }
   const R = artUnit(id) || (LOOK[id] || MODELS[id] || MODELS.pike)();
+  R.key = id;
   if (!iconSize) R.root.scale.multiplyScalar((USCALE[id] || 1) * VSCALE);
   return R;
 }
@@ -1847,7 +1881,7 @@ function frameGame(G, me, dt) {
     if (e.kind === 'hero') {
       recallSound(e, v, G);
       if (e.dead && !v.wasDead) { v.wasDead = true; v.deadAt = now; sfx('die', e.x, e.y, 1.3); emit(e.x, gh + 10, e.y, 14, {col: '#8a7a5a', up: 30, spread: 40, life: 1, size: 16, grow: 1}); }
-      if (!e.dead && v.wasDead) { v.wasDead = false; R.inner.rotation.set(0, 0, 0); R.inner.position.set(0, 0, 0); R.root.visible = true; v.lx = e.x; v.ly = e.y; emit(e.x, gh + 5, e.y, 30, {add: 1, col: [TEAMC[e.team], '#fff1c9'], up: 70, spread: 30, life: 1.2, size: 10}); }
+      if (!e.dead && v.wasDead) { v.wasDead = false; v.thud = 0; R.inner.rotation.set(0, 0, 0); R.inner.position.set(0, 0, 0); R.root.visible = true; v.lx = e.x; v.ly = e.y; emit(e.x, gh + 5, e.y, 30, {add: 1, col: [TEAMC[e.team], '#fff1c9'], up: 70, spread: 30, life: 1.2, size: 10}); }
       if (e.dead) { dying(v, now - v.deadAt); continue; }
     }
     const hid = isHidden(e);
@@ -1870,8 +1904,8 @@ function frameGame(G, me, dt) {
     // attack / cast / hit
     const isRanged = e.rng > 150;
     if (e.atkT !== undefined && e.atkT !== v.atkT) {
-      v.atkT = e.atkT;
-      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell') || e.role === 'healer' || e.role === 'magic' || e.role === 'ranged' && e.team === 1 ? 'bolt' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
+      v.atkT = e.atkT; v.n = (v.n || 0) + 1;
+      if (isRanged) sfx(e.siege ? 'boom' : e.kind === 'hero' && (e.hid === 'oriel' || e.hid === 'pell' || e.hid === 'brenna') || e.role === 'healer' || e.role === 'magic' || e.role === 'ranged' && e.team === 1 ? 'bolt' : 'arrow', e.x, e.y, e.id === meIdNow ? 1 : 0.5, e.id === meIdNow);
       else if (e.id === meIdNow) sfx('swing', e.x, e.y, 1, true);
     }
     if (e.castT !== undefined && e.castT !== v.castT) {
@@ -1889,11 +1923,11 @@ function frameGame(G, me, dt) {
     v.hp = e.hp;
     v.kb = Math.max(0, v.kb - dt * 6);
     R.inner.position.x = -v.kb * 2.5;
-    const atkDur = Math.min(0.55, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8);
+    const atkDur = Math.min(0.7, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8);
     const pa = e.atkT !== undefined ? (G.t - e.atkT) / atkDur : 9;
     const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
     if (off) continue;
-    R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll});
+    R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll, n: v.n});
     if (e.stunT > 0 && Math.random() < dt * 8) emit(e.x, gh + R.top * sc + 8, e.y, 1, {add: 1, col: '#ffe680', up: 5, spread: 25, life: 0.5, size: 6});
     if (e.slowT > 0 && Math.random() < dt * 5) emit(e.x, gh + 6, e.y, 1, {add: 1, col: '#bfe6ff', up: 12, spread: 15, life: 0.8, size: 7});
     // bars
@@ -1985,13 +2019,45 @@ function frameGame(G, me, dt) {
   drawLabels(G, me);
 }
 let meIdNow = 0; const meId = () => meIdNow;
+// Falling in battle: the knees give way and the body drops on its back, its face or its side; beasts roll over, flyers tumble out of the sky,
+// carts break down and plants wilt. The fallen lie still for a moment, then sink into the ground.
 function dying(v, d) {
-  const R = v.rig;
-  if (d > 2.4) { R.root.visible = false; return false; }
-  const side = v.seed > 4.5 ? 1 : -1;
-  R.inner.rotation.x = side * Math.min(1, d / 0.35) * PI / 2 * 0.95;
-  if (R.fly) R.inner.position.y = Math.max(0, R.fly * (1 - d / 0.5));
-  R.inner.position.y = (R.fly ? Math.max(0, R.fly * (1 - d / 0.5)) : 0) - Math.max(0, d - 1.0) * 14;
+  const R = v.rig, I = R.inner, END = 3.2, rest = 1.5;
+  if (d > END) { R.root.visible = false; return false; }
+  const side = v.seed > 4.5 ? 1 : -1, way = Math.floor(v.seed * 10) % 3, bip = R.anim === animBiped, heavy = !R.hero && R.top >= 28;
+  const a = bip ? (heavy ? 0.3 : 0.16) : 0.08, b = bip ? (heavy ? 1.0 : 0.6) : R.fly ? 0.65 : 0.7;
+  if (!v.thud && d >= b) { v.thud = 1; const P0 = R.root.position; if (R.root.visible && R.root.parent) emit(P0.x, P0.y + 4, P0.z, heavy ? 14 : 5, {col: '#9a8a6a', up: 16, spread: heavy ? 60 : 35, life: 0.7, size: heavy ? 18 : 11, grow: 1, jit: heavy ? 40 : 20}); }
+  const sink = Math.max(0, d - 2.1) / (END - 2.1) * (R.top * 0.5 + 6);
+  if (d < rest || v.lie === undefined) {
+    const t = cl((d - a) / (b - a), 0, 1), f = t * t - (t >= 1 ? 0.07 * Math.sin(PI * cl((d - b) / 0.24, 0, 1)) : 0), k = ease(cl(d / (a + 0.18), 0, 1));   // f: how far it has fallen, with a small bounce; k: how far the knees gave way
+    R.anim(R, {walk: v.walk, mv: 0, atk: -1, cast: -1, seed: v.seed, roll: v.roll || 0});
+    let up = 0;
+    if (bip) {
+      const bend = k * (1 - 0.6 * f), fling = ease(cl(d / 0.4, 0, 1));
+      if (R.legL) { R.legL.rotation.z += 0.95 * bend; R.legR.rotation.z += 0.5 * bend; if (R.shinL) { R.shinL.rotation.z -= 1.6 * bend; R.shinR.rotation.z -= 1.2 * bend; R.legL.rotation.x += 0.25 * f; R.legR.rotation.x -= 0.3 * f; } }
+      R.hips.position.y -= (R.legL ? 2.9 : 1.2) * bend;
+      R.torso.rotation.z = R.torso.rotation.z * (1 - 0.8 * f) + (way === 1 ? -0.3 : 0.22) * k * (1 - f); R.torso.rotation.y += 0.3 * side * k;
+      R.armL.rotation.x += 0.75 * fling; R.armR.rotation.x -= 0.6 * fling; R.armL.rotation.z += (way === 1 ? 1.9 : 1.2) * fling; R.armR.rotation.z += (way === 1 ? 1.5 : 0.7) * fling;
+      if (R.head) R.head.rotation.z += (way === 1 ? -0.3 : 0.35) * k * (1 - 0.6 * f);
+      I.rotation.set(way === 2 ? side * 1.45 * f : 0, way === 2 ? side * 0.5 * f : 0.25 * side * f, way === 0 ? 1.48 * f : way === 1 ? -1.45 * f : 0); up = (heavy ? 6 : way === 0 ? 2.8 : 4) * f;
+    } else if (R.anim === animFlyer) {
+      const g = cl(d / b, 0, 1); I.rotation.y = side * 2.6 * g; R.body.rotation.z = -0.9 * Math.sin(PI * 0.8 * g); R.body.rotation.x = side * 0.5 * f;
+      R.wL.rotation.x = 1.1 * (1 - f) - 0.12; R.wR.rotation.x = -1.1 * (1 - f) + 0.12; if (R.tips) R.tips[0].rotation.x = R.tips[1].rotation.x = 0;
+      I.position.y = 0; up = R.fly * (1 - g * g) + 4 * g;
+    } else if (R.anim === animMount || R.anim === animBeast) {
+      R.body.rotation.z = -0.28 * k * (1 - f); R.legs.forEach((l, i) => l.rotation.z += (i < 2 ? 0.5 : -0.35) * k); if (R.knees) R.knees.forEach(n => n.rotation.z -= 0.7 * k);
+      if (R.necks) R.necks.forEach(n => n.rotation.z -= 0.8 * f); if (R.wings) { R.wings[0].rotation.x += 0.6 * f; R.wings[1].rotation.x -= 0.6 * f; }
+      if (R.rider) { const r = R.rider.root, y0 = r.userData.y0 ?? (r.userData.y0 = r.position.y); r.position.y = y0 + 5 * f; r.rotation.z = 0.5 * f; R.rider.armL.rotation.z += 1.8 * k; R.rider.armR.rotation.z += 1.2 * k; }
+      I.rotation.x = side * 1.4 * f; up = (R.anim === animBeast ? 8 : 5) * f;
+    } else if (R.anim === animSiege) {
+      R.cart.rotation.set(side * 0.2 * f, 0, -0.16 * f); R.gun.rotation.z = -0.3 * f; R.wheels.forEach((w, i) => w.rotation.x = (i % 2 ? 1 : -1) * 0.45 * f); up = -2.5 * f;
+      if (R.crew) { R.crew.root.rotation.z = 1.48 * f; R.crew.armL.rotation.z += 1.4 * k; R.crew.armR.rotation.z += k; }
+    } else if (R.key === 'wisp') R.base.scale.setScalar(Math.max(0.01, 1 - 1.05 * cl(d / 0.5, 0, 1)));
+    else if (R.key === 'turret') { I.rotation.x = side * 1.35 * f; up = 3 * f; }
+    else if (R.anim === animPlant) { R.base.scale.set(1 + 0.25 * f, 1 - 0.6 * f, 1 + 0.25 * f); R.head.rotation.z -= 1.1 * f; R.jaw.rotation.z = -0.5 * f; }
+    v.lie = up;
+  }
+  I.position.y = v.lie - sink;
   return true;
 }
 
@@ -2032,6 +2098,13 @@ function drawProjectiles(G) {
       emit(p.x, y, p.y, 1, {add: 1, col: p.team ? '#ff6a7a' : '#ffe28a', up: 0, spread: 3, life: 0.35, size: 14});
     } else {
       const hid = src && lastG.ents.find(e => e.id === p.sid);
+      if (hid && hid.kind === 'hero' && hid.hid === 'brenna') {   // a tongue of fire
+        const fl = 1 + 0.18 * Math.sin(now * 38), k = mine ? 1.15 : 1, c = Math.cos(yaw), sn = Math.sin(yaw);
+        put('orb', p.x - c * 3, y, p.y + sn * 3, yaw, pitch, 9 * k * fl, '#ff5a12', 3.2 * k); put('orb', p.x + c * 2, y, p.y - sn * 2, yaw, pitch, 6 * k, '#ff9a2a', 3.9 * k); put('orb', p.x + c * 5, y + 0.4, p.y - sn * 5, yaw, pitch, 4.2 * k, '#fff0a0', 3.4 * k); streak(mine ? 80 : 56, mine ? 20 : 14, side);
+        emit(p.x, y, p.y, 2, {add: 1, col: ['#ff6a1a', '#ff9a30'], up: 26, spread: 16, life: 0.35, size: 20}); emit(p.x - c * 8, y, p.y + sn * 8, 1, {col: ['#e8501a', '#ff8a2a'], up: 30, spread: 14, life: 0.45, size: 8});
+        if (rem < 26) { emit(t.x, H(t.x, t.y) + tTop, t.y, 4, {add: 1, col: ['#ff8a2a', '#ffd36b'], up: 45, spread: 35, life: 0.45, size: 12}); sfx('bolthit', t.x, t.y, mine ? 1 : 0.45, mine); }
+        continue;
+      }
       const magic = (hid && hid.kind === 'hero' && (hid.hid === 'oriel' || hid.hid === 'pell')) || p.role === 'healer' || p.role === 'magic';
       if (magic) { const col = hid && hid.hid === 'pell' ? '#b8ff8a' : p.role === 'magic' ? (p.team ? '#c8ff6a' : '#9fd8ff') : p.team ? '#d9a0ff' : '#fff1a0'; put('orb', p.x, y, p.y, 0, 0, mine ? 7 : 5.4, col); streak(mine ? 95 : 62, mine ? 20 : 14, side); emit(p.x, y, p.y, 1, {add: 1, col, up: 0, spread: 3, life: 0.3, size: 9}); if (rem < 26) sfx('bolthit', t.x, t.y, mine ? 1 : 0.45, mine); }
       else if (p.role === 'ranged' && p.team === 1) { put('orb', p.x, y, p.y, 0, 0, 4.8, '#c4f07a'); streak(58, 13, side); emit(p.x, y, p.y, 1, {add: 1, col: '#9bd06a', up: 0, spread: 2, life: 0.25, size: 6}); }
@@ -2192,7 +2265,7 @@ function poseImage(kind, id, team, st, yaw, size, pitch) {
   const sc = new T.Scene(); sc.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.8)); const l = new T.DirectionalLight(0xffe0b0, 0.9); l.position.set(40, 60, 60); sc.add(l);
   const cam = new T.PerspectiveCamera(24, 1, 1, 2000), R = kind === 'hero' ? heroRig(id, team) : unitRig(id, team);
   R.root.rotation.y = yaw; sc.add(R.root); sc.add(new T.GridHelper(120, 12, 0x333333, 0x777777));
-  R.anim(R, Object.assign({walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0}, st));
+  R.anim(R, Object.assign({walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0}, st)); if (st.die) dying({rig: R, seed: st.seed || 0, walk: 0, thud: 1}, st.die);
   const top = R.top * R.root.scale.y, d = top * 4.2, a = pitch || 0.12; const y = top * 0.5 + (R.fly || 0); cam.position.set(0, y + Math.sin(a) * d, Math.cos(a) * d); cam.lookAt(0, y, 0);
   noFog(() => r.render(sc, cam)); const u = cv.toDataURL(); r.dispose(); r.forceContextLoss(); return {url: u, lean: R.lean, crouch: R.crouch, top: R.top};
 }

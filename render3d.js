@@ -756,7 +756,7 @@ const LOOK = {
     glow: [['armR', 5.8, 3.6, 0, 2.4, '#fff3b0']]}),
 };
 // how big each soldier stands in the world
-const USCALE = {pike: 1, sling: 0.9, lancer: 1.1, priest: 1.05, storm: 1.05, ward: 1.12, kite: 1, bombard: 1.05, golem: 1.4, kestrel: 1.15, drake: 1.3,
+const USCALE = {pike: 1, sling: 0.9, lancer: 1.1, priest: 1.05, storm: 1.05, ward: 1.12, kite: 1, bombard: 1.05, golem: 1.4, kestrel: 1, drake: 1.3,
   thornling: 0.72, spitter: 1, ram: 1.25, boar: 1.12, strider: 1.15, bat: 0.85, moth: 1.15, hex: 1.05, rot: 1.15, colossus: 1.5, hydra: 1.3, barkling: 0.72, sporecap: 0.95, shagtusk: 1.25, cairn: 1.5};
 const WARDEN = () => biped('warden', {bulk: 1.2, legC: '#4c7a55', armC: '#9fc6a0', skin: '#bfe3c0', style: 'slam', top: 26,
   torso: [['dod', [7.5], '#9fc6a0', [0, 7, 0]], ['dod', [4], '#bfe3c0', [1, 15.5, 0]], ...pads('#4c7a55', 11, 7, 1.3)],

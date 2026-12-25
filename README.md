@@ -48,6 +48,7 @@ No build step: open `index.html` through any static web server.
 
 - `game.js`: game rules (deterministic, fixed 30 ticks a second) and the interface
 - `render3d.js`: three.js drawing, `icons.js`: icons
+- `faces.js`: habits, light and background of the faces beside the map
 - `net.js`: lockstep networking (host collects commands into turns, checks every copy stays identical, repairs a drifted copy, rejoin by snapshot)
 - `lobby.js`: the online lobby
 
@@ -65,7 +66,7 @@ Hold **Tab** for the scoreboard. Right-click a skill in its shop to forget it.
 
 The voices are computer-generated with [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) from written descriptions, not from recordings of real people, and finished with ffmpeg effects. `tools/voice/cast.py` holds the descriptions and lines; `gen.py` makes several takes, `pick.py` chooses the ones that sound like one person, `build.py` writes the files. The model itself is not part of this repository.
 
-The pictures of units and buildings in `assets/icons` are drawn from the models once; after changing a model, run `tools/art/icons.js` again (instructions inside). The hero portraits are AI-generated: ChatGPT painted them from pictures of our own models and our own descriptions. `tools/art/portraits.py` cuts them for the game. The moving faces beside the map are separate low-polygon heads (150 to 500 triangles each), laid by hand and painted in code: `tools/busts` (`heroes.py`, `people.py`, `units.py` hold the shapes, `cast_h.py`, `cast_p.py`, `cast_u.py` the paint; `run.sh` builds them with Blender).
+The pictures of units and buildings in `assets/icons` are drawn from the models once; after changing a model, run `tools/art/icons.js` again (instructions inside). The hero portraits are AI-generated: ChatGPT painted them from pictures of our own models and our own descriptions. `tools/art/portraits.py` cuts them for the game. The moving faces beside the map are separate low-polygon heads (150 to 500 triangles each), laid by hand and painted in code: `tools/busts` (`heroes.py`, `people.py`, `creatures.py`, `units.py` hold the shapes, the `cast_` files the paint; `run.sh` builds them with Blender).
 
 ## Fight and spell sounds
 

@@ -259,7 +259,7 @@ function artTree(key) {
   return R;
 }
 const RIDE = {lancerR: 'thrust', boarR: 'throw', striderR: 'slam'};
-const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam', trader: 'staff', barkling: 'dual', cairn: 'slam'};
+const ART_STYLE = {pike: 'thrust', sling: 'throw', priest: 'staff', storm: 'staff', ward: 'melee', golem: 'slam', thornling: 'dual', hex: 'staff', rot: 'staff', colossus: 'slam', warden: 'slam', guardian: 'slam', clay: 'slam', gunner: 'thrust', trader: 'staff', barkling: 'dual', cairn: 'slam'};
 const artUnit = id => ART_STYLE[id] ? artBiped(id, ART_STYLE[id]) : artTree(id);
 function loadArt(onProg) {
   const jobs = Object.keys(ART_FILES).length + GROUND_TEX.length; let done = 0;
@@ -834,7 +834,8 @@ function unitRig(id, iconSize) {
   if (id === 'guardian') { const R = artUnit(id) || GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
   if (id === 'wisp') { const R = artUnit(id) || WISP(); R.key = id; return R; }
   if (id === 'turret') { const R = artUnit(id) || TURRET(); R.key = id; return R; }
-  if (id === 'clay') { const R = unitRig('golem', iconSize); R.root.scale.multiplyScalar(0.72); return R; }
+  if (id === 'clay') { const R = artUnit(id) || unitRig('golem', iconSize); if (!iconSize) R.root.scale.setScalar(USCALE.golem * VSCALE * 0.72); return R; }
+  if (id === 'gunner') return artUnit(id) || unitRig('sling', iconSize);   // stands behind the bombard
   const R = artUnit(id) || (LOOK[id] || MODELS[id] || MODELS.pike)();
   R.key = id;
   if (!iconSize) R.root.scale.multiplyScalar((USCALE[id] || 1) * VSCALE);
@@ -2384,34 +2385,50 @@ function loadBust(id) {
     .then(([M, tex]) => { b.rig = makeBust(M, tex); }).catch(() => { b.none = true; }).then(() => { b.wait = null; });   // without it the figure from the map is shown
 }
 function makeBust(M, tex) {
-  const all = new T.Group(), head = new T.Group(), pv = M.view.pivot, B = {all, head, view: M.view, mor: [], eyes: [], body: []}; head.position.set(pv[0], pv[1], pv[2]); all.add(head); tex.anisotropy = 4;
+  const all = new T.Group(), head = new T.Group(), pv = M.view.pivot, B = {all, head, view: M.view, mor: [], eyes: [], body: [], parts: {}}; head.position.set(pv[0], pv[1], pv[2]); all.add(head); tex.anisotropy = 4;
   const mat = [0, 1].map(c => new T.MeshLambertMaterial({map: tex, side: T.DoubleSide})), bas = [0, 1].map(c => new T.MeshBasicMaterial({map: tex, side: T.DoubleSide, vertexColors: !!c}));
   for (const L of M.layers) {
     const g = new T.BufferGeometry(), at = (a, n) => new T.BufferAttribute(new Float32Array(a), n);
     g.setAttribute('position', at(L.p, 3)); g.setAttribute('normal', at(L.q, 3)); g.setAttribute('uv', at(L.t, 2)); g.setIndex(L.i); if (L.c) g.setAttribute('color', at(L.c.flatMap(c => [c, c, c]), 3));
     const o = new T.Mesh(g, L.c ? bas[1] : M.basic || /mouth|halo|flame/.test(L.n) ? bas[0] : mat[0]); o.frustumCulled = false;
     if (L.body) { all.add(o); B.body.push(o); } else { o.position.set(-pv[0], -pv[1], -pv[2]); head.add(o); }
+    o.userData.at = o.position.clone(); (B.parts[L.n] = B.parts[L.n] || []).push(o);
     if (L.o || L.b) B.mor.push([g, L.p, L.o, L.b]); if (L.eye) B.eyes.push([g, L.t, L.es, L.eye]);
   }
   return B;
 }
+// what faces.js may use: the time, something that happens now and then, and turning or stretching one part of the head about a point
+let bL = null; const bPlace = {}, bV = new T.Vector3(), bP = {t: 0, B: null, k: 1,
+  beat(every, lasts, later) { const x = ((this.t + every * 0.6 - (later || 0)) % every + every) % every / lasts; return x < 1 ? Math.sin(x * PI) : 0; },
+  turn(part, at, rx, ry, rz, sx, sy, sz, by) {
+    const P = this.B.parts, k = this.k; for (const n in P) if (typeof part === 'string' ? n === part : part.test(n)) for (const o of P[n]) {
+      o.rotation.set((rx || 0) * k, (ry || 0) * k, (rz || 0) * k); o.scale.set(1 + ((sx || 1) - 1) * k, 1 + ((sy || 1) - 1) * k, 1 + ((sz || 1) - 1) * k); o.userData.own = 1;
+      bV.set(...at).multiply(o.scale).applyEuler(o.rotation); o.position.copy(o.userData.at).sub(bV); o.position.x += at[0]; o.position.y += at[1]; o.position.z += at[2]; if (by) o.position.y += by[1] * k;
+    }
+  }};
 function drawBust(cv, id, st) {
-  if (!BUSTS.includes(id)) return false;
+  if (!BUSTS.includes(id) || !window.FACES) return false;
   const b = busts[id]; if (!b) loadBust(id);
   if (!bWait) bWait = loadBust(id).then(async () => { for (const k of BUSTS) await loadBust(k); });   // the others one after the other, so a click shows them at once
   const B = busts[id].rig; if (!B) { if (busts[id].none) return false; pR.clear(); return true; }   // an empty frame for the moment it takes to load
-  if (!bScene) { bScene = new T.Scene(); bScene.add(new T.AmbientLight(0xffffff, 0.7)); const l = new T.DirectionalLight(0xfff0d8, 0.55); l.position.set(-1.5, 4, 5); bScene.add(l); bCam = new T.PerspectiveCamera(30, pCam.aspect, 0.1, 40); }
-  if (bId !== id) { if (bId) bScene.remove(busts[bId].rig.all); bScene.add(B.all); bId = id; bS = {x: 0, y: 0, tx: 0, ty: 0, next: now + 1.5, blink: now + 2, open: 0, t: now, low: 0}; }
-  const S = bS, dt = Math.min(0.1, Math.max(0, now - S.t)), k = 1 - Math.exp(-dt * 3.2); S.t = now;
-  // look about, blink, breathe; the mouth follows the hero's own voice
-  const said = window.VOICE && VOICE.mouth ? VOICE.mouth(id) : 0; S.open += (said - S.open) * (1 - Math.exp(-dt * 34)); S.low += ((st.dead ? 1 : 0) - S.low) * k;
-  if (now > S.next) { const rest = Math.random() < 0.45 || said > 0; S.tx = rest ? 0 : -0.24 + Math.random() * 0.54; S.ty = rest ? 0 : (Math.random() - 0.5) * 0.13; S.next = now + 1.6 + Math.random() * 3.6; }
-  S.x += (S.tx - S.x) * k; S.y += (S.ty - S.y) * k; if (now > S.blink + 0.24) S.blink = now + 2 + Math.random() * 4;
-  const shut = Math.max(S.low, now > S.blink ? Math.sin(Math.min(1, (now - S.blink) / 0.22) * PI) : 0), br = Math.sin(now * 1.7) * (1 - S.low), pv = B.view.pivot, yaw = S.x * (1 - S.low), lk = B.view.look || [0.03, 0.012];
-  B.head.rotation.set(S.y + br * 0.008 + S.low * 0.22, yaw, -yaw * 0.1); B.head.position.y = pv[1] + br * 0.012; for (const o of B.body) o.scale.set(1 + br * 0.006, 1 + br * 0.004, 1 + br * 0.012);
+  const F = FACES.MOVE[id], L = FACES.MOOD[id], calm = F.calm || [1.7, 1], see = F.look || [1, 1, 1];
+  if (!bScene) { bScene = new T.Scene(); bL = [new T.AmbientLight(0xffffff, 0.72), new T.DirectionalLight(0xffffff, 0.56), new T.DirectionalLight(0xffffff, 0.75)]; for (const l of bL) bScene.add(l); bCam = new T.PerspectiveCamera(30, pCam.aspect, 0.1, 40); }
+  if (bId !== id) {
+    if (bId) bScene.remove(busts[bId].rig.all); bScene.add(B.all); bId = id; bS = {x: 0, y: 0, tx: 0, ty: 0, next: now + 1.5, blink: now + 2, open: 0, t: now, low: 0, from: now - 1};
+    bL[0].color.setHex(L.amb); bL[1].color.setHex(L.key); bL[1].position.set(...L.at); bL[2].color.setHex(L.rim); bL[2].position.set(...L.rimAt);
+    if (!bPlace[L.place]) { const t = bPlace[L.place] = new T.CanvasTexture(FACES.paint(L.place)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; } bScene.background = bPlace[L.place];
+  }
+  const S = bS, dt = Math.min(0.1, Math.max(0, now - S.t)), k = 1 - Math.exp(-dt * 3.2 * see[2]); S.t = now;
+  // the mouth follows the hero's own voice; otherwise everybody has habits of their own (faces.js), which stop with death
+  const said = window.VOICE && VOICE.mouth ? VOICE.mouth(id) : 0; S.open += (said - S.open) * (1 - Math.exp(-dt * 34)); S.low += ((st.dead ? 1 : 0) - S.low) * (1 - Math.exp(-dt * 3.2)); const live = 1 - S.low, own = live * (1 - Math.min(1, S.open * 3));
+  bP.t = now - S.from; bP.B = B; bP.k = live; const h = F.idle && F.idle(bP) || {}, mouth = Math.max(S.open, (h.open || 0) * own); bL[2].intensity = 0.75 * (h.glow || 1);
+  if (now > S.next) { const rest = Math.random() < 0.45 || said > 0; S.tx = rest ? 0 : (-0.24 + Math.random() * 0.54) * see[0]; S.ty = rest ? 0 : (Math.random() - 0.5) * 0.13 * see[0]; S.next = now + (1.6 + Math.random() * 3.6) * see[1]; }
+  S.x += (S.tx - S.x) * k; S.y += (S.ty - S.y) * k; if (now > S.blink + 0.24) S.blink = now + (F.blink || 4) * (0.5 + Math.random());
+  const shut = Math.max(S.low, now > S.blink ? Math.sin(Math.min(1, (now - S.blink) / 0.22) * PI) : 0), br = Math.sin(now * calm[0]) * calm[1] * live, pv = B.view.pivot, yaw = S.x * live, lk = B.view.look || [0.03, 0.012];
+  B.head.rotation.set(S.y + br * 0.008 + S.low * 0.22 + (h.nod || 0) * live, yaw, -yaw * 0.1 + (h.roll || 0) * live); B.head.position.y = pv[1] + br * 0.012 + (h.dy || 0) * live; for (const o of B.body) if (!o.userData.own) o.scale.set(1 + br * 0.006, 1 + br * 0.004, 1 + br * 0.012);
   const ex = lk[0] + Math.max(-0.045, Math.min(0.045, (S.tx - S.x) * 0.12));   // the eyes go first, the head follows
   for (const [g, t, s, side] of B.eyes) { const a = g.attributes.uv.array, dx = -(ex + (side > 0 ? -0.008 : 0.012)) / 0.5 * s[0], dy = -lk[1] / 0.5 * s[1]; for (let i = 0; i < a.length; i += 2) { a[i] = t[i] + dx; a[i + 1] = t[i + 1] + dy; } g.attributes.uv.needsUpdate = true; }
-  for (const [g, p, o, l] of B.mor) { const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) a[i] = p[i] + (o ? o[i] * S.open : 0) + (l ? l[i] * shut : 0); g.attributes.position.needsUpdate = true; }
+  for (const [g, p, o, l] of B.mor) { const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) a[i] = p[i] + (o ? o[i] * mouth : 0) + (l ? l[i] * shut : 0); g.attributes.position.needsUpdate = true; }
   const c = B.view.cam, a = B.view.aim; bCam.fov = B.view.fov; bCam.updateProjectionMatrix(); bCam.position.set(c[0], c[1], c[2]); bCam.lookAt(a[0], a[1], a[2]);
   noFog(() => pR.render(bScene, bCam)); return true;
 }

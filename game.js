@@ -2235,7 +2235,9 @@ function setSel(k, ent) {
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
   $('info').classList.toggle('shopmode', shop); $('info').classList.toggle('unit', sel === 'ent');
-  if (sel === 'ent') $('portImg').src = ent.kind === 'hero' ? imgs.big[ent.hid] : entImg(ent);
+  const fig = !shop || sel === 'ent' && ent.kind === 'hero';   // heroes are shown as a moving figure, everything else as a picture
+  $('portImg').hidden = fig; $('port').style.visibility = fig ? '' : 'hidden';
+  if (fig) ; else if (sel === 'ent') $('portImg').src = entImg(ent);
   else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : shopDef(sel).icon);
   cardCache = null; hud();
 }
@@ -3349,11 +3351,11 @@ function frame(ts) {
   const vg = viewG(); R3.setAim(aimView(vg));
   R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
-  if (m && sel === 'hero') {
-    const im = $('portImg'), src = imgs.big[m.hid] || '';
-    if (im.getAttribute('src') !== src) im.src = src;
+  const ph = sel === 'hero' ? m : sel === 'ent' ? get(selEnt) : null;   // the hero in the portrait
+  if (ph && ph.kind === 'hero') {
+    const pa = ph.atkT !== undefined ? (G.t - ph.atkT) / 0.45 : 9, pc = ph.castT !== undefined ? (G.t - ph.castT) / 0.6 : 9;
+    R3.hudPortrait($('port'), ph.hid, ph.team, {moving: !ph.dead && !!ph.ord && ph.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
   }
-  $('portImg').classList.toggle('dead', !!m && sel === 'hero' && !!m.dead);
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
   if (m && sel !== 'hero' && sel !== 'ent' && !isFount(sel)) { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;

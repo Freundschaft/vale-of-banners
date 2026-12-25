@@ -46,7 +46,7 @@ def skin(base, warm=(1.0, .62, .5), glow=1.45): return dict(base=base, D=tuple(i
 def Face(U, sk, **o): o.update(LOOK.get(WHO(), {}).get('paint', {})); return Face_(U, sk, **o)
 class Face_:
     """everything that human-like faces share; each character passes strengths and adds marks of its own"""
-    def __init__(s, U, sk, blush=.45, hollow=.55, bone=.75, socket=.8, lid=None, brow=(30, 15, 9), browk=.97, brow_w=(15, 15, 5), brow_dy=.004, liner=(4, 7, 8, 5), under=(2, 3, 3, 3), wing=0, bag=.75, fold=.85, stubble=0, lips=((112, 44, 36), (168, 84, 66)), lipk=(.92, .85), nostril=.95, bridge=.85, crease=.8, frown=.8, edge=.9, edge_col=None, nose_col=(206, 98, 70), nosek=.35, shade=.55, brim=0, strokes=.42, lcol=(12, 5, 4), ucol=None, lidc=None, mono=0, lashes=0, mouthline=(6, 4, 4), jawk=.85, ylim=None):
+    def __init__(s, U, sk, blush=.45, hollow=.55, bone=.75, socket=.8, lid=None, brow=(30, 15, 9), browk=.97, brow_w=(15, 15, 5), brow_dy=.004, liner=(4, 7, 8, 5), under=(2, 3, 3, 3), wing=0, bag=.75, fold=.85, stubble=0, lips=((112, 44, 36), (168, 84, 66)), lipk=(.92, .85), nostril=.95, bridge=.85, crease=.8, frown=.8, edge=.9, edge_col=None, nose_col=(206, 98, 70), nosek=.35, shade=.55, brim=0, strokes=.42, lcol=(12, 5, 4), ucol=None, lidc=None, mono=0, lashes=0, mouthline=(6, 4, 4), jawk=.85, ylim=None, nb=.9):
         s.U, s.sk, s.o = U, sk, {}; f = s.f = C(512, 512, sk['base']); D, DD, HI, HH = sk['D'], sk['DD'], sk['HI'], sk['HH']; f.grad([(0, 0), (.44, 0), (.60, .9), (1, 1)], bl(sk['D'], sk['base'], .25), 'x', shade)
         w = max(.6, (U['e4'][0] - U['e1'][0]) / .102)
         for t in ('', "'"):
@@ -62,7 +62,7 @@ class Face_:
             if mono: f.line([off(A('b1')[0], 0, brow_dy), off(U['m1'], 0, brow_dy)], brow, browk, 1.5, [brow_w[0], brow_w[0] * .7])
             f.line(A('e1', 'e2', 'e3', 'e4'), lcol, 1, .8, [v for v in liner]); f.line(A('e1', 'e6', 'e5', 'e4'), ucol or bl(DD, D, .5), .9, .9, list(under))
             if wing: p = A('e4')[0]; f.line([p, off(p, g * .030 * wing, .022 * wing)], (12, 5, 4), 1, .8, [liner[3], 1])
-            f.poly(A('m2', 'n1', 'n2', 'm4', 'm3'), bl(D, sk['base'], .3) if not t else HI, .75 if not t else .35, 5); f.line(A('n1', 'n2', 'n3'), D, .7, 4, [3, 5, 6]); f.poly(A('n2', 'n3', 'm5', 'n4'), bl(D, DD, .5), .9, 3); f.dot(*off(A('n4')[0], g * .014, .0), .018, .010, dk(DD, .5), nostril, 1.5)
+            f.poly(A('m2', 'n1', 'n2', 'm4', 'm3'), bl(D, sk['base'], .3) if not t else HI, .75 if not t else .35, 5); f.line(A('n1', 'n2', 'n3'), D, .7, 4, [3, 5, 6]); f.poly(A('n2', 'n3', 'm5', 'n4'), bl(D, DD, .5), nb, 3); f.dot(*off(A('n4')[0], g * .014, .0), .018, .010, dk(DD, .5), nostril, 1.5)
             f.line([off(A('n3')[0], g * .004, .02), off(A('l1')[0], g * .012, 0), off(A('mc')[0], g * .022, -.01)], bl(D, DD, .3), fold, 3, [3, 6, 3]); f.line([off(A('n3')[0], g * .030, .01), off(A('l1')[0], g * .042, 0)], HH, .5 * L * min(1, fold * 1.3), 4, 5)
             if stubble: f.poly(A('m9', 'g1', 'j3', 'h2', 'm11', 'm10', 'h1'), (84, 62, 52), .42 * stubble, 10); f.poly(A('n3', 'm5', 'm6', 'u1', 'mc', 'l1'), (92, 62, 50), .45 * stubble, 7)
             f.poly(A('m6', 'u1', 'mc', 'u2', 'm7'), lips[0], lipk[0], 1.5); f.poly(A('k7', 'k2', 'mc', 'w1', 'm8'), lips[1], lipk[1], 2)
@@ -186,3 +186,8 @@ def braid(name, col):
                 p = [(xa, y + .02), (xa + s * .27, y - .055), (xa + s * .27, y + .01), (xa, y + .10)]; c.poly(p, dk(col, 1.0 if s > 0 else .75), 1, 2); c.line([(xa + s * .02, y + .07), (xa + s * .24, y - .01)], bl(dk(col, 1.6), (255, 240, 200), .3), .8 if s > 0 else .5, 2, [3, 5]); c.line([p[0], p[1]], dk(col, .2), .9, 1.5, 3)
     c.grad([(.6, 0), (.85, 1), (1, .8)], dk(col, .2), 'x', .6); c.brush(500, 24, .5, .8); c.save('tx/' + name)
 def throat(sk): c = C(256, 128, sk['base']); c.grad([(.62, 0), (.86, .85), (1, 1)], sk['DD'], k=.8); c.line([(.1, .58), (.5, .50), (.9, .58)], sk['D'], .8, 3, [3, 6, 3]); c.line([(.1, .64), (.5, .57), (.9, .64)], sk['HI'], .5, 4, [3, 6, 3]); c.grad([(.62, 0), (.82, .85), (1, 1)], sk['D'], 'x', .85); c.grad([(0, .8), (.3, 0)], sk['D']); c.brush(300, 20, .35); c.save('tx/throat')
+def silk(name, col, w=128, h=256):
+    """hair as the painter sees it: broad smooth bands instead of single hairs"""
+    c = C(w, h, col); hi, lo = bl(dk(col, 1.25), (255, 240, 206), .22), dk(col, .58)
+    for x, r, q, k in ((.12, .07, lo, .7), (.34, .09, hi, .85), (.56, .04, lo, .4), (.68, .06, hi, .3), (.88, .09, lo, .8)): c.line([(x, 1), (x + .05, .6), (x - .03, .3), (x + .02, 0)], q, k, 7, [r * w * .7, r * w, r * w, r * w * .6])
+    hairs(c, [dk(col, .5), dk(col, 1.3)], 16, .04, (2, 3)); c.grad([(.86, 0), (1, 1)], dk(col, .35), k=.6); c.grad([(0, 1), (.10, 0)], dk(col, .5), k=.5); c.grad([(0, 1), (.09, 0), (.91, 0), (1, 1)], dk(col, .3), 'x', .7); c.save('tx/' + name)

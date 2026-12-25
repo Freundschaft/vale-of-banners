@@ -1,6 +1,6 @@
 """Low-polygon portrait heads laid by hand. x = the character's left, y = up, z = forward. Runs inside Blender (only for its triangulation)."""
 import json, math
-from looks import LOOK, LIDS, SHOT
+from looks import LOOK, LIDS, SHOT, FIT
 CUR = ['']
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
@@ -26,7 +26,7 @@ def warp(K, p):
     return (x * (a[2] + (b[2] - a[2]) * t), ny, z + (a[3] + (b[3] - a[3]) * t) * max(0, min(1, z / .8)))
 def human(face=1, long=1, jaw=1, chin=0, chinw=1, chinout=0, nose=(0, 1, 0, 0), brow=(0, 0, 0), eye=(1, 1, 0, 0, 0), cheek=0, lip=(1, 1, 0), over={}, shape=None, **k):
     """nose = longer, wider, further out, tip up; brow = up, out, frown; eye = wide, high, slant, up, apart; lip = fuller, wider, smile"""
-    P = {}; L = LOOK.get(CUR[0], {}); eye = L.get('eye', eye); lid = dict(zip(('e1', 'e2', 'e3', 'e4', 'e5', 'e6'), LIDS[L['lids']])) if L else {}
+    P = {}; L = LOOK.get(CUR[0], {}); eye = L.get('eye', eye); eye = (eye[0], eye[1] / FIT.get(CUR[0], (1, 1))[1]) + tuple(eye[2:]); lid = dict(zip(('e1', 'e2', 'e3', 'e4', 'e5', 'e6'), LIDS[L['lids']])) if L else {}
     for n, (x, y, z) in BASE.items():
         if n in lid: x, y = .365 + lid[n][0] * .39, .117 + lid[n][1] * .105
         if n in ('m4', 'm5', 'n2', 'n3', 'n4', 'm3'):
@@ -50,7 +50,7 @@ def human(face=1, long=1, jaw=1, chin=0, chinw=1, chinout=0, nose=(0, 1, 0, 0), 
     if shape: P = {n: warp(shape, p) for n, p in P.items()}; P['c3'], P['t1'] = (P['c3'][0], P['c3'][1], .42), (P['t1'][0], P['t1'][1], .42)
     P.update(over); return P
 class Bust:
-    def __init__(b, id, **view): CUR[0] = id; b.id, b.L, b.uv, b.P, b.view = id, [], {}, {}, dict(dict(aim=[.06, -.12, .2], fov=28, pivot=[0, -.9, -.1], cam=[2.75, -.02, 5.15]), **view); b.shot()
+    def __init__(b, id, **view): CUR[0] = id; b.id, b.L, b.uv, b.P, b.view = id, [], {}, {}, dict(dict(aim=[.06, -.12, .2], fov=28, pivot=[0, -.9, -.1], cam=[2.75, -.02, 5.15]), **view); b.view.update({'look': list(LOOK[id]['gaze'])} if 'gaze' in LOOK.get(id, {}) else {}); b.shot()
     def shot(b):
         if b.id in SHOT: t, up, d, h, aim = SHOT[b.id]; t = math.radians(t); c = [d * math.sin(t), up, d * math.cos(t)]; b.view.update(cam=c, aim=list(aim), fov=round(2 * math.degrees(math.atan(h / math.dist(c, aim))), 1))
     def lay(b, name, pos, uv, idx, tex=None, part='head', open=None, blink=None, **k):
@@ -183,9 +183,9 @@ class Bust:
     def pads(b, tex='pads', at=(1.72, -1.75, .15), k=1, both=1):
         for s in ((1, -1) if both == 1 else (-1,)):
             c = (at[0] * s, at[1], at[2]); R = [[(c[0], c[1] + .5 * k, c[2])]] + [[(c[0] + q * k * math.sin(a), c[1] + h * k, c[2] + q * k * 1.05 * math.cos(a)) for a in [-math.pi * .62 + math.pi * 1.24 * i / 6 for i in range(7)]] for q, h in ((.52, .32), (.80, -.12))]; b.grid('pad' + 'LR'[s < 0], R, tex=tex, part='body')
-    def ear(b, tip=(1.75, .55, -.35), root=(.86, .10, .12), h=.26, tex='ear', deep=.10):
+    def ear(b, tip=(1.75, .55, -.35), root=(.86, .10, .12), h=.26, tex='ear', deep=.10, sides=(1, -1)):
         """a pointed ear: hollow in front, closed behind"""
-        for s in (1, -1):
+        for s in sides:
             r = root; q = [add(r, (0, h, 0)), add(r, (.06, 0, -deep)), add(r, (-.02, -h, .02)), add(mix(r, tip, .55), (0, h * .75, 0)), add(mix(r, tip, .5), (0, -h * .30, 0)), tip, add(r, (.05, 0, -.28))]; p = [(x * s, y, z) for x, y, z in q]
             t = [(0, 1, 3), (1, 4, 3), (1, 2, 4), (3, 4, 5), (0, 3, 6), (3, 5, 6), (5, 4, 6), (4, 2, 6)]; b.lay('ear' + 'LR'[s < 0], p, [(0, 1), (.05, .5), (0, 0), (.55, .86), (.5, .22), (1, .6), (.0, .5)], t if s > 0 else [k[::-1] for k in t], tex=tex)
     def cards(b, name, L, tex, part='body'):
@@ -197,7 +197,17 @@ class Bust:
                 q = w * (.8 if name != 'quills' else .45); m = mix(r, t, .38); pos += [add(r, mul(a, q)), add(r, mul(a, -q)), add(m, mul(a, w)), add(m, mul(unit(n), w * .45)), add(m, mul(a, -w)), t]; uv += [(.1, 1), (.9, 1), (0, .6), (.5, .6), (1, .6), (.5, 0)]; idx += [(o, o + 2, o + 3), (o, o + 3, o + 1), (o + 1, o + 3, o + 4), (o + 2, o + 5, o + 3), (o + 3, o + 5, o + 4)]; continue
             pos += [r, add(m, mul(a, w)), add(m, mul(unit(n), w * .45)), add(m, mul(a, -w)), t]; uv += [(.5, 1), (0, .55), (.5, .55), (1, .55), (.5, 0)]; idx += [(o, o + 1, o + 2), (o, o + 2, o + 3), (o + 1, o + 4, o + 2), (o + 2, o + 4, o + 3)]
         b.lay(name, pos, uv, idx, tex=tex, part=part)
+    def fit(b):
+        """widens and shortens the finished head about the neck; the iris stays round"""
+        if b.id not in FIT: return
+        X, Y = FIT[b.id]; y0 = b.view['pivot'][1]
+        for l in b.L:
+            for k in ('pos', 'open', 'blink'):
+                if k in l: l[k] = [round(v * (X if i % 3 == 0 else 1) if i % 3 != 1 else (y0 + (v - y0) * Y if k == 'pos' else v * Y), 4) for i, v in enumerate(l[k])]
+            if l.get('eye'): l['uv'] = [round(.5 + (v - .5) * (Y if i % 2 else X), 4) for i, v in enumerate(l['uv'])]
+        a = b.view['aim']; a[1] = y0 + (a[1] - y0) * Y; b.view['fov'] = round(b.view['fov'] * (1 + Y) / 2, 1)
     def save(b):
+        b.fit()
         N = {}; key = lambda p: tuple(round(c, 3) for c in p)
         for l in b.L:
             p = [tuple(l['pos'][i:i + 3]) for i in range(0, len(l['pos']), 3)]; l['_p'] = p; g = 'w' if l.get('weld') else l['name']

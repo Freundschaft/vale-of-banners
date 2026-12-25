@@ -2254,7 +2254,7 @@ function portrait(m) {
   const pa = e && e.atkT !== undefined ? (G.t - e.atkT) / 0.45 : 9, atk = pa >= 0 && pa < 1 ? pa : -1;
   if (e && e.kind === 'hero') {
     const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
-    R3.hudPortrait(cv, e.hid, e.team, {moving: !e.dead && !!e.ord && e.ord.t === 'move', atk, cast: pc >= 0 && pc < 1 ? pc : -1});
+    R3.hudPortrait(cv, e.hid, e.team, {moving: !e.dead && !!e.ord && e.ord.t === 'move', atk, cast: pc >= 0 && pc < 1 ? pc : -1, dead: e.dead});
   } else if (e) R3.hudFigure(cv, isBld(e) ? {k: 'bld', kind: e.kind, team: e.team, bk: e.bk} : {k: 'unit', id: e.kind === 'summon' ? e.sm || 'warden' : e.ut}, {atk, dead: e.dead});
   else if (isBkSel()) R3.hudFigure(cv, {k: 'bld', kind: 'barracks', team: m.team, bk: bkKind()}, {dead: selBk && selBk.dead});
   else if (sel === 'merch') R3.hudFigure(cv, {k: 'merch', id: 'merch'}, {});

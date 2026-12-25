@@ -26,7 +26,15 @@ function say(hid, kind, loud, over) {
   lastLine[k] = l;
   if (cur) { try { cur.stop(); } catch (e) { /* already over */ } }
   const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; v.gain.value = loud; s.connect(v); v.connect(g);
+  if (!ear) { ear = ac.createAnalyser(); ear.fftSize = 1024; } v.connect(ear); who = hid;
   s.onended = () => { if (cur === s) cur = null; }; s.start(0, l[1], l[2] + 0.12); cur = s; return true;
+}
+// how far the speaking hero's mouth is open, 0..1 (for the portrait beside the map)
+let ear = null, who = '', wave = null;
+function mouth(hid) {
+  if (!cur || who !== hid || !ear) return 0;
+  wave = wave || new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(wave); let e = 0; for (const x of wave) e += x * x;
+  return Math.min(1, Math.max(0, Math.sqrt(e / wave.length) * 4.2 - 0.25));
 }
 // on the hero selection: the hero you click introduces themselves; if the voice is still loading, as soon as it is there
 let wish = null;
@@ -71,5 +79,5 @@ if (sl) { sl.value = Math.round(vol * 100); sl.addEventListener('input', () => {
   sl.addEventListener('change', () => { const m = mine(); R3.unlock(); if (m) say(m.hid, 'sel', 1, true); }); }
 const fxv = document.getElementById('sfxVol');
 if (fxv) { fxv.value = Math.round(R3.sfxVol * 100); fxv.addEventListener('input', () => R3.setSfxVol(fxv.value / 100)); fxv.addEventListener('change', () => { R3.unlock(); R3.sfx('clang'); }); }
-window.VOICE = {bark, greet, say, load, get state() { return {vol, bufs: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, typeof b === 'string' ? b : +b.duration.toFixed(1)])), last: Object.assign({}, lastLine), playing: !!cur}; }};
+window.VOICE = {bark, greet, say, load, mouth, get state() { return {vol, bufs: Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, typeof b === 'string' ? b : +b.duration.toFixed(1)])), last: Object.assign({}, lastLine), playing: !!cur}; }};
 })();

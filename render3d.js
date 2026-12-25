@@ -2374,9 +2374,51 @@ function makeFig(d) {
   const b = poseBox(whole || R.root), c = b.getCenter(new T.Vector3()), z = b.getSize(new T.Vector3());
   return {R, yaw, fl, c, h: z.y, w: Math.hypot(z.x, z.z) * (d.k === 'unit' ? 0.6 : 0.82)};
 }
+// faces: heroes, soldiers, creatures and summons have a separate low-polygon head for this place (tools/busts), as the old strategy games did
+const BUSTS = 'varka isolde brannoc tamsin oriel nyx brenna odo pell quill pike sling lancer priest storm ward kite bombard golem kestrel drake thornling spitter ram boar strider bat moth hex rot colossus hydra barkling sporecap shagtusk cairn wisp guardian warden clay'.split(' ');
+const busts = {}; let bScene = null, bCam = null, bId = '', bWait = null, bS = null;
+function loadBust(id) {
+  if (busts[id]) return busts[id].wait || Promise.resolve();
+  const b = busts[id] = {}, u = 'assets/models/busts/' + id, v = '?v=' + (window.VALE_V || '');
+  return b.wait = Promise.all([fetch(u + '.json' + v).then(r => r.ok ? r.json() : Promise.reject(r.status)), new Promise((ok, no) => new T.TextureLoader().load(u + '.webp' + v, ok, undefined, no))])
+    .then(([M, tex]) => { b.rig = makeBust(M, tex); }).catch(() => { b.none = true; }).then(() => { b.wait = null; });   // without it the figure from the map is shown
+}
+function makeBust(M, tex) {
+  const all = new T.Group(), head = new T.Group(), pv = M.view.pivot, B = {all, head, view: M.view, mor: [], eyes: [], body: []}; head.position.set(pv[0], pv[1], pv[2]); all.add(head); tex.anisotropy = 4;
+  const mat = [0, 1].map(c => new T.MeshLambertMaterial({map: tex, side: T.DoubleSide})), bas = [0, 1].map(c => new T.MeshBasicMaterial({map: tex, side: T.DoubleSide, vertexColors: !!c}));
+  for (const L of M.layers) {
+    const g = new T.BufferGeometry(), at = (a, n) => new T.BufferAttribute(new Float32Array(a), n);
+    g.setAttribute('position', at(L.p, 3)); g.setAttribute('normal', at(L.q, 3)); g.setAttribute('uv', at(L.t, 2)); g.setIndex(L.i); if (L.c) g.setAttribute('color', at(L.c.flatMap(c => [c, c, c]), 3));
+    const o = new T.Mesh(g, L.c ? bas[1] : M.basic || /mouth|halo|flame/.test(L.n) ? bas[0] : mat[0]); o.frustumCulled = false;
+    if (L.body) { all.add(o); B.body.push(o); } else { o.position.set(-pv[0], -pv[1], -pv[2]); head.add(o); }
+    if (L.o || L.b) B.mor.push([g, L.p, L.o, L.b]); if (L.eye) B.eyes.push([g, L.t, L.es, L.eye]);
+  }
+  return B;
+}
+function drawBust(cv, id, st) {
+  if (!BUSTS.includes(id)) return false;
+  const b = busts[id]; if (!b) loadBust(id);
+  if (!bWait) bWait = loadBust(id).then(async () => { for (const k of BUSTS) await loadBust(k); });   // the others one after the other, so a click shows them at once
+  const B = busts[id].rig; if (!B) { if (busts[id].none) return false; pR.clear(); return true; }   // an empty frame for the moment it takes to load
+  if (!bScene) { bScene = new T.Scene(); bScene.add(new T.AmbientLight(0xffffff, 0.7)); const l = new T.DirectionalLight(0xfff0d8, 0.55); l.position.set(-1.5, 4, 5); bScene.add(l); bCam = new T.PerspectiveCamera(30, pCam.aspect, 0.1, 40); }
+  if (bId !== id) { if (bId) bScene.remove(busts[bId].rig.all); bScene.add(B.all); bId = id; bS = {x: 0, y: 0, tx: 0, ty: 0, next: now + 1.5, blink: now + 2, open: 0, t: now, low: 0}; }
+  const S = bS, dt = Math.min(0.1, Math.max(0, now - S.t)), k = 1 - Math.exp(-dt * 3.2); S.t = now;
+  // look about, blink, breathe; the mouth follows the hero's own voice
+  const said = window.VOICE && VOICE.mouth ? VOICE.mouth(id) : 0; S.open += (said - S.open) * (1 - Math.exp(-dt * 34)); S.low += ((st.dead ? 1 : 0) - S.low) * k;
+  if (now > S.next) { const rest = Math.random() < 0.45 || said > 0; S.tx = rest ? 0 : -0.24 + Math.random() * 0.54; S.ty = rest ? 0 : (Math.random() - 0.5) * 0.13; S.next = now + 1.6 + Math.random() * 3.6; }
+  S.x += (S.tx - S.x) * k; S.y += (S.ty - S.y) * k; if (now > S.blink + 0.24) S.blink = now + 2 + Math.random() * 4;
+  const shut = Math.max(S.low, now > S.blink ? Math.sin(Math.min(1, (now - S.blink) / 0.22) * PI) : 0), br = Math.sin(now * 1.7) * (1 - S.low), pv = B.view.pivot, yaw = S.x * (1 - S.low), lk = B.view.look || [0.03, 0.012];
+  B.head.rotation.set(S.y + br * 0.008 + S.low * 0.22, yaw, -yaw * 0.1); B.head.position.y = pv[1] + br * 0.012; for (const o of B.body) o.scale.set(1 + br * 0.006, 1 + br * 0.004, 1 + br * 0.012);
+  const ex = lk[0] + Math.max(-0.045, Math.min(0.045, (S.tx - S.x) * 0.12));   // the eyes go first, the head follows
+  for (const [g, t, s, side] of B.eyes) { const a = g.attributes.uv.array, dx = -(ex + (side > 0 ? -0.008 : 0.012)) / 0.5 * s[0], dy = -lk[1] / 0.5 * s[1]; for (let i = 0; i < a.length; i += 2) { a[i] = t[i] + dx; a[i + 1] = t[i + 1] + dy; } g.attributes.uv.needsUpdate = true; }
+  for (const [g, p, o, l] of B.mor) { const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) a[i] = p[i] + (o ? o[i] * S.open : 0) + (l ? l[i] * shut : 0); g.attributes.position.needsUpdate = true; }
+  const c = B.view.cam, a = B.view.aim; bCam.fov = B.view.fov; bCam.updateProjectionMatrix(); bCam.position.set(c[0], c[1], c[2]); bCam.lookAt(a[0], a[1], a[2]);
+  noFog(() => pR.render(bScene, bCam)); return true;
+}
 function hudFigure(cv, d, st) {
   if (!started) return;
   if (!pR) portraitSetup(cv);
+  if (d.k === 'unit' && drawBust(cv, d.id, st)) return;
   const key = [d.k, d.id || d.kind + (d.bk || ''), d.team].join();
   let f = figs.get(key); if (!f) figs.set(key, f = makeFig(d));
   if (key !== pKey) { if (pRig) pScene.remove(pRig.root); pRig = f.R; pScene.add(pRig.root); pKey = key; }
@@ -2392,6 +2434,7 @@ function hudFigure(cv, d, st) {
 function hudPortrait(cv, hid, team, st) {
   if (!started) return;
   if (!pR) portraitSetup(cv);
+  if (drawBust(cv, hid, st)) return;
   const key = hid + team;
   if (key !== pKey) { if (pRig) pScene.remove(pRig.root); pRig = heroRig(hid, team); pScene.add(pRig.root); pKey = key; }
   pRig.root.rotation.y = -0.45 + Math.sin(now * 0.6) * 0.12;

@@ -96,7 +96,6 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #center::after{left:-11px;right:-11px;top:-37px;bottom:-14px;background:var(--slab)}
 #portWrap{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:-26px}
 #portWell{width:124px;height:146px;border-radius:61px 61px 3px 3px / 50px 50px 3px 3px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3a3a4a,#0c0b10 75%)}
-#port{display:block;width:100%;height:100%}
 .vit{font:800 13px/1 "Alegreya Sans",sans-serif;text-shadow:0 1px 2px #000;white-space:nowrap}
 #mpt{color:#8fb6ff}
 #status{position:absolute;left:142px;right:34px;top:-31px;height:28px;display:flex;gap:5px;align-items:center;z-index:1}
@@ -283,7 +282,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .cbtn .cost{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);font:800 10px/12px "Alegreya Sans";color:var(--hi);text-align:center}
 .cbtn .cost:not([hidden])~.lv,.cbtn .cost:not([hidden]){}
 .bon{color:#5fe05f}
-#portImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#portImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:38% 50%}#portImg.dead{filter:grayscale(1) brightness(.5)}
 #portWell{cursor:var(--c-hand)}
 #info.shopmode #xpb,#info.shopmode #stats,#info.shopmode #sMore{display:none}
 #info.shopmode #hsub{font-size:15px}
@@ -349,7 +348,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .hero:hover,.hero:focus-visible,.hero.on{box-shadow:0 0 0 2px var(--hi),0 0 0 3px #000,0 0 14px rgba(255,212,71,.35);outline:none}
 .hdet{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;margin-top:10px;padding:10px 14px;min-height:170px}
 .hdet .pw{width:120px;height:146px;border-radius:58px 58px 3px 3px / 46px 46px 3px 3px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3a3a4a,#0c0b10 75%);box-shadow:0 0 0 2px #7a5e34,0 0 0 3px #000}
-.hdet .pw img{width:100%;height:100%;object-fit:cover}
+.hdet .pw img{width:100%;height:100%;object-fit:cover;object-position:38% 50%}
 .hdet h4{margin:0;font:26px/1 var(--fh);color:#fff}
 .hdet h4 small{font:16px "Alegreya Sans",sans-serif;color:var(--dim);margin-left:6px}
 .hdet .stat{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--ink);margin:6px 0}
@@ -380,7 +379,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .mhome .btn+.btn{margin-top:12px}
 /* the game's own bars would only distract behind the menu */
 #stage:has(#pick:not([hidden])) :is(#top,#console,#plaque,#heroBtn){visibility:hidden}
-#pick .hero{aspect-ratio:auto;height:clamp(120px,20vh,230px)}#pick .hero img{object-position:50% 18%}#pick:not([data-step=home]){padding-top:16px}#pick:not([data-step=home]) .mtitle{padding:0}#pick .mh{margin-bottom:8px}
+#pick .hero{aspect-ratio:auto;height:clamp(120px,20vh,230px)}#pick .hero img{object-position:50% 18%}.small #pick .hero img{object-position:50% 34%}#pick:not([data-step=home]){padding-top:16px}#pick:not([data-step=home]) .mtitle{padding:0}#pick .mh{margin-bottom:8px}
 .brk{flex-basis:100%;height:0;border-top:1px solid #4a3a22}
 .oseat{min-height:44px!important}.oseat.open{min-height:32px!important}.oseat.open>span:last-child{display:flex;gap:8px;align-items:baseline}.oseat.open :is(.ph,img){height:26px!important}
 #mBack{position:absolute;left:14px;top:12px}
@@ -608,7 +607,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <div id="mapwell" class="well"><canvas id="mini" data-tip="map" aria-label="Minimap. Click to send your hero there."></canvas></div>
     <div id="center">
       <div id="portWrap">
-        <div id="portWell" class="well" data-tip="port"><canvas id="port" aria-hidden="true"></canvas><img id="portImg" alt="" hidden></div>
+        <div id="portWell" class="well" data-tip="port"><img id="portImg" alt=""></div>
         <div class="vit" id="hpt" data-tip="hp">0 / 0</div>
         <div class="vit" id="mpt" data-tip="mp">0 / 0</div>
       </div>
@@ -741,18 +740,18 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122428';</script>
+<script>window.VALE_V = '2026122529';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122428"></script>
-<script src="render3d.js?v=2026122428"></script>
-<script src="game.js?v=2026122428"></script>
+<script src="icons.js?v=2026122529"></script>
+<script src="render3d.js?v=2026122529"></script>
+<script src="game.js?v=2026122529"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122428"></script>
-<script src="music.js?v=2026122428"></script>
-<script src="guide.js?v=2026122428"></script>
-<script src="net.js?v=2026122428"></script>
-<script src="gamelist.js?v=2026122428"></script>
-<script src="lobby.js?v=2026122428"></script>
+<script src="voice.js?v=2026122529"></script>
+<script src="music.js?v=2026122529"></script>
+<script src="guide.js?v=2026122529"></script>
+<script src="net.js?v=2026122529"></script>
+<script src="gamelist.js?v=2026122529"></script>
+<script src="lobby.js?v=2026122529"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

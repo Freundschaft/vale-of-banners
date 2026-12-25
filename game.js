@@ -2065,7 +2065,7 @@ const sizeUp = () => { const s = Math.min(innerWidth, innerHeight); root.classLi
 const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/ ?Esc or tap cancels\.?/g, '').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
 const cv = $('cv'), mini = $('mini'), mctx = mini.getContext('2d');
 const IC = id => ICONS.get(id);
-let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
+let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, big: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
 const INNATE_ICON = {cleave: 'whirl', pierce: 'split', wall: 'stone', stand: 'vit', hymn: 'mend', bark: 'thorn', evade: 'fleet', ambush: 'keen', kin: 'wisp', tinker: 'turret'};
 const ROLE_ONE = {Reapers: 'Reaper', Bulwarks: 'Bulwark', Menders: 'Mender', Tricksters: 'Trickster', Callers: 'Caller'};
 const GRID = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
@@ -2160,13 +2160,13 @@ let pickFocus = null;
 function renderPick() {
   const roles = ['Reapers', 'Bulwarks', 'Menders', 'Tricksters', 'Callers'];
   $('roles').innerHTML = roles.map(r => `<div class="role"><h3 title="${ROLE_DESC[r]}">${r}</h3>${HEROES.filter(h => h.role === r).map(h => `
-    <button class="hero${h.id === pickFocus ? ' on' : ''}" type="button" data-hero="${h.id}" aria-label="${h.name}, ${h.title}"><img alt="" src="${imgs.hero[h.id] || ''}"><span class="nm">${h.name}</span></button>`).join('')}</div>`).join('');
+    <button class="hero${h.id === pickFocus ? ' on' : ''}" type="button" data-hero="${h.id}" aria-label="${h.name}, ${h.title}"><img alt="" src="${imgs.big[h.id] || ''}"><span class="nm">${h.name}</span></button>`).join('')}</div>`).join('');
   showHeroDetail(pickFocus || HEROES[0].id);
 }
 function showHeroDetail(id) {
   const h = HEROES.find(x => x.id === id); if (!h) return;
   const lobby = document.body.classList.contains('inlobby');
-  $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.hero[h.id] || ''}"></span><div>
+  $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.big[h.id] || ''}"></span><div>
     <h4>${h.name}<small>${h.title}</small></h4>
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
     <p class="inn">${h.idesc}</p>
@@ -2235,8 +2235,7 @@ function setSel(k, ent) {
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
   $('info').classList.toggle('shopmode', shop); $('info').classList.toggle('unit', sel === 'ent');
-  $('portImg').hidden = !shop; $('port').style.visibility = shop ? 'hidden' : '';   // the hero's portrait would show through the picture
-  if (sel === 'ent') $('portImg').src = entImg(ent);
+  if (sel === 'ent') $('portImg').src = ent.kind === 'hero' ? imgs.big[ent.hid] : entImg(ent);
   else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : shopDef(sel).icon);
   cardCache = null; hud();
 }
@@ -3351,9 +3350,10 @@ function frame(ts) {
   R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
   if (m && sel === 'hero') {
-    const pa = m.atkT !== undefined ? (G.t - m.atkT) / 0.45 : 9, pc = m.castT !== undefined ? (G.t - m.castT) / 0.6 : 9;
-    R3.hudPortrait($('port'), m.hid, m.team, {moving: !m.dead && !!m.ord && m.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
+    const im = $('portImg'), src = imgs.big[m.hid] || '';
+    if (im.getAttribute('src') !== src) im.src = src;
   }
+  $('portImg').classList.toggle('dead', !!m && sel === 'hero' && !!m.dead);
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
   if (m && sel !== 'hero' && sel !== 'ent' && !isFount(sel)) { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;
@@ -3412,7 +3412,8 @@ const painted = () => new Promise(ok => {
 });
 async function start(d) {
   const pic = (t, ids) => Object.fromEntries(ids.map(id => [id, `assets/icons/${t}/${id}.webp?v=${window.VALE_V || ''}`]));
-  imgs = {hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
+  imgs = {big: Object.fromEntries(HEROES.map(h => [h.id, `assets/portraits/${h.id}.webp?v=${window.VALE_V || ''}`])),
+    hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
     unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
   await painted(); await breath();

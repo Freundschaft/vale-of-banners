@@ -227,12 +227,11 @@ BLD.cart = () => build([['timber', Bx(42, 9, 22), [0, 12.5, 0]], ...mirror(k => 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function clump(r, d, ky) { const g = new T.IcosahedronGeometry(r, d), p = g.attributes.position, m = {}; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(2)).join(); const f = m[k] = m[k] || 0.84 + rnd() * 0.32; p.setXYZ(i, p.getX(i) * f, Math.max(p.getY(i) * f * ky, -r * 0.45), p.getZ(i) * f); } return g; }
 Object.assign(BLD, {
-  shroom: () => build([['bone', Cy(1, 1.6, 6, 6), [0, 3, 0]], ['red', Dm(4.4), [0, 5, 0], 0, [1, 0.75, 1]], ['bone', Cy(4.2, 3.4, 0.8, 10), [0, 4.9, 0]], ...[[2, 7.4, 1], [-1.6, 7.6, 1.8], [0.4, 8, -1.8]].map(p => ['bone', Sp(0.75), p, 0, [1, 0.5, 1]]), ['bone', Cy(0.6, 1, 3.4, 5), [4.4, 1.7, 2]], ['red', Dm(2.4), [4.4, 3, 2], 0, [1, 0.8, 1]]]),
   ruin: () => { const col = (x, z, h, broken) => group([['dark', Bx(13, 3, 13), [0, 1.5, 0]], ['stone', Cy(5, 5.6, h, 10), [0, 3 + h / 2, 0]], ['dark', To(5.4, 1, 10), [0, 4, 0], FLAT], ...(broken ? [['stone', clump(5, 0, 0.6), [0, h + 3, 0]]] : [['dark', Bx(13, 3, 13), [0, h + 4.5, 0]]])], [x, 2, z]);
     return build([['dark', Bx(76, 6, 52), [0, -0.6, 0]], ['stone', Bx(70, 1.2, 46), [0, 2.6, 0]], ...col(-26, -16, 31), ...col(-26, 16, 31), ...col(26, -16, 24, 1), ...col(26, 16, 8, 1), ['stone', Bx(12, 8, 50), [-26, 42, 0]], ['dark', Bx(14, 2.4, 53), [-26, 47, 0]], ['stone', Bx(13, 12, 12), [14, 6, 25], [0.3, 0.5, 0.2]], ['stone', Cy(5, 5, 24, 10), [6, 7.6, 2], [0, 0.4, PI / 2]], ['stone', Bx(24, 15, 6), [0, 9, -22]], ['stone', Bx(10, 8, 6), [14, 6, -22], [0, 0, 0.2]], ...[[-31, 44, -18, 6], [22, 5, 25, 6], [-6, 17, -22, 5], [28, 28, -16, 5], [-22, 5, 20, 5]].map(([x, y, z, r]) => ['moss', clump(r, 0, 0.6), [x, y, z]])]); },
 });
 /* ================= trimmings and the painted versions ================= */
-const NATURE = ['shroom'], SIZE = {castle0: 2048, castle1: 2048, cart: 512, ruin: 512};
+const SIZE = {castle0: 2048, castle1: 2048, cart: 512, ruin: 512};
 // creepers climbing a wall; a bramble as thick as an arm, with thorns; a bush in the red of the Thornmarch
 const ivy = (x, y, z, r, k) => [[r, 0, 0], [r * 0.75, r * 0.9, k * r * 0.5], [r * 0.6, r * 1.7, k * r * 0.2], [r * 0.55, r * 0.2, -k * r]].map(([s, dy, dz], i) => ['moss', clump(s, 1, 0.9), [x, y + dy, z + dz], [0, i, 0], [0.75, 1, 1]]);
 const bramble = (x, z, a, s, h) => { const p = [[0, -2, 0], [3, h * 0.55, 3], [-2, h, 9], [-9, h * 0.8, 15], [-12, h * 0.3, 20]], c = new T.CatmullRomCurve3(p.map(q => new T.Vector3(...q))); return group([['barkD', Hn(p, 2.3), 0], ...[0.16, 0.3, 0.44, 0.58, 0.72].map((t, i) => { const q = c.getPointAt(t); return ['thorn', Co(0.9, 5, 5), [q.x + (i % 2 ? 1.8 : -1.8), q.y + 1.6, q.z], [i % 2 ? 0.4 : -0.4, 0, i % 2 ? -0.9 : 0.9]]; })], [x, 0, z], [0, a, 0], [s, s, s]); };
@@ -255,6 +254,6 @@ BLD.tower0 = () => build([['dark', Cy(23, 27, 9, 12), [0, 4.5, 0]], ['stone', Cy
   ['roofB', Co(26, 32, 10), [0, 92, 0]], ['timberD', To(24.6, 0.9, 20), [0, 76.4, 0], FLAT], ['gold', Sp(2.4), [0, 107.4, 0]], ['timberD', Cy(0.7, 0.9, 9, 6), [0, 111, 0]], ['gold', Co(1.7, 5, 8), [0, 117.4, 0]], ...group(sunDisc(2.6), [22.6, 67.4, 0]), ['gold', To(18.2, 0.9, 20), [0, 54, 0], FLAT],
   ...face(door(8, 11, 'dark'), 0, 21, 3), ...[0.8, 2.2, 3.9, 5.4].flatMap(a => face(windo(3, 7, 'dark'), a, 18, 42)), ...hang('bannerB', 9, 20, PI * 0.25, 19.8, 40), ...hang('bannerB', 9, 20, PI * 1.25, 19.8, 40), ...ivy(-19, 10, 8, 4, 1), ...barrel(20, -15, 0.8).map(q => q)], {top: 110});
 const H1 = i => Math.abs(Math.sin(i * 7.7));
-for (const k of Object.keys(BLD)) { if (NATURE.includes(k)) continue; const f = BLD[k]; BLD[k] = () => { CUR = k; seed = 7; try { const m = f(); if (FLAG[k]) m.userData.flags = FLAG[k]; return m; } finally { CUR = null; } }; }
+for (const k of Object.keys(BLD)) { const f = BLD[k]; BLD[k] = () => { CUR = k; seed = 7; try { const m = f(); if (FLAG[k]) m.userData.flags = FLAG[k]; return m; } finally { CUR = null; } }; }
 root.ValeBuildings = BLD;
 })(window);

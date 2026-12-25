@@ -236,5 +236,5 @@ const KESTREL = {darkH: M.fur('#2c2226', {fine: 0.8}), plum, falcon, falconD: M.
   eyeK: q => { q.shade = 0.2; const x = q.p[0] - 16.3, y = q.p[1] - 7.4; root.ValeBake.lit(q, [250, 196, 40], 1); over(q, [22, 14, 12], ss(0.55, 0.42, Math.hypot(x, y))); return 0; }};
 const SKIN = {wisp: R.FIRE, guardian: R.FIRE, clay: {clay: clayM, pit: M.plain('#1d0c06')}, storm: {stormH: M.fur('#dfe8fa', {fine: 0.7}), copper: M.metal('#c0703a'), spark: M.plain('#d8f2ff')}, kestrel: KESTREL, warden: {beakS: M.bone('#a8a284'), shellS: shellM}};
 const BIG = {drake: 1, hydra: 1, kestrel: 1}; for (const k in UNIT) UNIT[k] = R.soldier(k, UNIT[k], {size: BIG[k] ? 1024 : 512, skin: SKIN[k] || null});
-R.UNIT = UNIT; R.tools = {tree, quad, pair, claws, neck, batWing, riderLegs, blanket, UP, BIG};
+R.UNIT = UNIT; R.tools = {bend, spur, pipe, quill, tree, quad, pair, claws, neck, batWing, riderLegs, blanket, UP, BIG};
 })(window);

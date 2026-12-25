@@ -1329,7 +1329,7 @@ function dressNature() {
   plant('fir', N.pines, (m, t) => m === 'green' ? pick(t.e ? firE : fir, t) : wood(t));
   plant('bare', N.dead, () => '#d8cec2');
   for (const k of [0, 1]) plant('rock' + k, N.rocks.filter((t, i) => (i % 3 === 0) === !!k), (m, t) => t.s > 1.2 ? '#c2beb6' : '#cfcac0', t => _m.compose(_p.set(t.x, H(t.x, t.y), t.y), _q.setFromEuler(_e.set(0, t.r * 2, 0)), _s.set(t.s * 1.1, t.s, t.s)));
-  plant('shroom', N.shrooms, () => '#ffffff');
+  plant('toadstool', N.shrooms, () => '#ffffff');
   buildCamps();
   for (const r of RUINS) { const m = ART.ruin.clone(true); m.position.set(r.x, H(r.x, r.y), r.y); m.rotation.y = r.r; scene.add(m); }
 }

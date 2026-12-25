@@ -2235,10 +2235,6 @@ function setSel(k, ent) {
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
   $('info').classList.toggle('shopmode', shop); $('info').classList.toggle('unit', sel === 'ent');
-  const fig = !shop || sel === 'ent' && ent.kind === 'hero';   // heroes are shown as a moving figure, everything else as a picture
-  $('portImg').hidden = fig; $('port').style.visibility = fig ? '' : 'hidden';
-  if (fig) ; else if (sel === 'ent') $('portImg').src = entImg(ent);
-  else if (shop) $('portImg').src = isBkSel() ? (imgs.bld[bkKind()] || IC('camp')) : IC(sel === 'merch' ? 'merchant' : shopDef(sel).icon);
   cardCache = null; hud();
 }
 // any unit or building can be selected to look at it; your hero stays the one you command
@@ -2252,8 +2248,19 @@ function entName(e) {
   if (e.kind === 'barracks') return BK_DEF[e.bk] ? BK_DEF[e.bk].n : 'Barracks';
   return e.kind === 'castle' ? 'Castle' : e.kind === 'tower' ? ['North', 'Middle', 'South'][e.lane] + ' Tower' : 'Unit';
 }
-function entImg(e) {
-  return (e.kind === 'hero' ? imgs.hero[e.hid] : e.kind === 'creep' || e.kind === 'wild' ? imgs.unit[e.ut] : e.kind === 'summon' ? imgs.unit[e.sm || 'warden'] : e.kind === 'barracks' ? imgs.bld[e.bk] : imgs.bld[e.kind + e.team]) || IC('camp');
+// the moving figure beside the minimap: your hero, or whatever is selected
+function portrait(m) {
+  const cv = $('port'), e = sel === 'ent' ? get(selEnt) : sel === 'hero' ? m : null;
+  const pa = e && e.atkT !== undefined ? (G.t - e.atkT) / 0.45 : 9, atk = pa >= 0 && pa < 1 ? pa : -1;
+  if (e && e.kind === 'hero') {
+    const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
+    R3.hudPortrait(cv, e.hid, e.team, {moving: !e.dead && !!e.ord && e.ord.t === 'move', atk, cast: pc >= 0 && pc < 1 ? pc : -1});
+  } else if (e) R3.hudFigure(cv, isBld(e) ? {k: 'bld', kind: e.kind, team: e.team, bk: e.bk} : {k: 'unit', id: e.kind === 'summon' ? e.sm || 'warden' : e.ut}, {atk, dead: e.dead});
+  else if (isBkSel()) R3.hudFigure(cv, {k: 'bld', kind: 'barracks', team: m.team, bk: bkKind()}, {dead: selBk && selBk.dead});
+  else if (sel === 'merch') R3.hudFigure(cv, {k: 'merch', id: 'merch'}, {});
+  else if (isFount(sel)) R3.hudFigure(cv, {k: 'fount', id: 'fount', team: +sel[5]}, {});
+  else if (neutI(sel) >= 0) R3.hudFigure(cv, {k: 'neut', id: NEUT[neutI(sel)].k}, {});
+  else if (SHOP_DEF[sel]) R3.hudFigure(cv, {k: 'shop', id: sel, team: m.team}, {});
 }
 // the pictures and names of the attack and armour type beside the two numbers
 function typeStats(e) {
@@ -3351,11 +3358,7 @@ function frame(ts) {
   const vg = viewG(); R3.setAim(aimView(vg));
   R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
-  const ph = sel === 'hero' ? m : sel === 'ent' ? get(selEnt) : null;   // the hero in the portrait
-  if (ph && ph.kind === 'hero') {
-    const pa = ph.atkT !== undefined ? (G.t - ph.atkT) / 0.45 : 9, pc = ph.castT !== undefined ? (G.t - ph.castT) / 0.6 : 9;
-    R3.hudPortrait($('port'), ph.hid, ph.team, {moving: !ph.dead && !!ph.ord && ph.ord.t === 'move', atk: pa >= 0 && pa < 1 ? pa : -1, cast: pc >= 0 && pc < 1 ? pc : -1});
-  }
+  if (m && !TOUCH) portrait(m);
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
   if (m && sel !== 'hero' && sel !== 'ent' && !isFount(sel)) { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
   if (G && sel === 'merch' && cardCache && cardCache.list.length !== G.merch.stock.length) cardCache = null;

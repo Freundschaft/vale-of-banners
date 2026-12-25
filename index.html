@@ -283,7 +283,6 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .cbtn .cost:not([hidden])~.lv,.cbtn .cost:not([hidden]){}
 .bon{color:#5fe05f}
 #port{display:block;width:100%;height:100%}
-#portImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #portWell{cursor:var(--c-hand)}
 #info.shopmode #xpb,#info.shopmode #stats,#info.shopmode #sMore{display:none}
 #info.shopmode #hsub{font-size:15px}
@@ -608,7 +607,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <div id="mapwell" class="well"><canvas id="mini" data-tip="map" aria-label="Minimap. Click to send your hero there."></canvas></div>
     <div id="center">
       <div id="portWrap">
-        <div id="portWell" class="well" data-tip="port"><canvas id="port" aria-hidden="true"></canvas><img id="portImg" alt="" hidden></div>
+        <div id="portWell" class="well" data-tip="port"><canvas id="port" aria-hidden="true"></canvas></div>
         <div class="vit" id="hpt" data-tip="hp">0 / 0</div>
         <div class="vit" id="mpt" data-tip="mp">0 / 0</div>
       </div>
@@ -741,18 +740,18 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122530';</script>
+<script>window.VALE_V = '2026122531';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122530"></script>
-<script src="render3d.js?v=2026122530"></script>
-<script src="game.js?v=2026122530"></script>
+<script src="icons.js?v=2026122531"></script>
+<script src="render3d.js?v=2026122531"></script>
+<script src="game.js?v=2026122531"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122530"></script>
-<script src="music.js?v=2026122530"></script>
-<script src="guide.js?v=2026122530"></script>
-<script src="net.js?v=2026122530"></script>
-<script src="gamelist.js?v=2026122530"></script>
-<script src="lobby.js?v=2026122530"></script>
+<script src="voice.js?v=2026122531"></script>
+<script src="music.js?v=2026122531"></script>
+<script src="guide.js?v=2026122531"></script>
+<script src="net.js?v=2026122531"></script>
+<script src="gamelist.js?v=2026122531"></script>
+<script src="lobby.js?v=2026122531"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

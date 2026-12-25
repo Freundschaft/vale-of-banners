@@ -1352,7 +1352,7 @@ function buildCamps() {
 // fountains, shops and the merchant; built again once the models are there
 let statics = [];
 function placeStatics() {
-  for (const m of statics) scene.remove(m); statics = []; shopGlows.length = 0; fountainGlow.length = 0;
+  for (const m of statics) scene.remove(m); statics = []; shopGlows.length = 0; fountainGlow.length = 0; figs.clear();
   const put = m => { scene.add(m); statics.push(m); };
   for (const t of [0, 1]) {
     const f = fountain(t), {x, y} = C.FOUNT[t]; let top = H(x, y);
@@ -2357,7 +2357,37 @@ function portraitSetup(cv) {
   pScene.add(new T.HemisphereLight(0xcfe3ff, 0x5a4a2a, 0.8));
   const l = new T.DirectionalLight(0xffe0b0, 0.9); l.position.set(40, 60, 60); pScene.add(l);
   const rim = new T.DirectionalLight(0x9fb8ff, 0.6); rim.position.set(-50, 40, -60); pScene.add(rim);
-  pCam = new T.PerspectiveCamera(30, (cv.clientWidth || 120) / (cv.clientHeight || 140), 1, 1000);
+  pCam = new T.PerspectiveCamera(30, (cv.clientWidth || 120) / (cv.clientHeight || 140), 1, 4000);
+}
+// buildings, shops, soldiers and creatures in the portrait: d = {k: 'bld' | 'shop' | 'neut' | 'fount' | 'merch' | 'unit', ...}
+const figs = new Map();   // built once each
+function makeFig(d) {
+  const n = [shopGlows.length, fountainGlow.length, flags.length];
+  let R, whole, yaw = 0;
+  if (d.k === 'unit') { R = unitRig(d.id); yaw = R.foreL ? -0.35 : 0.15; }
+  else if (d.k === 'bld') { R = buildingRig(d); whole = R.whole; if (whole.rotation.y) yaw = PI; }
+  else if (d.k === 'merch') R = merchant();
+  else { R = rig(); R.inner.add(d.k === 'fount' ? fountain(d.team) : shopModel(d.id, d.k === 'shop' ? d.team : undefined)); }
+  // smoke, sparks and splashes belong to the world only; the flags are turned here
+  const fl = flags.slice(n[2]); shopGlows.length = n[0]; fountainGlow.length = n[1]; flags.length = n[2];
+  if (d.k === 'unit') R.anim(R, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 0, roll: 0});
+  const b = poseBox(whole || R.root), c = b.getCenter(new T.Vector3()), z = b.getSize(new T.Vector3());
+  return {R, yaw, fl, c, h: z.y, w: Math.hypot(z.x, z.z) * (d.k === 'unit' ? 0.6 : 0.82)};
+}
+function hudFigure(cv, d, st) {
+  if (!started) return;
+  if (!pR) portraitSetup(cv);
+  const key = [d.k, d.id || d.kind + (d.bk || ''), d.team].join();
+  let f = figs.get(key); if (!f) figs.set(key, f = makeFig(d));
+  if (key !== pKey) { if (pRig) pScene.remove(pRig.root); pRig = f.R; pScene.add(pRig.root); pKey = key; }
+  const R = f.R; R.root.rotation.y = f.yaw + Math.sin(now * 0.45) * (d.k === 'unit' ? 0.12 : 0.3);
+  if (R.bld) { R.whole.visible = !st.dead; R.rubble.visible = !!st.dead; }
+  if (d.k === 'unit') R.anim(R, {walk: 0, mv: 0, atk: st.atk, cast: -1, seed: 0, roll: 0});
+  if (d.k === 'merch') { animBiped(R.man, {walk: 0, mv: 0, atk: -1, cast: -1, seed: 1}); animMount(R.donkey, {walk: 0, mv: 0, atk: -1, seed: 2}); }
+  for (const o of f.fl) o.rotation.y = Math.sin(now * 0.6 + o.userData.wave) * 0.3;
+  const t = Math.tan(pCam.fov * PI / 360), dist = Math.max(f.h * 0.56 / t, f.w * 0.52 / (t * pCam.aspect)) + f.w * 0.3;
+  pCam.position.set(0.82, 0.34, 0.46).normalize().multiplyScalar(dist).add(f.c); pCam.lookAt(f.c);
+  noFog(() => pR.render(pScene, pCam));
 }
 function hudPortrait(cv, hid, team, st) {
   if (!started) return;
@@ -2437,7 +2467,7 @@ function poseImage(kind, id, team, st, yaw, size, pitch) {
 
 /* ======================= api ======================= */
 window.R3 = {
-  init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, poseImage,
+  init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, hudFigure, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
   setAim(a) { aim = a; }, peek(p) { peekAt = p; },

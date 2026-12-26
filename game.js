@@ -2778,7 +2778,9 @@ function hud() {
   renderPanels();
 { // health and mana of whatever is selected; shops have neither
     const v = sel === 'hero' ? m : sel === 'ent' ? get(selEnt) : selBk ? get(selBk.id) : null;
-    $('hpt').textContent = v ? `${Math.max(0, Math.ceil(v.hp))} / ${Math.round(v.mhp)}` : ''; if (v) $('hpt').style.color = hpCol(v.hp / v.mhp);
+    // an enemy building in the fog keeps the health it had when last seen
+    const hp = v && (v.team !== myT() && isBld(v) && !v.dead && !bldSeen(myT(), v) ? (bldMem.has(v.id) ? bldMem.get(v.id) : v.mhp) : v.hp);
+    $('hpt').textContent = v ? `${Math.max(0, Math.ceil(hp))} / ${Math.round(v.mhp)}` : ''; if (v) $('hpt').style.color = hpCol(hp / v.mhp);
     $('mpt').textContent = v && v.mmp ? `${Math.floor(v.mp)} / ${Math.round(v.mmp)}` : '';
   }
   if (!$('score').hidden) renderScore();

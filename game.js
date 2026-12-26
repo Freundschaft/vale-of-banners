@@ -2064,9 +2064,12 @@ const isSmall = () => root.classList.contains('small');
 const sizeUp = () => { const s = Math.min(innerWidth, innerHeight); root.classList.toggle('small', TOUCH && s < 600); root.style.setProperty('--u', Math.max(0.8, Math.min(1.45, s / 375)).toFixed(3) + 'px'); }; sizeUp();   // --u: one unit of the thumb controls addEventListener('resize', sizeUp);
 const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/ ?Esc or tap cancels\.?/g, '').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
 const cv = $('cv'), mini = $('mini'), mctx = mini.getContext('2d');
-// things for sale have painted pictures (assets/icons/item); skills and commands are drawn by icons.js
-const PAINTED = new Set([...IKEYS, ...Object.keys(ARMORY), ...MERCH_POOL, 'apbuy']);
-const IC = id => PAINTED.has(id) ? `assets/icons/item/${id}.webp?v=${window.VALE_V || ''}` : ICONS.get(id);
+// painted pictures: things for sale in assets/icons/item, skills, commands, effects and types in assets/icons/skill. icons.js still draws the few small ones (gold, skill points, kills)
+const PAINTED = {};
+for (const k of [...IKEYS, ...Object.keys(ARMORY), ...MERCH_POOL, 'apbuy']) PAINTED[k] = 'item';
+for (const k of [...Object.keys(SK).filter(k => !PAINTED[k]), ...'move stop hold attack recall fount str agi int curio lodge stun slow poison wither wind drums phalanx stones'.split(' '),
+  ...'normal pierce siege magic chaos hero'.split(' ').map(k => 'atk_' + k), ...'none light medium heavy fort hero'.split(' ').map(k => 'arm_' + k)]) PAINTED[k] = 'skill';
+const IC = id => PAINTED[id] ? `assets/icons/${PAINTED[id]}/${id}.webp?v=${window.VALE_V || ''}` : ICONS.get(id);
 let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, big: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
 const INNATE_ICON = {cleave: 'whirl', pierce: 'split', wall: 'stone', stand: 'vit', hymn: 'mend', bark: 'thorn', evade: 'fleet', ambush: 'keen', kin: 'wisp', tinker: 'turret'};
 const ROLE_ONE = {Reapers: 'Reaper', Bulwarks: 'Bulwark', Menders: 'Mender', Tricksters: 'Trickster', Callers: 'Caller'};
@@ -3449,7 +3452,7 @@ async function start(d) {
   await breath();
   await buildValley(f => { prep('Building the valley…', 0.65 + 0.35 * f); return breath(); });
   ready = true; $('prep').hidden = true; $('prepOv').hidden = true;
-  for (const u of [...PAINTED].map(IC).concat(Object.values(imgs.unit), Object.values(imgs.bld))) { const i = new Image(); i.src = u; imgs.kept = (imgs.kept || []).concat(i); }   // so a shop opens without blinking
+  for (const u of Object.keys(PAINTED).map(IC).concat(Object.values(imgs.unit), Object.values(imgs.bld))) { const i = new Image(); i.src = u; imgs.kept = (imgs.kept || []).concat(i); }   // so a shop opens without blinking
   // only restore saves made with the items version (heroes carry an items field)
   if (d && d.G && d.G.map === MW && d.G.sk === 2 && !d.G.over && d.G.ak && d.G.ents.every(e => (e.kind !== 'hero' || e.str) && (e.kind !== 'barracks' || e.bk))) {
     G = d.G; G.gid = G.gid || Date.now() + ':' + Math.random(); if (G.rs === undefined) G.rs = 1; idx = new Map(); for (const e of G.ents) idx.set(e.id, e); rebuildBlk();

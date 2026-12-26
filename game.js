@@ -1158,7 +1158,8 @@ function buyRelic(h, id) {
   if (s.k === 'tome') addXp(h, 250); else h.relic = id;
   return '';
 }
-const atFountain = h => !h.dead && dist(h, FOUNT[h.team]) < 460;
+// at home: near the fountain, or right beside one of the own shops, some of which stand further out
+const atFountain = h => !h.dead && (dist(h, FOUNT[h.team]) < 460 || Object.values(SHOPS[h.team]).some(s => dist(h, s) < 200));
 const atMerchant = h => !h.dead && dist(h, G.merch) < 260;
 const atNeutral = (h, i) => !h.dead && !!NEUT[i] && dist(h, NEUT[i]) < NEUT_R;
 const nearNeutral = (h, kind) => NEUT.some((n, i) => (!kind || n.k === kind) && atNeutral(h, i));
@@ -3101,11 +3102,19 @@ if (TOUCH) {
   $('chatBtn').addEventListener('click', () => openChat(false)); $('chatIn').placeholder = 'Message';
   setInterval(() => { root.classList.toggle('net', !!NET); root.classList.toggle('play', !!G && $('pick').hidden); }, 200);
   thumbs();
-  // a phone's own bars take a lot of the low side of the screen: the battle starts in full screen where the browser allows it
-  document.addEventListener('click', ev => {
-    if (!document.fullscreenEnabled || fsOn() || !ev.target.closest('#soloGo,#oGo,#oJoin,#oHost')) return;
-    const p = document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* it also works without */ });
-  });
+  // The game needs the wide side. Android browsers can be held sideways, but only in full screen and only after a tap: the menu's own buttons do it, and so does
+  // a tap on the page that covers the game while the phone is upright. iPhones do not allow it, so there the page asks for the phone to be turned.
+  const canTurn = document.fullscreenEnabled && screen.orientation && !!screen.orientation.lock;
+  const turnText = tap => { $('turnH').textContent = tap ? 'Tap to play sideways' : 'Turn your phone'; $('turnT').textContent = tap ? 'The battlefield needs the wide side.' : 'The battlefield needs the wide side. If nothing happens, switch off the rotation lock of your phone.'; };
+  const lock = () => { if (canTurn) screen.orientation.lock('landscape').catch(() => turnText(false)); };   // tablets and some browsers refuse
+  const goWide = () => {
+    if (fsOn()) { lock(); return; }
+    const p = document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.catch(() => turnText(false));   // once in full screen, the listener below turns it
+  };
+  turnText(canTurn);
+  $('turn').addEventListener('click', () => { if (canTurn) goWide(); });
+  document.addEventListener('click', ev => { if (document.fullscreenEnabled && !fsOn() && ev.target.closest('.mhome .btn,#soloGo,#oGo,#oJoin,#oHost')) goWide(); });
+  document.addEventListener('fullscreenchange', () => { if (fsOn()) lock(); else turnText(canTurn); });
 }
 /* ----- thumb controls ----- */
 // Left thumb: a stick that appears where the thumb lands. Right thumb: a large attack button (heroes first, then a soldier about to fall,

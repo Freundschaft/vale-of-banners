@@ -554,10 +554,10 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .small .hdet h4{font-size:20px}.small .hdet h4 small{font-size:13px}.small .hdet .stat,.small .hdet .inn{font-size:12px;margin:3px 0}.small .sks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:3px 8px}.small .sks div{font-size:12px}.small .sks img{width:20px;height:20px}
 .small .hgo{margin-top:6px}.small .hgo .btn{height:36px;line-height:34px}
 .small #mBack{top:8px;left:calc(8px + var(--sl))}
+@keyframes turn{0%,25%{transform:none}60%,90%{transform:rotate(90deg)}100%{transform:none}}
 @media(orientation:portrait){
-  .touch.play #turn{display:grid;position:absolute;inset:0;z-index:20;place-content:center;gap:10px;text-align:center;padding:24px;background:#0c0907f2;font-size:17px}.touch.play #turn h2{font-size:30px;color:var(--hi)}
-  .small #pick:not([data-step=home]) .mtitle{padding-top:36px}
-  .small .oteams,.small #pick .mcols{grid-template-columns:minmax(0,1fr)!important}.small #pick .roles{grid-template-columns:repeat(5,1fr)}.small .hero .nm{font-size:11px}
+  .touch #turn{display:grid;position:fixed;inset:0;z-index:90;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:#0c0907;font-size:17px}.touch #turn h2{font-size:30px;margin:6px 0 0;color:var(--hi)}
+  #turn svg{animation:turn 2.6s ease-in-out infinite}
 }
 </style>
 </head>
@@ -732,7 +732,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   </section>
   <div id="chatw" hidden><span id="chatTo">To your team:</span><input id="chatIn" maxlength="200" autocomplete="off" spellcheck="false" aria-label="Chat message"></div>
 
-  <div id="turn"><h2>Turn your phone</h2><span>The battlefield needs the wide side.</span></div>
+  <div id="turn" role="button"><svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><rect x="19" y="6" width="26" height="46" rx="4" fill="#1a1008" stroke="#e0b45c" stroke-width="3"/><path d="M28 46h8" stroke="#e0b45c" stroke-width="2.5" stroke-linecap="round"/></svg><h2 id="turnH">Turn your phone</h2><span id="turnT"></span></div>
   <div id="finale" hidden role="status"><b id="finT"></b></div>
   <section class="ovl" id="end" hidden>
     <div class="panel cpanel frame wood"><h2 id="endT">Victory</h2><p class="note" id="endS"></p><div id="endB"></div><button class="btn" id="again" type="button">Play again</button> <button class="btn fbBtn" type="button">Send feedback</button></div>
@@ -740,19 +740,19 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122607';</script>
+<script>window.VALE_V = '2026122608';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122607"></script>
-<script src="faces.js?v=2026122607"></script>
-<script src="render3d.js?v=2026122607"></script>
-<script src="game.js?v=2026122607"></script>
+<script src="icons.js?v=2026122608"></script>
+<script src="faces.js?v=2026122608"></script>
+<script src="render3d.js?v=2026122608"></script>
+<script src="game.js?v=2026122608"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122607"></script>
-<script src="music.js?v=2026122607"></script>
-<script src="guide.js?v=2026122607"></script>
-<script src="net.js?v=2026122607"></script>
-<script src="gamelist.js?v=2026122607"></script>
-<script src="lobby.js?v=2026122607"></script>
+<script src="voice.js?v=2026122608"></script>
+<script src="music.js?v=2026122608"></script>
+<script src="guide.js?v=2026122608"></script>
+<script src="net.js?v=2026122608"></script>
+<script src="gamelist.js?v=2026122608"></script>
+<script src="lobby.js?v=2026122608"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

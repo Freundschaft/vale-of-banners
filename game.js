@@ -189,20 +189,24 @@ const ARMORY = {
   vit: {n: 'Vitality', d: '+12% health for every soldier on your side.'},
 };
 
+// a hero is its attribute points: health, mana, regeneration, armour, attack speed and the main attribute's damage all follow from them (see refreshHero).
+// By hand, as they belong to the weapon and the clothes: dmg, ai (seconds between attacks before agility), rng, ms, ar.
+const HB = {hp: 100, mp: 80, ar: -3};   // what every hero has before any points
+const PER = {hp: 22, hreg: 0.065, ar: 0.15, as: 0.01, mp: 13, mreg: 0.045};
 const HEROES = [
-  {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', hp: 640, dmg: 34, ai: 1.5, rng: 70, ms: 210, ar: 3, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
-  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', hp: 455, dmg: 26, ai: 1.4, rng: 360, ms: 203, ar: 1, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
-  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [26, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', hp: 890, dmg: 30, ai: 1.65, rng: 70, ms: 200, ar: 6, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
-  {id: 'tamsin', race: 'Human', pri: 'str', at: [25, 14, 14], gr: [2.8, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', hp: 890, dmg: 37, ai: 1.5, rng: 70, ms: 206, ar: 5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
-  {id: 'oriel', race: 'Celestial', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', hp: 500, dmg: 24, ai: 1.4, rng: 340, ms: 206, ar: 1, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
-  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [17, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', hp: 600, dmg: 29, ai: 1.4, rng: 330, ms: 203, ar: 2, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
-  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [15, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', hp: 480, dmg: 28, ai: 1.25, rng: 360, ms: 217, ar: 1, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
-  {id: 'nyx', race: 'Demon', pri: 'agi', at: [18, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', hp: 610, dmg: 35, ai: 1.3, rng: 70, ms: 231, ar: 3, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
-  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [16, 14, 24], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', hp: 480, dmg: 23, ai: 1.4, rng: 340, ms: 203, ar: 1, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 10% more health and deal 5% more damage.'},
-  {id: 'odo', race: 'Gnome', pri: 'agi', at: [18, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', hp: 580, dmg: 30, ai: 1.35, rng: 330, ms: 200, ar: 2, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
+  {id: 'varka', race: 'Orc', pri: 'str', at: [24, 14, 14], gr: [2.6, 1.4, 1.4], name: 'Varka', title: 'the Cleaver', role: 'Reapers', ranged: 0, col: '#d9673a', dmg: 10, ai: 1.71, rng: 70, ms: 210, ar: 4, innate: 'cleave', tree: ['whirl', 'hew', 'leech', 'fury'], more: ['heavy', 'vigor', 'thorn'], ult: 'titan', spec: 'giant', idesc: 'Cleave: attacks splash 30% damage around the target.'},
+  {id: 'isolde', race: 'Elf', pri: 'agi', at: [16, 24, 16], gr: [1.6, 2.6, 1.6], name: 'Isolde', title: 'Ashbow', role: 'Reapers', ranged: 1, col: '#e0a458', dmg: 2, ai: 1.74, rng: 360, ms: 203, ar: 0.5, innate: 'pierce', tree: ['ember', 'split', 'keen', 'horn'], more: ['brand', 'veil', 'hurl'], ult: 'chain', spec: 'wallbreak', idesc: 'Fourth Arrow: every fourth attack deals double damage.'},
+  {id: 'brannoc', race: 'Dwarf', pri: 'str', at: [30, 12, 14], gr: [3.0, 1.2, 1.4], name: 'Brannoc', title: 'the Wall', role: 'Bulwarks', ranged: 0, col: '#8a8f98', dmg: 3, ai: 2.02, rng: 70, ms: 200, ar: 10, innate: 'wall', tree: ['shatter', 'thorn', 'stone', 'horn'], more: ['bulw', 'ward', 'vigor'], ult: 'wardens', spec: 'giant', idesc: 'Stone Wall: takes 15% less damage from everything.'},
+  {id: 'tamsin', race: 'Human', pri: 'str', at: [32, 14, 14], gr: [3.0, 1.5, 1.4], name: 'Tamsin', title: 'Ironvow', role: 'Bulwarks', ranged: 0, col: '#6f8fb3', dmg: 9, ai: 1.71, rng: 70, ms: 206, ar: 9.5, innate: 'stand', tree: ['lunge', 'bulw', 'heavy', 'stone'], more: ['ward', 'leech', 'horn'], ult: 'second', spec: 'giant', idesc: 'Last Stand: below 35% health, regenerates 2.5% of health per second.'},
+  {id: 'oriel', race: 'Celestial', pri: 'int', at: [18, 14, 24], gr: [1.6, 1.4, 3.0], name: 'Oriel', title: 'Dawnsong', role: 'Menders', ranged: 1, col: '#f2d58a', dmg: 1, ai: 1.6, rng: 340, ms: 206, ar: 2, innate: 'hymn', tree: ['mend', 'rime', 'horn', 'stone'], more: ['glow', 'clear', 'ward'], ult: 'tide', spec: 'echo', idesc: 'Hymn: allies within 540 regenerate 6 health per second, +1 per level.'},
+  {id: 'pell', race: 'Stagfolk', pri: 'int', at: [23, 14, 23], gr: [1.8, 1.4, 2.8], name: 'Pell', title: 'Mossweaver', role: 'Menders', ranged: 1, col: '#7fae5b', dmg: 6, ai: 1.6, rng: 330, ms: 203, ar: 3, innate: 'bark', tree: ['mend', 'shatter', 'thorn', 'leech'], more: ['roots', 'glow', 'bulw'], ult: 'wardens', spec: 'echo', idesc: 'Barkward: allies within 540 gain 3 armour.'},
+  {id: 'quill', race: 'Ravenfolk', pri: 'agi', at: [17, 25, 17], gr: [1.5, 2.7, 1.8], name: 'Quill', title: 'the Unseen', role: 'Tricksters', ranged: 1, col: '#9b7fc9', dmg: 3, ai: 1.56, rng: 360, ms: 217, ar: 0.5, innate: 'evade', tree: ['rime', 'split', 'fleet', 'keen'], more: ['veil', 'hush', 'brand'], ult: 'eclipse', spec: 'echo', idesc: 'Slippery: 20% chance to dodge attacks.'},
+  {id: 'nyx', race: 'Demon', pri: 'agi', at: [23, 24, 14], gr: [1.8, 2.8, 1.4], name: 'Nyx', title: 'Hollow', role: 'Tricksters', ranged: 0, col: '#4e5d7a', dmg: 11, ai: 1.61, rng: 70, ms: 231, ar: 2.5, innate: 'ambush', tree: ['lunge', 'whirl', 'keen', 'fleet'], more: ['veil', 'siphon', 'fury'], ult: 'second', spec: 'giant', idesc: 'Ambush: the first attack after 3 seconds without attacking deals 250% damage.'},
+  {id: 'brenna', race: 'Cinderborn', pri: 'int', at: [17, 14, 23], gr: [1.6, 1.4, 2.7], name: 'Brenna', title: 'Hearthcall', role: 'Callers', ranged: 1, col: '#e8803a', dmg: 1, ai: 1.6, rng: 340, ms: 203, ar: 2, innate: 'kin', tree: ['wisp', 'mend', 'horn', 'rime'], more: ['clay', 'glow', 'gale'], ult: 'grove', spec: 'echo', idesc: 'Kinship: your summons have 10% more health and deal 5% more damage.'},
+  {id: 'odo', race: 'Gnome', pri: 'agi', at: [22, 23, 15], gr: [1.9, 2.6, 1.5], name: 'Odo', title: 'Gearwright', role: 'Callers', ranged: 1, col: '#b5893a', dmg: 7, ai: 1.66, rng: 330, ms: 200, ar: 1.5, innate: 'tinker', tree: ['turret', 'shatter', 'keen', 'stone'], more: ['train', 'hurl', 'march'], ult: 'barrage', spec: 'wallbreak', idesc: 'Siegewright: your attacks hurt buildings 35% more, and your turrets last 50% longer.'},
 ];
 const ATTR = {str: 'Strength', agi: 'Agility', int: 'Intelligence'};
-const ATTR_D = {str: 'Each point: +22 health and +0.065 health regeneration.', agi: 'Each point: +0.15 armour and +1% attack speed.', int: 'Each point: +14 mana and +0.045 mana regeneration.'};
+const ATTR_D = {str: 'Each point: +22 health and +0.065 health regeneration.', agi: 'Each point: +0.15 armour and +1% attack speed.', int: 'Each point: +13 mana and +0.045 mana regeneration.'};
 const ROLE_DESC = {Reapers: 'clear waves fast', Bulwarks: 'hold the line', Menders: 'keep allies standing', Tricksters: 'hunt and slip away', Callers: 'fight with what they summon'};
 
 const N_ = v => String(Math.round(v * 10) / 10);
@@ -674,7 +678,7 @@ function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
   const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
     lvl: 1, xp: 0, gold: 300, ap: 4, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, assists: 0, dmgBy: {}, lastAtk: -10, hits: 0, swT: 0,
-    ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: def.hp, mmp: 260});
+    ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: 0, mmp: 0});
   h.ai = ai ? 1 : 0;
   refreshHero(h); h.hp = h.mhp; h.mp = h.mmp;
   if (ai) aiLearn(h);
@@ -691,17 +695,17 @@ function refreshHero(h) {
   const ks = ['str', 'agi', 'int'], base = ks.map((k, i) => d.at[i] + d.gr[i] * L), tr = lvlOf(h, 'train'), vg = lvlOf(h, 'vigor'), bon = ks.map(k => istat(h, k) + (tr ? 1 + 2 * tr : 0));
   h.str = Math.floor(base[0]) + bon[0]; h.agi = Math.floor(base[1]) + bon[1]; h.int = Math.floor(base[2]) + bon[2];
   h.abon = bon; h.pri = d.pri;
-  const dS = h.str - d.at[0], dA = h.agi - d.at[1], dI = h.int - d.at[2], pi = ks.indexOf(d.pri);
-  h.mhp = Math.round((d.hp + 22 * dS + istat(h, 'hp') + (vg ? 60 + 60 * vg : 0)) * (tierOf(h, 'giant') ? 1.2 : 1));
-  h.mmp = 260 + 14 * dI + istat(h, 'mp');
-  h.idmg = istat(h, 'dmg') + bon[pi]; h.iar = istat(h, 'ar') + 0.15 * bon[1];
-  h.bdmg = d.dmg + [dS, dA, dI][pi] + istat(h, 'dmg');
-  h.ar0 = d.ar + 0.15 * dA + (lvlOf(h, 'stone') ? 1 + 0.8 * lvlOf(h, 'stone') : 0) + istat(h, 'ar');
+  const pi = ks.indexOf(d.pri);
+  h.mhp = Math.round((HB.hp + PER.hp * h.str + istat(h, 'hp') + (vg ? 60 + 60 * vg : 0)) * (tierOf(h, 'giant') ? 1.2 : 1));
+  h.mmp = HB.mp + PER.mp * h.int + istat(h, 'mp');
+  h.idmg = istat(h, 'dmg') + bon[pi]; h.iar = istat(h, 'ar') + PER.ar * bon[1];
+  h.bdmg = d.dmg + h[d.pri] + istat(h, 'dmg');
+  h.ar0 = HB.ar + d.ar + PER.ar * h.agi + (lvlOf(h, 'stone') ? 1 + 0.8 * lvlOf(h, 'stone') : 0) + istat(h, 'ar');
   const fl = lvlOf(h, 'fleet');
   h.ms = d.ms * (1 + (fl ? 0.04 + 0.02 * fl : 0)) + istat(h, 'ms');
-  h.ai0 = d.ai / (1 + 0.01 * dA + 0.03 * fl + istat(h, 'as'));
+  h.ai0 = d.ai / (1 + PER.as * h.agi + 0.03 * fl + istat(h, 'as'));
   h.spAmp = istat(h, 'sp'); h.spellRes = istat(h, 'sres'); h.lsteal = istat(h, 'ls'); h.cdr = (tierOf(h, 'echo') ? 0.8 : 1) * (1 - istat(h, 'cdr'));
-  h.hreg = 0.3 + 0.065 * h.str + (vg ? 0.5 + 0.5 * vg : 0); h.mreg = 0.5 + 0.045 * h.int;
+  h.hreg = 0.3 + PER.hreg * h.str + (vg ? 0.5 + 0.5 * vg : 0); h.mreg = 0.5 + PER.mreg * h.int;
   h.ireg = istat(h, 'reg'); h.imreg = istat(h, 'mreg');
   h.rng = d.rng; h.ranged = d.ranged; h.innate = d.innate;
   if (h.hp !== undefined) { h.hp = Math.min(h.mhp, hpF * h.mhp); h.mp = Math.min(h.mmp, mpF * h.mmp); }
@@ -2174,7 +2178,7 @@ function showHeroDetail(id) {
   const lobby = document.body.classList.contains('inlobby');
   $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.big[h.id] || ''}"></span><div>
     <h4>${h.name}<small>${h.title}</small></h4>
-    <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span><span>Health <b>${h.hp}</b></span><span>Damage <b>${h.dmg}</b></span><span>Armour <b>${h.ar}</b></span></div>
+    <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span>${['str', 'agi', 'int'].map((k, i) => `<span>${ATTR[k]} <b${k === h.pri ? ' style="color:var(--hi)"' : ''}>${h.at[i]}</b></span>`).join('')}<span>Health <b>${HB.hp + PER.hp * h.at[0]}</b></span><span>Mana <b>${HB.mp + PER.mp * h.at[2]}</b></span><span>Damage <b>${h.dmg + h.at[['str', 'agi', 'int'].indexOf(h.pri)]}</b></span><span>Armour <b>${Math.round(HB.ar + h.ar + PER.ar * h.at[1])}</b></span></div>
     <p class="inn">${h.idesc}</p>
     <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
     <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Start as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
@@ -2526,11 +2530,11 @@ const atkLine = a => { const t = TYPES[a], x = ARMT.filter(k => t[k] !== 1).sort
 const defLine = d => { const x = Object.keys(TYPES).filter(a => TYPES[a][d] !== 1).sort((p, q) => TYPES[q][d] - TYPES[p][d]); return `${typeImg('arm_' + d)}<span>${ARMT_N[d]}${d === 'none' ? '' : ' armour'}: takes ${x.length ? x.map(a => `${pct(TYPES[a][d])} from ${ATKT_N[a].toLowerCase()}`).join(', ') : 'full damage from everything'}.</span>`; };
 const typeLines = e => { const [a, d] = typesOf(e); return (e.kind === 'barracks' ? '' : `<p class="ty">${atkLine(a)}</p>`) + `<p class="ty">${defLine(d)}</p>`; };
 function attrTip(m, k) {
-  const d = hdef(m), i = ['str', 'agi', 'int'].indexOf(k), v = m[k], b = m.abon ? m.abon[i] : 0, up = v - d.at[i];
-  const gives = k === 'str' ? [['Health from levels and items', '+' + 22 * up], ['Health regeneration', N1(0.065 * v) + ' per second']]
-    : k === 'agi' ? [['Armour from levels and items', '+' + N1(0.15 * up)], ['Attack speed from levels and items', '+' + up + '%']]
-    : [['Mana from levels and items', '+' + 14 * up], ['Mana regeneration', N1(0.045 * v) + ' per second']];
-  if (d.pri === k) gives.push(['Damage from levels and items', '+' + up]);
+  const d = hdef(m), i = ['str', 'agi', 'int'].indexOf(k), v = m[k], b = m.abon ? m.abon[i] : 0;
+  const gives = k === 'str' ? [['Health', '+' + PER.hp * v], ['Health regeneration', N1(PER.hreg * v) + ' per second']]
+    : k === 'agi' ? [['Armour', '+' + N1(PER.ar * v)], ['Attack speed', '+' + Math.round(100 * PER.as * v) + '%']]
+    : [['Mana', '+' + PER.mp * v], ['Mana regeneration', N1(PER.mreg * v) + ' per second']];
+  if (d.pri === k) gives.push(['Damage', '+' + v]);
   return tHead(ATTR[k], v) + (d.pri === k ? `<p class="gold">${esc(d.name)}'s main attribute: each point also adds 1 damage.</p>` : '') + `<p>${ATTR_D[k]}</p>`
     + tRows([['Start', d.at[i]], ['Per level', '+' + d.gr[i]], b && ['From items', '+' + b], ...gives]);
 }

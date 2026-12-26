@@ -44,7 +44,7 @@ SHOT = dict(
  odo=(24, .10, 5.4, 1.95, (.12, .22, .1)),
  pell=(38, .25, 5.8, 1.95, (.34, .16, .3)),
  isolde=(34, -.25, 5.6, 1.98, (.16, .18, .1)),
- varka=(28, -.40, 5.4, 2.05, (.14, .16, .1)),
+ varka=(26, -.36, 5.4, 2.16, (.02, .14, .1)),
  brannoc=(18, -.20, 5.6, 2.15, (.02, -.18, .2)))
 """How much wider and shorter a head is than first drawn, measured against its painting (eyes to chin against the width of the face)"""
 FIT = dict(varka=(1.06, .88), isolde=(1.07, .86), brannoc=(1.04, .92), tamsin=(1.06, .88), oriel=(1.08, .84), nyx=(1.08, .85), brenna=(1.05, .91), odo=(1.03, .93), pell=(1.03, .92))

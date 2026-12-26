@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vale of Banners">
+<meta name="theme-color" content="#0c0907">
+<title>Vale of Banners</title>
+<!-- iPhones and iPads do not let a page hold the screen sideways. So index.html sends them here, and the game runs in a frame that is turned
+     by 90 degrees while the device is upright. Inside the frame everything is wide: sizes, media queries and the places of the fingers. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0907;overscroll-behavior:none;touch-action:none}
+#game{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0c0907}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+</style>
+</head>
+<body>
+<div id="safe"></div>
+<script>
+const f = document.createElement('iframe'), q = new URLSearchParams(location.search);
+q.set('framed', '1');
+f.id = 'game'; f.title = 'Vale of Banners'; f.allow = 'fullscreen; autoplay; clipboard-write; gamepad';
+function fit() {
+  const w = innerWidth, h = innerHeight, up = h > w, s = getComputedStyle(document.getElementById('safe'));
+  f.style.width = (up ? h : w) + 'px'; f.style.height = (up ? w : h) + 'px';
+  f.style.transform = up ? `translateX(${w}px) rotate(90deg)` : 'none';   // upright: the game's left edge is at the top of the phone
+  // the frame does not know about the notch, so it is told
+  const d = f.contentDocument && f.contentDocument.documentElement;
+  if (d) { d.style.setProperty('--sl', up ? s.paddingTop : s.paddingLeft); d.style.setProperty('--sr', up ? s.paddingBottom : s.paddingRight); }
+  scrollTo(0, 0);
+}
+f.addEventListener('load', () => { fit(); f.contentWindow.focus(); f.contentDocument.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); });   // the keyboard may have pushed the page away
+f.src = 'index.html?' + q;
+document.body.appendChild(f); fit();
+addEventListener('resize', fit); addEventListener('orientationchange', () => { fit(); setTimeout(fit, 350); });
+document.addEventListener('gesturestart', ev => ev.preventDefault());
+</script>
+</body>
+</html>

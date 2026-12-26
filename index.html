@@ -566,7 +566,11 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </head>
 <body>
 <script>/* phones and tablets: no mouse to hover with, no right button. ?touch in the address turns it on anywhere */
-(r => { r.classList.toggle('touch', /[?&]touch\b/.test(location.search) || matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches); })(document.documentElement);</script>
+(r => { r.classList.toggle('touch', /[?&]touch\b/.test(location.search) || matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches); 
+  // iPhones and iPads cannot be held sideways by a page: sideways.html turns the game instead. ?sideways tries it anywhere
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  if (window === top && r.classList.contains('touch') && (/[?&]sideways\b/.test(location.search) || ios)) { location.replace('sideways.html' + location.search); }
+})(document.documentElement);</script>
 <main id="stage">
   <canvas id="cv" aria-label="Battlefield. Left-click selects, right-click moves or attacks."></canvas>
   <div id="labels"></div>
@@ -743,19 +747,19 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122610';</script>
+<script>window.VALE_V = '2026122611';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122610"></script>
-<script src="faces.js?v=2026122610"></script>
-<script src="render3d.js?v=2026122610"></script>
-<script src="game.js?v=2026122610"></script>
+<script src="icons.js?v=2026122611"></script>
+<script src="faces.js?v=2026122611"></script>
+<script src="render3d.js?v=2026122611"></script>
+<script src="game.js?v=2026122611"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122610"></script>
-<script src="music.js?v=2026122610"></script>
-<script src="guide.js?v=2026122610"></script>
-<script src="net.js?v=2026122610"></script>
-<script src="gamelist.js?v=2026122610"></script>
-<script src="lobby.js?v=2026122610"></script>
+<script src="voice.js?v=2026122611"></script>
+<script src="music.js?v=2026122611"></script>
+<script src="guide.js?v=2026122611"></script>
+<script src="net.js?v=2026122611"></script>
+<script src="gamelist.js?v=2026122611"></script>
+<script src="lobby.js?v=2026122611"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

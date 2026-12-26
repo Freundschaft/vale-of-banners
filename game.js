@@ -2066,7 +2066,8 @@ const $ = id => document.getElementById(id);
 // phones and tablets (index.html decides): no mouse to hover with and no right button, see "touch" further down
 const root = document.documentElement, TOUCH = root.classList.contains('touch');
 const isSmall = () => root.classList.contains('small');
-const sizeUp = () => { const s = Math.min(innerWidth, innerHeight); root.classList.toggle('small', TOUCH && s < 600); root.style.setProperty('--u', Math.max(0.8, Math.min(1.45, s / 375)).toFixed(3) + 'px'); }; sizeUp();   // --u: one unit of the thumb controls addEventListener('resize', sizeUp);
+const sizeUp = () => { const s = Math.min(innerWidth, innerHeight); root.classList.toggle('small', TOUCH && s < 600); root.style.setProperty('--u', Math.max(0.8, Math.min(1.45, s / 375)).toFixed(3) + 'px'); }; sizeUp();   // --u: one unit of the thumb controls
+addEventListener('resize', sizeUp);
 const tapped = s => TOUCH && s ? s.replace(/(left|right)-click/g, 'tap').replace(/(Left|Right)-click/g, 'Tap').replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap').replace(/ ?Esc or tap cancels\.?/g, '').replace(/Esc goes/g, 'Your portrait goes').replace(/ or press F1/g, '') : s;
 const cv = $('cv'), mini = $('mini'), mctx = mini.getContext('2d');
 // painted pictures: things for sale in assets/icons/item, skills, commands, effects and types in assets/icons/skill. icons.js still draws the few small ones (gold, skill points, kills)
@@ -2809,16 +2810,18 @@ function feedbackUrl() {
   return 'https://github.com/Freundschaft/vale-of-banners/issues/new?title=' + encodeURIComponent('Feedback: ') + '&body=' + encodeURIComponent(body);
 }
 for (const b of document.querySelectorAll('.fbBtn')) { b.title = 'Opens a prepared form on GitHub in a new tab (needs a free GitHub account)'; b.addEventListener('click', () => { window.open(feedbackUrl(), '_blank', 'noopener'); b.blur(); }); }
-const fsBtns = document.querySelectorAll('.fsBtn'), fsOn = () => !!document.fullscreenElement;
+const fsBtns = document.querySelectorAll('.fsBtn'), FD = window !== top && /[?&]framed\b/.test(location.search) ? parent.document : document, fsOn = () => !!FD.fullscreenElement;   // FD: the outer page when sideways.html holds the game
+const IPHONE = TOUCH && !FD.fullscreenEnabled && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone;   // full screen only from the home screen
 function toggleFull() {
-  if (fsOn()) { document.exitFullscreen(); return; }
-  const p = document.documentElement.requestFullscreen({navigationUI: 'hide'});
+  if (IPHONE) { alert('iPhones allow full screen only from the home screen: open the Share menu of your browser, choose "Add to Home Screen", and start the game from there.'); return; }
+  if (fsOn()) { FD.exitFullscreen(); return; }
+  const p = FD.documentElement.requestFullscreen({navigationUI: 'hide'});
   // Esc belongs to the game (close a panel, cancel an attack); where the browser allows it, only holding Esc leaves full screen
   if (p) p.then(() => navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(['Escape'])).catch(() => note('This browser does not allow full screen here.'));
 }
-for (const b of fsBtns) { b.hidden = !document.fullscreenEnabled; b.addEventListener('click', () => { toggleFull(); b.blur(); }); }
-document.addEventListener('fullscreenchange', () => { for (const b of fsBtns) { b.textContent = fsOn() ? 'Leave full screen' : 'Full screen'; } });
-addEventListener('keydown', ev => { if (ev.altKey && ev.key === 'Enter' && !ev.repeat && document.fullscreenEnabled) { toggleFull(); ev.preventDefault(); } });
+for (const b of fsBtns) { b.hidden = !FD.fullscreenEnabled && !IPHONE; b.addEventListener('click', () => { toggleFull(); b.blur(); }); }
+FD.addEventListener('fullscreenchange', () => { for (const b of fsBtns) { b.textContent = fsOn() ? 'Leave full screen' : 'Full screen'; } });
+addEventListener('keydown', ev => { if (ev.altKey && ev.key === 'Enter' && !ev.repeat && FD.fullscreenEnabled) { toggleFull(); ev.preventDefault(); } });
 
 function setPause(p) {
   if (!G || G.over) return;
@@ -3109,17 +3112,17 @@ if (TOUCH) {
   thumbs();
   // The game needs the wide side. Android browsers can be held sideways, but only in full screen and only after a tap: the menu's own buttons do it, and so does
   // a tap on the page that covers the game while the phone is upright. iPhones do not allow it, so there the page asks for the phone to be turned.
-  const canTurn = document.fullscreenEnabled && screen.orientation && !!screen.orientation.lock;
+  const canTurn = FD.fullscreenEnabled && screen.orientation && !!screen.orientation.lock;
   const turnText = tap => { $('turnH').textContent = tap ? 'Tap to play sideways' : 'Turn your phone'; $('turnT').textContent = tap ? 'The battlefield needs the wide side.' : 'The battlefield needs the wide side. If nothing happens, switch off the rotation lock of your phone.'; };
   const lock = () => { if (canTurn) screen.orientation.lock('landscape').catch(() => turnText(false)); };   // tablets and some browsers refuse
   const goWide = () => {
     if (fsOn()) { lock(); return; }
-    const p = document.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.catch(() => turnText(false));   // once in full screen, the listener below turns it
+    const p = FD.documentElement.requestFullscreen({navigationUI: 'hide'}); if (p) p.catch(() => turnText(false));   // once in full screen, the listener below turns it
   };
   turnText(canTurn);
   $('turn').addEventListener('click', () => { if (canTurn) goWide(); });
-  document.addEventListener('click', ev => { if (document.fullscreenEnabled && !fsOn() && ev.target.closest('.mhome .btn,#soloGo,#oGo,#oJoin,#oHost')) goWide(); });
-  document.addEventListener('fullscreenchange', () => { if (fsOn()) lock(); else turnText(canTurn); });
+  document.addEventListener('click', ev => { if (FD.fullscreenEnabled && !fsOn() && ev.target.closest('.mhome .btn,#soloGo,#oGo,#oJoin,#oHost')) goWide(); });
+  FD.addEventListener('fullscreenchange', () => { if (fsOn()) lock(); else turnText(canTurn); });
 }
 /* ----- thumb controls ----- */
 // Left thumb: a stick that appears where the thumb lands. Right thumb: a large attack button (heroes first, then a soldier about to fall,

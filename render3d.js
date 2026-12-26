@@ -2530,7 +2530,7 @@ window.R3 = {
   init, loadArt, resize, iconImages, pickShop, setFog, visAt, setDaylight(f) { dayF = f; }, selectShop(k, pos) { selShop = k || null; selPos = pos ? {x: pos.x, y: pos.y} : null; }, setHoverShop(k) { hovShop = k || null; }, setInsets(t, b) { insetTop = t; insetBot = b; resize(); }, pick, pickEntity, viewQuad, unlock, heroImages, hudPortrait, hudFigure, poseImage,
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
-  setAim(a) { aim = a; }, peek(p) { peekAt = p; },
+  setAim(a) { aim = a; }, peek(p) { peekAt = p; }, shopPos: k => (shopPosT[myTeam] || {})[k],
   setGuide(p) { guideAt = p; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },

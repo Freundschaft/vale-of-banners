@@ -2231,6 +2231,7 @@ const bark = k => { if (window.VOICE) VOICE.bark(k); };   // your hero answers (
 function setSel(k, ent) {
   shopIn = false;
   sel = k || 'hero'; selBk = sel === 'ent' ? null : ent || null; selEnt = sel === 'ent' ? ent.id : 0;
+  if (sel === 'hero') lookAway(); else if (look) look.hold = 0;
   R3.selectShop(sel === 'hero' || sel === 'ent' ? null : sel, selBk); R3.setPicked(selEnt, sel === 'hero');
   tipFor = null; showTip('');
   const shop = sel !== 'hero';
@@ -2565,7 +2566,7 @@ const TIPS = {
     if (sel !== 'hero') return tHead($('hname').textContent) + `<p>${sel === 'merch' ? 'Sells relics and tomes, and moves to another spot every 90 seconds.' : isBkSel() ? BK_DEF[bkKind()].d : shopDef(sel).d}</p>` + tDim('Esc goes back to your hero.');
     const d = hdef(m); return tHead(`${esc(d.name)} ${esc(d.title)}`, `[Level ${m.lvl}]`) + `<p>${esc(d.race)} ${ROLE_ONE[d.role]}. ${ATTR[d.pri]} hero.</p>` + tDim('Highest level: 20.');
   },
-  port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + (sel === 'ent' ? tDim('Click here or press F1 to go back to your hero.') : ''),
+  port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + tDim('Click to look there, hold to follow it.' + (sel === 'ent' ? ' F1 goes back to your hero.' : '')),
   hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap > 1 ? ` You have ${m.ap} skill points to spend at the skill shops by your fountain.` : ''}</p>`,
   hp(m) { if (sel !== 'hero') return tHead('Health') + '<p>Health of what you have selected.</p>';
     return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)]])
@@ -2850,7 +2851,24 @@ function renderScore() {
   const html = `<div class="mid"><span>Wave ${G.wave}</span><b>${mmss(G.t)}</b></div>${side(T)}${side(1 - T)}`, s = $('score');
   if (s._h !== html) { s._h = html; s.innerHTML = html; }
 }
-$('portWell').addEventListener('click', () => setSel('hero'));
+// the figure beside the minimap: a click shows what is selected, holding the button follows it. The camera then rests there until
+// the hero gets an order or is selected again.
+let look = null;   // {x, y, hold}
+const lookAway = () => { if (look) { look = null; R3.peek(null); } };
+function lookStep(vg) {
+  if (!look) return;
+  if (!G || G.over) { lookAway(); return; }
+  if (!look.hold && look.x !== undefined) return;
+  const p = sel === 'ent' ? vg.ents.find(e => e.id === selEnt) : selBk || (sel === 'merch' ? G.merch : isBkSel() ? bksOf(myT(), bkKind()).sort((a, b) => dist(a, me()) - dist(b, me()))[0] : R3.shopPos(sel));
+  if (!p || sel === 'ent' && !seen(p)) return;
+  look.x = p.x; look.y = p.y; R3.peek({x: p.x, y: p.y});
+}
+$('portWell').addEventListener('pointerdown', ev => {
+  if (ev.button || !G) return; ev.preventDefault(); R3.unlock();
+  if (sel === 'hero') return;   // the camera is with your hero already
+  look = {hold: 1}; try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) { /* already lifted */ }
+});
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('portWell').addEventListener(t, () => { if (look) look.hold = 0; });
 $('heroBtn').addEventListener('click', () => { if (TOUCH) root.classList.toggle('sheet', sel === 'hero' && !root.classList.contains('sheet')); setSel('hero'); R3.unlock(); });
 $('quitBtn').addEventListener('click', () => { if (!G) return; endFinale(); if (NET) { NET.leave(); NET = null; VALE.onLeave && VALE.onLeave(); } else menuStep('home'); G.paused = 0; $('paused').hidden = true; closePanels(); setTarg(null); G = null; R3.setFog(null); $('pick').hidden = false; $('heroBtn').hidden = true; });
 
@@ -3288,7 +3306,7 @@ addEventListener('blur', freeStop);
 // Everything the player does is sent as a command; the network layer (when playing online) replaces how it is delivered.
 let menuOpen = false;
 let NET = null;   // the online session, when playing online (net.js)
-function send(c) { if (!G || G.over || !G.me) return; c.h = G.me; if (NET) NET.sendCmd(c); else queueCmd(c); }
+function send(c) { if (!G || G.over || !G.me) return; if (/^(move|atk|cast|recall|stop|hold)$/.test(c.t)) lookAway(); c.h = G.me; if (NET) NET.sendCmd(c); else queueCmd(c); }
 /* ----- chat (online) ----- */
 let chatAll = false;
 function openChat(all) {
@@ -3355,7 +3373,7 @@ function frame(ts) {
     }
   }
   if (castId()) { const q = me(), id = castId(); if (!q || q.dead || G.over || !tierOf(q, id)) setTarg(null); }
-  const vg = viewG(); R3.setAim(aimView(vg));
+  const vg = viewG(); lookStep(vg); R3.setAim(aimView(vg));
   R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
   const m = me();
   if (m && !TOUCH) portrait(m);

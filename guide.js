@@ -11,7 +11,7 @@ const STEPS = [
     ok: m => m.skills.length > 0, at: (m, P) => P.shops[m.team].arms},
   {t: 'Buy a soldier', m: 'Open <b>Shops</b> again. The last four pictures are your <b>barracks</b>: buy a soldier there. From then on it marches with <b>every</b> wave.', d: 'Click a <b>barracks</b> while your hero stands near it, and buy a soldier. From then on it marches with <b>every</b> wave.',
     ok: m => (m.spent || 0) > 0, at: (m, P) => near(P.barracks(m.team), m)},
-  {t: 'Go to the front', m: 'Walk with the <b>left thumb</b>, attack with the large button. Follow the arrow and stay behind your soldiers: towers hit hard.', d: '<b>Right-click</b> to walk. Press <b>A</b>, then left-click, to walk and attack everything on the way. Stay behind your soldiers: towers hit hard.',
+  {t: 'Go to the front', m: 'Walk with the <b>left thumb</b>, attack with the large button; pull it towards an enemy to pick that one, or tap the portrait of an enemy hero. Follow the arrow and stay behind your soldiers: towers hit hard.', d: '<b>Right-click</b> to walk. Press <b>A</b>, then left-click, to walk and attack everything on the way. Stay behind your soldiers: towers hit hard.',
     ok: (m, P) => Math.hypot(m.x - P.fount[m.team].x, m.y - P.fount[m.team].y) > 1500, at: (m, P) => P.front(m)},
   {t: 'Earn gold', d: m => `Gold comes from the <b>killing blow</b>. Hit enemy soldiers when they are nearly dead. <span class="gold">${Math.min(3, m.ck)} of 3</span>`,
     ok: m => m.ck >= 3},

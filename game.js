@@ -2428,6 +2428,7 @@ $('inv').addEventListener('contextmenu', e => {
 });
 
 const castId = () => targ && targ.startsWith('cast:') ? targ.slice(5) : '';   // the skill being aimed
+let padFocus = 0, padMark = 0;   // touch: the enemy hero the player chose to attack, and whoever the attack button goes for right now
 let padAim = null;   // touch: where the skill under the thumb is aimed, {x, y, id}
 function setTarg(t) {
   targ = t || null; document.body.dataset.targ = castId() ? 'cast' : targ || ''; hover();
@@ -2925,7 +2926,7 @@ let mouseAt = null;   // where the mouse is over the battlefield, or null
 function hover() {
   const m = me(), at = mouseAt; let cur = '', h = null, sh = null;
   if (m && at && !drag && !steer) { h = R3.pickEntity(at.x, at.y, pickable); sh = h ? null : R3.pickShop(at.x, at.y); }
-  R3.setHover(h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
+  R3.setHover(TOUCH ? padMark : h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
   const foe = h && h.team !== m.team && (h.team <= 1 || h.kind === 'wild');
   if (steer && steer.walk) cur = 'steer';
   else if (targ) cur = foe && h.kind !== 'wild' ? 'aimfoe' : h && h.team === m.team || sh && !(neutI(sh) >= 0 || sh === 'merch') ? 'aimpal' : h || sh ? 'aimneu' : 'aim';   // grey over open ground
@@ -3042,7 +3043,7 @@ function fingerDown(ev) {
 function fieldTap(x, y) {
   const m = me(); if (!m || G.over || G.paused) return;
   root.classList.remove('sheet');
-  const foe = R3.pickEntity(x, y, enemyOf(m)); if (foe) { if (!m.dead) { send({t: 'atk', id: foe.id}); bark('atk'); fx({k: 'click', x: foe.x, y: foe.y, col: '#ff8f8f', life: 0.4}); } return; }
+  const foe = R3.pickEntity(x, y, enemyOf(m)); if (foe) { if (!m.dead) { padFocus = foe.kind === 'hero' ? foe.id : 0; send({t: 'atk', id: foe.id}); bark('atk'); fx({k: 'click', x: foe.x, y: foe.y, col: '#ff8f8f', life: 0.4}); } return; }
   const e = R3.pickEntity(x, y, o => o.kind === 'barracks' && o.team === myT()); if (e) { setSel('bk:' + e.bk, e); return; }
   setSel(R3.pickShop(x, y) || 'hero');
 }
@@ -3119,7 +3120,7 @@ if (TOUCH) {
 /* ----- thumb controls ----- */
 // Left thumb: a stick that appears where the thumb lands. Right thumb: a large attack button (heroes first, then a soldier about to fall,
 // then whatever is near), a small one for soldiers and one for buildings, and the skills in arcs around it. Pressing a skill shows its aim on
-// the best target, pulling the thumb aims it, letting go casts it, and letting go on the cross cancels. Everything goes out as the same
+// the best target, pulling the thumb aims it (pulling the large attack button picks whom to attack, and so does a tap on an enemy hero's portrait), letting go casts it, and letting go on the cross cancels. Everything goes out as the same
 // commands the mouse sends, so phones and computers can play together.
 function thumbs() {
   const pad = $('pad'), stick = $('stick'), base = $('stickB'), knob = $('stickK'), U = () => parseFloat(getComputedStyle(root).getPropertyValue('--u')) || 1;
@@ -3163,7 +3164,16 @@ function thumbs() {
 
   /* attacking */
   const gapTo = (m, e) => dist(m, e) - m.rng - e.r, least = (l, f) => l.reduce((b, e) => !b || f(e) < f(b) ? e : b, null);
+  // the hero chosen by its portrait, by pulling the attack button or by a tap on it: kept until it falls, slips out of sight or gets far away
+  const focused = m => { const e = padFocus && get(padFocus); if (e && !e.dead && seen(e) && gapTo(m, e) < 520) return e; padFocus = 0; return null; };
+  // pulling the attack button: whoever stands in that direction, heroes a little sooner than the rest
+  function pointed(m, dx, dy) {
+    const d = aimDir(dx, dy), off = e => Math.acos(clamp(((e.x - m.x) * d.x + (e.y - m.y) * d.y) / Math.max(1, dist(m, e)), -1, 1));
+    return least(G.ents.filter(e => !e.dead && enemyOf(m)(e) && gapTo(m, e) < 260 && off(e) < 0.7), e => off(e) + Math.max(0, gapTo(m, e)) / 500 - (e.kind === 'hero' ? 0.2 : 0));
+  }
   function prey(m, mode) {
+    if (T.atk && T.atk.lock) { const e = get(T.atk.lock); if (e && !e.dead && seen(e)) return e; T.atk.lock = 0; }
+    if (!mode) { const f = focused(m); if (f) return f; }
     const L = G.ents.filter(e => !e.dead && enemyOf(m)(e) && gapTo(m, e) < 420), near = (f, g) => L.filter(e => f(e) && gapTo(m, e) < g);
     const hero = e => e.kind === 'hero', foot = e => !hero(e) && !isBld(e), dying = e => { const a = Math.max(0, armorOf(e)); return e.hp <= dmgOf(m) * 0.9 * TYPES.hero[typesOf(e)[1]] / (1 + 0.06 * a); }, by = e => gapTo(m, e);
     if (mode === 'b') return least(near(isBld, 420), by);
@@ -3172,38 +3182,60 @@ function thumbs() {
     if (cur && hero(cur) && gapTo(m, cur) < 140) return cur;
     return least(near(hero, 70), e => e.hp) || least(near(e => foot(e) && dying(e), 20), by) || (cur && gapTo(m, cur) < 200 ? cur : null) || least(near(e => !isBld(e) && e.kind !== 'wild', 220), by) || least(near(() => true, 120), by);
   }
-  function strike(first) {
-    const a = T.atk, m = free(); if (!a || !m || !first && m.wu) return;   // a blow on its way is never broken off for a better target
+  function strike(first, chosen) {
+    const a = T.atk, m = free(); if (!a || !m || !first && !chosen && m.wu) return;   // a blow on its way is never broken off for a better target, unless the player picks one
     const t = prey(m, a.mode); a.hit = t ? t.id : 0;
     if (!t) { if (first) note(a.mode === 'b' ? 'No enemy building near.' : 'No enemy near.'); return; }
     if (first) { T.at0 = m.atkT; T.block = now() + (gapTo(m, t) < 30 ? 900 : 0); say1('atk'); }
-    if (m.ord && m.ord.t === 'atk' && m.ord.id === t.id || !first && now() - T.sentAtk < 140) return;
-    T.sentAtk = now(); send({t: 'atk', id: t.id}); if (first) fx({k: 'click', x: t.x, y: t.y, col: '#ff8f8f', life: 0.4});
+    if (m.ord && m.ord.t === 'atk' && m.ord.id === t.id || !first && !chosen && now() - T.sentAtk < 140) return;
+    T.sentAtk = now(); send({t: 'atk', id: t.id}); if (first || chosen) fx({k: 'click', x: t.x, y: t.y, col: '#ff8f8f', life: 0.4});
   }
   const mk = (cls, right, bottom, size, label) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pb ' + cls; b.setAttribute('aria-label', label);
     b.style.cssText = `right:calc(${right - size / 2}*var(--u) + var(--sr));bottom:calc(${bottom - size / 2}*var(--u));width:calc(${size}*var(--u));height:calc(${size}*var(--u))`;
     b.innerHTML = '<img alt=""><span class="cd"></span><span class="cdt"></span>'; pad.append(b); return b;
   };
-  const AX = 64, AY = 62;
+  const AX = 64, AY = 62, ring = $('padRing'), cross = $('padX');
   const hitB = [mk('main', AX, AY, 80, 'Attack'), mk('mini', 21, 128, 36, 'Attack soldiers'), mk('mini', 21, 172, 36, 'Attack buildings')];
   hitB.forEach((b, i) => {
     const mode = ['', 's', 'b'][i];
-    b.addEventListener('pointerdown', ev => { grab(b, ev); if (T.atk) return; b.classList.add('down'); T.atk = {id: ev.pointerId, b, mode, hit: 0}; strike(true); });
-    lift(b, ev => { if (T.atk && T.atk.id === ev.pointerId) { T.atk = null; b.classList.remove('down'); } });
+    b.addEventListener('pointerdown', ev => { grab(b, ev); if (T.atk) return; b.classList.add('down'); T.atk = {id: ev.pointerId, b, mode, hit: 0, lock: 0, x: ev.clientX, y: ev.clientY}; strike(true); });
+    if (!mode) b.addEventListener('pointermove', ev => {
+      const a = T.atk, m = free(); if (!a || a.id !== ev.pointerId || !m) return;
+      const dx = ev.clientX - a.x, dy = ev.clientY - a.y, d = Math.hypot(dx, dy), k = Math.min(1, 58 * U() / Math.max(1, d));
+      if (d > 20 * U() && !a.pull) { a.pull = 1; const q = b.getBoundingClientRect(); ring.style.left = q.left + q.width / 2 + 'px'; ring.style.top = q.top + q.height / 2 + 'px'; ring.hidden = false; }
+      if (!a.pull) return;
+      ring.firstElementChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; if (d < 20 * U()) return;
+      const t = pointed(m, dx, dy); if (!t || t.id === a.lock) return;
+      a.lock = t.id; padFocus = t.kind === 'hero' ? t.id : 0; strike(false, true);
+    });
+    lift(b, ev => { if (T.atk && T.atk.id === ev.pointerId) { if (T.atk.pull) ring.hidden = true; T.atk = null; b.classList.remove('down'); } });
   });
+
+  /* enemy heroes near by: a tap on the portrait attacks that one and nobody else, another tap lets go of it */
+  const foeB = [44, 26, 62, 8, 80].map(deg => mk('foe', AX + Math.cos(deg * Math.PI / 180) * 210, AY + Math.sin(deg * Math.PI / 180) * 210, 40, 'Attack this hero'));
+  foeB.forEach(b => { b.hidden = true; b.addEventListener('pointerdown', ev => {
+    grab(b, ev); const m = free(), e = b._e && get(b._e); if (!m || !e || e.dead) return;
+    if (padFocus === e.id && now() - b._at > 600) { padFocus = 0; return; }
+    padFocus = e.id; b._at = now(); say1('atk'); send({t: 'atk', id: e.id}); fx({k: 'click', x: e.x, y: e.y, col: '#ff8f8f', life: 0.4});
+  }); });
+  function showFoes(m) {
+    const L = m.dead ? [] : G.ents.filter(e => e.kind === 'hero' && !e.dead && e.team !== m.team && seen(e) && gapTo(m, e) < 340);
+    for (const b of foeB) if (b._e && !L.some(e => e.id === b._e)) { b._e = 0; b.hidden = true; }   // the others keep their place under the thumb
+    for (const e of L) { if (foeB.some(b => b._e === e.id)) continue; const b = foeB.find(b => !b._e); if (b) { b._e = e.id; b.hidden = false; face(b, imgs.hero[e.hid] || ''); b.setAttribute('aria-label', 'Attack ' + e.name); } }
+    for (const b of foeB) { const e = b._e && L.find(e => e.id === b._e); if (e) { b.style.setProperty('--hp', (e.hp / e.mhp).toFixed(3)); b.classList.toggle('on', padFocus === e.id); } }
+  }
 
   /* skills */
   const at = (deg, r, size) => [AX + Math.cos(deg * Math.PI / 180) * r, AY + Math.sin(deg * Math.PI / 180) * r, size];
   const skB = [at(-5, 100, 54), at(27, 100, 54), at(59, 100, 54), at(90, 102, 54), at(14, 158, 46), at(36, 158, 46), at(58, 158, 46)].map(p => mk('skill', ...p, 'Skill'));
-  const ring = $('padRing'), cross = $('padX');
   // where a skill goes if the thumb only taps it: at the best enemy in reach, or ahead
   function autoAim(m, id) {
     const a = AIM[id], reach = a.rng || a.len, fa = m.fa || 0, ahead = T.dir || {x: Math.cos(fa), y: Math.sin(fa)}, to = r => ({x: m.x + ahead.x * r, y: m.y + ahead.y * r, id: 0});
     if (a.build) return to(Math.min(reach, 110));
     if (a.clip && T.dir) return to(reach);
     const L = G.ents.filter(e => !e.dead && enemyOf(m)(e) && (a.bld || !isBld(e)) && dist(m, e) < reach + (a.k === 'unit' ? e.r - 2 : (a.r || 0) * 0.6));
-    const t = least(L.filter(e => e.kind === 'hero'), e => dist(m, e)) || least(L.filter(e => !isBld(e) && e.kind !== 'wild'), e => dist(m, e)) || least(L, e => dist(m, e));
+    const t = L.find(e => e.id === padFocus) || least(L.filter(e => e.kind === 'hero'), e => dist(m, e)) || least(L.filter(e => !isBld(e) && e.kind !== 'wild'), e => dist(m, e)) || least(L, e => dist(m, e));
     return t ? within(m, a, {x: t.x, y: t.y, id: t.id}) : a.k === 'unit' ? {...to(1), id: 0} : to(reach * 0.7);
   }
   const within = (m, a, p) => { const d = dist(m, p), r = (a.rng || 1e9) * 0.98; if (a.k === 'spot' && d > r) { p.x = m.x + (p.x - m.x) * r / d; p.y = m.y + (p.y - m.y) * r / d; } return p; };
@@ -3261,14 +3293,14 @@ function thumbs() {
 
   const face = (b, src) => { if (b._src !== src) { b._src = src; b.firstElementChild.src = src; } };
   const cool = (b, frac, secs) => { b.children[1].style.setProperty('--cd', frac.toFixed(3)); const t = secs > 0.05 ? secs < 10 ? secs.toFixed(1) : String(Math.ceil(secs)) : ''; if (b.children[2].textContent !== t) b.children[2].textContent = t; };
-  function drop() { if (T.aim) endAim(false); T.atk = null; T.dir = null; T.stick = null; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = ''; hitB.forEach(b => b.classList.remove('down')); R3.peek(null); }
+  function drop() { if (T.aim) endAim(false); if (T.atk && T.atk.pull) ring.hidden = true; T.atk = null; T.dir = null; T.stick = null; base.classList.remove('on'); base.style.left = base.style.top = ''; knob.style.transform = ''; hitB.forEach(b => b.classList.remove('down')); R3.peek(null); }
   addEventListener('blur', drop); document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
   setInterval(() => {
     const m = me(); root.classList.toggle('picked', !!m && sel !== 'hero'); if (!m) { root.classList.remove('sheet'); return; }
     if (T.aim && (!free() || !targ)) endAim(false);
     if (T.aim) padAim = T.aim.pull ? thumbAim(m, T.aim.id, T.aim.dx, T.aim.dy) : autoAim(m, T.aim.id);
     if (T.atk) strike(false);
-    drive();
+    drive(); showFoes(m); { const f = focused(m), o = m.ord && m.ord.t === 'atk' && !m.dead ? get(m.ord.id) : null; padMark = f ? f.id : o && !o.dead ? o.id : 0; R3.setHover(padMark); }
     face(hitB[0], IC('attack')); face(hitB[1], imgs.unit[UKEYS[0]] || IC('attack')); face(hitB[2], imgs.bld['tower' + (1 - myT())] || IC('attack')); pad.classList.toggle('dead', !!m.dead);
     const L = [0, 1, 2, 3, 4, 5, 6].map(s => slotSkill(m, s)).filter(id => id && SK[id].cd);
     skB.forEach((b, i) => {

@@ -513,6 +513,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .pb .cdt{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(17*var(--u)) "Alegreya Sans";color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
 .pb.main{box-shadow:0 0 0 3px #e0b45c,0 0 0 6px #1a1008,0 0 16px 6px #000a}.pb.mini{opacity:.86}.pb.ult{box-shadow:0 0 0 2px #c58aff,0 0 0 4px #1a1008,0 3px 9px 3px #000a}
 .pb.down{filter:brightness(1.35);transform:scale(.94)}.pb.nomana::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(30,60,200,.5);mix-blend-mode:multiply}
+/* enemy heroes in reach: the ring around the portrait is their health */
+.pb.foe{overflow:visible;box-shadow:0 0 0 1px #000,0 3px 9px 3px #000a}.pb.foe::before{content:"";position:absolute;inset:calc(-4*var(--u));border-radius:50%;background:conic-gradient(#e8442c calc(var(--hp,1)*1turn),#2a0c08 0);z-index:-1}
+.pb.foe.on{transform:scale(1.16)}.pb.foe.on::after{content:"";position:absolute;inset:calc(-8*var(--u));border-radius:50%;border:calc(2.5*var(--u)) solid #ffd76a;box-shadow:0 0 8px #ffb347}
 #pad.dead .pb,.touch:is(.picked,.sheet) #pad .pb{opacity:.35;filter:grayscale(1)}.touch:is(.picked,.sheet) #pad .pb{display:none}
 #padRing{position:fixed;width:calc(116*var(--u));height:calc(116*var(--u));margin:calc(-58*var(--u)) 0 0 calc(-58*var(--u));border-radius:50%;border:2px solid #ffe3a0;background:#ffdf9022;pointer-events:none}#padRing[hidden]{display:none}
 #padRing i{position:absolute;left:50%;top:50%;width:calc(26*var(--u));height:calc(26*var(--u));margin:calc(-13*var(--u)) 0 0 calc(-13*var(--u));border-radius:50%;background:#ffe9b8cc;box-shadow:0 0 6px #000}
@@ -740,19 +743,19 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122608';</script>
+<script>window.VALE_V = '2026122609';</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122608"></script>
-<script src="faces.js?v=2026122608"></script>
-<script src="render3d.js?v=2026122608"></script>
-<script src="game.js?v=2026122608"></script>
+<script src="icons.js?v=2026122609"></script>
+<script src="faces.js?v=2026122609"></script>
+<script src="render3d.js?v=2026122609"></script>
+<script src="game.js?v=2026122609"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122608"></script>
-<script src="music.js?v=2026122608"></script>
-<script src="guide.js?v=2026122608"></script>
-<script src="net.js?v=2026122608"></script>
-<script src="gamelist.js?v=2026122608"></script>
-<script src="lobby.js?v=2026122608"></script>
+<script src="voice.js?v=2026122609"></script>
+<script src="music.js?v=2026122609"></script>
+<script src="guide.js?v=2026122609"></script>
+<script src="net.js?v=2026122609"></script>
+<script src="gamelist.js?v=2026122609"></script>
+<script src="lobby.js?v=2026122609"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

@@ -4,7 +4,7 @@ A browser strategy game in the style of a classic AOS map: two teams of five her
 
 Play: https://freundschaft.github.io/vale-of-banners/
 
-On a phone or tablet: hold it sideways. The left thumb walks with a stick; the right thumb attacks and casts (tap a skill, or pull it to aim and let go). Pinch to zoom.
+On a phone or tablet: hold it sideways. The left thumb walks with a stick; the right thumb attacks and casts (tap a skill, or pull it to aim and let go; pull the attack button towards an enemy, or tap an enemy hero's portrait, to choose whom to attack). Pinch to zoom.
 
 Found a fault or have an idea? Press **Send feedback** in the game or [open an issue](https://github.com/Freundschaft/vale-of-banners/issues/new).
 

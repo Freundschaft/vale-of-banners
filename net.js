@@ -5,11 +5,12 @@
    The core (Session) knows nothing about PeerJS or the page, so it can be tested with fake connections in Node. */
 (function (root) {
 'use strict';
-const VERSION = 'vale-mp-21';
+const VERSION = 'vale-mp-22';
 const TPT = 2;          // ticks per turn (15 turns a second)
 const DELAY = 3;        // a turn's commands run this many turns after it is sent
 const HASH_EVERY = 90;  // compare game fingerprints every 3 seconds
 const ACK_EVERY = 6;    // players tell the host how far they are every 6 ticks
+const SILENT = 8000;     // a player everyone waits for and who has not been heard for so long (ms) is handed to the AI; they can come back
 const STALL = 75;       // the host waits when a player is this many ticks behind (2.5 s)
 const AT = n => (n + DELAY) * TPT + 1;          // the tick on which turn n's commands run
 const LIMIT = n => (n + 1 + DELAY) * TPT;       // with turn n in hand, a copy may run up to this tick
@@ -52,12 +53,14 @@ S.pushLobby = function () { const v = this.lobbyView(); this.toAll({t: 'lobby', 
 S.fromPlayer = function (conn, m) {
   if (!m || typeof m !== 'object') return;
   let p = this.players.find(q => q.conn === conn);
+  if (p) p.heard = Date.now();
   if (m.t === 'hello') {
+    if (p) return;   // signed in already
     if (m.v !== VERSION) { conn.send({t: 'err', msg: 'This game runs a different version. Reload the page (Ctrl+F5) and try again.'}); setTimeout(() => conn.close(), 500); return; }
-    const back = m.token && this.players.find(q => q.token === m.token);
+    const back = m.token && this.players.find(q => q.token === m.token) || m.j && this.players.find(q => q.j === m.j);   // j: the same attempt to join, arriving a second time
     if (back) {   // a player who dropped out comes back
       if (back.conn && back.conn !== conn) try { back.conn.close(); } catch (e) { /* gone already */ }
-      back.conn = conn; back.on = 1; back.tick = 0;
+      back.conn = conn; back.on = 1; back.tick = 0; back.heard = Date.now();
       conn.send({t: 'welcome', pid: back.pid, token: back.token});
       if (this.phase === 'game') this.rejoin(back); else this.pushLobby();
       return;
@@ -65,7 +68,7 @@ S.fromPlayer = function (conn, m) {
     if (this.phase !== 'lobby') { conn.send({t: 'err', msg: 'That game has already started.'}); setTimeout(() => conn.close(), 500); return; }
     if (this.players.length >= 10) { conn.send({t: 'err', msg: 'That game is full.'}); setTimeout(() => conn.close(), 500); return; }
     const n0 = this.players.filter(q => q.team === 0).length, n1 = this.players.length - n0, team = n1 < n0 ? 1 : 0;
-    p = {pid: this.nextPid++, name: clean(m.name, 20) || 'Player', team, slot: this.freeSlot(team), hid: null, on: 1, conn, tick: 0, token: rid(16)};
+    p = {pid: this.nextPid++, name: clean(m.name, 20) || 'Player', team, slot: this.freeSlot(team), hid: null, on: 1, conn, tick: 0, token: rid(16), j: m.j ? String(m.j).slice(0, 20) : null, heard: Date.now()};
     this.players.push(p);
     conn.send({t: 'welcome', pid: p.pid, token: p.token});
     this._ui('chat', {sys: 1, text: `${p.name} joined.`});
@@ -131,7 +134,8 @@ S.pump = function (dt) {
   const G = this.api.G(); if (!G || G.over) return;
   const behind = this.players.filter(p => p.pid !== this.me && p.on && this.limitTick - p.tick > STALL);
   if (this.limitTick - G.tick > STALL) behind.push(this.mine());
-  const ids = behind.map(p => p.pid);
+  for (const p of behind) if (p.conn && Date.now() - (p.heard || 0) > SILENT) { const c = p.conn; this.lost(c); try { c.close(); } catch (e) { /* closed */ } }
+  const ids = behind.filter(p => p.on).map(p => p.pid);
   if (ids.join() !== this.waitingFor.join()) {
     this.waitingFor = ids; this.waitSince = Date.now();
     const names = behind.map(p => p.name); this.toAll({t: 'wait', names}); this._ui('waiting', names, this);
@@ -220,8 +224,8 @@ S.leave = function () {
 S.join = function (conn, token) {
   this.conn = conn; this.token = token || null;
   conn.onData(m => this.fromHost(m));
-  conn.onClose(() => { if (this.phase !== 'ended') { this.phase = 'ended'; this._ui('ended', 'lost', this); } });   // no goodbye: perhaps only this player's connection failed
-  conn.send({t: 'hello', v: VERSION, name: this.name, token: this.token});
+  conn.onClose(() => { if (this.conn === conn && this.phase !== 'ended') { this.phase = 'ended'; this._ui('ended', 'lost', this); } });   // no goodbye: perhaps only this player's connection failed
+  conn.send({t: 'hello', v: VERSION, name: this.name, token: this.token, j: this.j = this.j || rid(12)});
 };
 S.fromHost = function (m) {
   if (!m || typeof m !== 'object') return;
@@ -229,7 +233,8 @@ S.fromHost = function (m) {
   switch (m.t) {
     case 'bye': if (this.phase !== 'ended') { this.phase = 'ended'; this._ui('ended', 'host', this); } break;
     case 'welcome': this.me = m.pid; this.token = m.token; this._ui('welcome', m.token, this); break;
-    case 'err': this._ui('error', String(m.msg)); break;
+    case 'err': this.phase = 'ended'; this._ui('error', String(m.msg)); break;
+    case 'ping': this.conn.send({t: 'pong'}); break;
     case 'lobby': this.players = m.players; this._ui('lobby', m.players, this.me, this); break;
     case 'start': this.players = m.players; this.seed = m.seed; this.setup = m.setup; this.phase = 'game'; this.begin(); break;
     case 'turn': this.apply(m); break;
@@ -251,25 +256,27 @@ if (typeof module !== 'undefined') module.exports = ValeNet;
 root.ValeNet = ValeNet;
 
 /* ---------------- PeerJS: real connections in the browser ---------------- */
+// The relay servers PeerJS brings along are gone, so only these two are asked: they tell a player their own public address.
+const ICE = {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}], sdpSemantics: 'unified-plan'};
 // Peer ids are 'vale-' plus a random code; nothing about the player travels to the PeerJS server.
 function wrap(dc) {
   const c = {dc, send: m => dc.send(m), close: () => dc.close(), onData: f => dc.on('data', f), onClose: f => { let done = 0; const g = () => { if (!done) { done = 1; f(); } }; dc.on('close', g); dc.on('error', g); }};
   return c;
 }
 ValeNet.hostPeer = function (onReady, onConn, onError) {
-  const code = rid(5), peer = new root.Peer('vale-' + code, {debug: 0});
+  const code = rid(5), peer = new root.Peer('vale-' + code, {debug: 0, config: ICE});
   peer.on('open', () => onReady(code, peer));
-  peer.on('connection', dc => dc.on('open', () => onConn(wrap(dc))));
+  peer.on('connection', dc => { let known = 0; dc.on('open', () => { if (!known) { known = 1; onConn(wrap(dc)); } }); });
   peer.on('error', e => onError(e && e.type === 'unavailable-id' ? 'retry' : (e && e.type) || 'error', e));
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { /* the open games keep running without the signalling server */ } });
   return peer;
 };
 ValeNet.joinPeer = function (code, onConn, onError) {
-  const peer = new root.Peer({debug: 0});
+  const peer = new root.Peer({debug: 0, config: ICE});
   let opened = false;
   peer.on('open', () => {
     const dc = peer.connect('vale-' + code.toUpperCase(), {reliable: true});
-    dc.on('open', () => { opened = true; onConn(wrap(dc), peer); });
+    dc.on('open', () => { if (!opened) { opened = true; onConn(wrap(dc), peer); } });
     setTimeout(() => { if (!opened) onError('timeout'); }, 15000);
   });
   peer.on('error', e => onError((e && e.type) || 'error', e));

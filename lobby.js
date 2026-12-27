@@ -42,7 +42,7 @@ function ui() {
       } else { resetLobby(); msg(why === 'host' ? 'The host closed the game.' : 'The connection to the host was lost.'); }
       showRejoin();
     },
-    error(t) { msg(t); },
+    error(t) { resetLobby(); msg(t); },
     status(t) { if (t) msg(t); },
   };
 }

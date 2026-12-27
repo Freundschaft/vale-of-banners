@@ -149,7 +149,7 @@ class Bust:
                 if w < .001: R.append([p]); U.append([(.5, v)])
                 else: R.append([add(p, mul(a, -w)), add(p, mul(n, w * bulge * 2)), add(p, mul(a, w))]); U.append([(0, v), (.5, v), (1, v)])
             b.grid(name + 'LR'[s < 0], R, U, tex=tex, **k)
-    def back(b, tex='skin', dome=0, up=1.34, wide=1.0, shape=None):
+    def back(b, tex='skin', dome=0, up=1.34, wide=1.0, shape=None, crown=None):
         """sides of the head behind the face, and a bald crown if wanted"""
         P = b.P; S = 'f2 t1 c3 j1 j2 j3 h2 m11'.split(); B = [(.90 * wide, .95, -.15), (.98 * wide, .42, -.15), (.98 * wide, .02, -.15), (.92 * wide, -.42, -.12), (.80 * wide, -.80, -.05), (.52, -1.10, .10), (.26, -1.22, .22), (0, -1.26, .26)]
         if shape: B = [warp(shape, p) for p in B]
@@ -157,6 +157,7 @@ class Bust:
         for s in (1, -1): f = (lambda p: p) if s > 0 else flip; b.grid('side' + 'LR'[s < 0], [[f(P[k]) for k in S], [f(p) for p in B]], [[(i / 7, 1) for i in range(len(S))], [(i / 7, .55) for i in range(len(S))]], tex=tex, out=s, weld=1)
         if dome:
             r0 = [P['t1'], P['f2'], P['f1'], P['m0']]; r1 = [(1.0 * wide, .45, -.15), (.84 * wide, 1.05, .02), (.42 * wide, up * .97, .22), (0, up, .26)]; r2 = [(.95 * wide, .4, -.8), (.7 * wide, 1.0, -.8), (.36 * wide, up * .92, -.6), (0, up * .95, -.6)]
+            if crown: r1, r2 = crown
             R = [[flip(p) for p in r] + r[-2::-1] for r in (r0, r1, r2)]; b.grid('dome', R, [[(i / 6, v) for i in range(7)] for v in (1, .55, 0)], tex=tex, weld=1, out=-1)
     def hairline(b, front=.80, side=.55, ear=-.3, nape=-1.3, vol=1.15, top=1.5, N=12, r=.95, tex='hair', part=0, back=1.0):
         """hair that covers the skull; the edge drops from the forehead to the nape"""

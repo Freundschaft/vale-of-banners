@@ -267,7 +267,7 @@ function loadArt(onProg) {
   const ps = [];
   if (T.GLTFLoader) {
     const L = new T.GLTFLoader();
-    for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(url + '?v=' + (window.VALE_V || ''), gl => {
+    for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(AV(url), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { if (/^banner/.test(o.name)) bannerMesh(o); else if (/^green/.test(o.name)) leafMesh(o); else o.material = artMaterial(o.material); o.castShadow = true; } });
       if (k === 'units' || k === 'heroes' || k === 'buildings' || k === 'nature') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
@@ -275,7 +275,7 @@ function loadArt(onProg) {
     }, undefined, () => { tick(); ok(); })));
   }
   const TL = new T.TextureLoader();
-  for (const k of GROUND_TEX) ps.push(new Promise(ok => TL.load('assets/tex/' + k + '.jpg?v=' + (window.VALE_V || ''), t => {
+  for (const k of GROUND_TEX) ps.push(new Promise(ok => TL.load(AV('assets/tex/' + k + '.jpg'), t => {
     t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
     // the texture's average colour, so detail only adds texture and keeps the map's own colours
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 16, 16);
@@ -1727,7 +1727,7 @@ function playMade(name, t, v, skip) {
 // The recorded-sounding set (assets/sfx, see tools/sfx) takes their place as soon as it is loaded; the made ones stay as a fallback.
 const REC = ['clang', 'thunk', 'swing', 'crumble', 'hit', 'arrow', 'boom', 'cast', 'die', 'magic', 'rock', 'frost', 'wind', 'dark', 'burn', 'bolt', 'bolthit', 'zap', 'recall', 'teleport', 'reborn'];
 function loadSounds() {
-  for (const n of REC) fetch('assets/sfx/' + n + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
+  for (const n of REC) fetch(AV('assets/sfx/' + n + '.mp3')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
     const d = b.getChannelData(0); let p = 0, i = 0; for (const x of d) p = Math.max(p, Math.abs(x)); while (i < d.length && Math.abs(d[i]) < p * 0.02) i++;
     b.from = Math.max(0, i / b.sampleRate - 0.002);   // an mp3 may begin with a moment of silence
     made[n] = [b];
@@ -1741,8 +1741,7 @@ const CRY = {pike: 'man', sling: 'lad', lancer: 'man', priest: 'elder', storm: '
 const CRY_P = {thornling: 1.12, spitter: 0.92, bat: 1.4, kestrel: 1.05, strider: 0.78, shagtusk: 0.74, drake: 1.08, hydra: 0.86, barkling: 1.35, colossus: 0.75, guardian: 0.82, sling: 1.05, lancer: 0.94, ward: 0.88, turret: 1.15, bombard: 0.85, cairn: 0.85, clay: 1.1, sporecap: 0.85};
 const cries = {}, lastCry = {}, cryAt = [];
 function loadCries() {
-  const q = '?v=' + (window.VALE_V || '');
-  Promise.all([fetch('assets/sfx/cries.json' + q).then(r => r.json()), fetch('assets/sfx/cries.mp3' + q).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b))]).then(([at, buf]) => {
+  Promise.all([fetch(AV('assets/sfx/cries.json')).then(r => r.json()), fetch(AV('assets/sfx/cries.mp3')).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b))]).then(([at, buf]) => {
     for (const k in at) cries[k] = at[k].map(([a, n]) => { const sr = buf.sampleRate, i = Math.floor(a * sr), b = AC.createBuffer(1, Math.ceil(n * sr), sr); b.getChannelData(0).set(buf.getChannelData(0).subarray(i, i + b.length)); return b; });
   }).catch(() => { /* they fall without a cry */ });
 }
@@ -1871,7 +1870,7 @@ function setFog(grid, w, h, cell) {
 let selPos = null;
 let started = false, merchRig = null, selShop = null, hovShop = null, ringHovShop;
 // step(part done) lets the page breathe between the heavy parts
-async function init(cfg, step) {
+async function init(cfg, step, art) {
   step = step || (() => {});
   C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); target.set(C.MW / 2, 0, C.MH / 2);
   canvas = document.getElementById('cv'); labelsEl = document.getElementById('labels');
@@ -1890,7 +1889,7 @@ async function init(cfg, step) {
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 1.5;
   scene.add(sun, sun.target);
   await step(0.1); await buildTerrain(step);
-  await step(0.75); placeStatics();
+  await step(0.75); await art; applyGroundDetail(); placeStatics();   // from here on the models are needed
   await step(0.85); buildTorches();
   buildShops();
   await step(0.9); dressNature();
@@ -2380,8 +2379,8 @@ const BUSTS = 'varka isolde brannoc tamsin oriel nyx brenna odo pell quill pike 
 const busts = {}; let bScene = null, bCam = null, bId = '', bWait = null, bS = null;
 function loadBust(id) {
   if (busts[id]) return busts[id].wait || Promise.resolve();
-  const b = busts[id] = {}, u = 'assets/models/busts/' + id, v = '?v=' + (window.VALE_V || '');
-  return b.wait = Promise.all([fetch(u + '.json' + v).then(r => r.ok ? r.json() : Promise.reject(r.status)), new Promise((ok, no) => new T.TextureLoader().load(u + '.webp' + v, ok, undefined, no))])
+  const b = busts[id] = {}, u = 'assets/models/busts/' + id;
+  return b.wait = Promise.all([fetch(AV(u + '.json')).then(r => r.ok ? r.json() : Promise.reject(r.status)), new Promise((ok, no) => new T.TextureLoader().load(AV(u + '.webp'), ok, undefined, no))])
     .then(([M, tex]) => { b.rig = makeBust(M, tex); }).catch(() => { b.none = true; }).then(() => { b.wait = null; });   // without it the figure from the map is shown
 }
 function makeBust(M, tex) {

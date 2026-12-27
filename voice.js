@@ -1,7 +1,6 @@
 // The heroes' voices. Display only: nothing in here touches the rules, so online games stay in step.
 // assets/voice/<hero>.mp3 holds all lines of one hero in a row, lines.json says where each begins (tools/voice).
 (function () {
-const V = () => '?v=' + (window.VALE_V || '');
 let lines = null, vol = 0.8, out = null, cur = null, lastOrder = -99, lastBy = {}, seen = new Map(), seenG = null;
 const bufs = {}, lastLine = {};
 try { const s = localStorage.getItem('vob-voice'); if (s !== null && s !== '' && isFinite(+s)) vol = Math.min(1, Math.max(0, +s)); } catch (e) { /* storage is off */ }
@@ -10,8 +9,8 @@ function gain() { const ac = R3.audio(); if (!ac) return null; if (!out) { out =
 function load(hid) {
   const ac = R3.audio(); if (!ac || bufs[hid]) return;
   bufs[hid] = 'loading';
-  const list = lines ? Promise.resolve() : fetch('assets/voice/lines.json' + V()).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { lines = j; });
-  list.then(() => fetch('assets/voice/' + hid + '.mp3' + V())).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+  const list = lines ? Promise.resolve() : fetch(AV('assets/voice/lines.json')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { lines = j; });
+  list.then(() => fetch(AV('assets/voice/' + hid + '.mp3'))).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
     .then(b => ac.decodeAudioData(b)).then(b => { bufs[hid] = b; }).catch(() => { bufs[hid] = 'none'; }).then(() => { if (wish === hid) greet(hid); });   // no voice is no reason to stop the game
 }
 // say one line of this kind; loud: 0..1; over: cut off what is being said

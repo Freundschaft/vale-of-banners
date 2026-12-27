@@ -2075,7 +2075,7 @@ const PAINTED = {};
 for (const k of [...IKEYS, ...Object.keys(ARMORY), ...MERCH_POOL, 'apbuy']) PAINTED[k] = 'item';
 for (const k of [...Object.keys(SK).filter(k => !PAINTED[k]), ...'move stop hold attack recall fount str agi int curio lodge stun slow poison wither wind drums phalanx stones'.split(' '),
   ...'normal pierce siege magic chaos hero'.split(' ').map(k => 'atk_' + k), ...'none light medium heavy fort hero'.split(' ').map(k => 'arm_' + k)]) PAINTED[k] = 'skill';
-const IC = id => PAINTED[id] ? `assets/icons/${PAINTED[id]}/${id}.webp?v=${window.VALE_V || ''}` : ICONS.get(id);
+const IC = id => PAINTED[id] ? AV(`assets/icons/${PAINTED[id]}/${id}.webp`) : ICONS.get(id);
 let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, big: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
 const INNATE_ICON = {cleave: 'whirl', pierce: 'split', wall: 'stone', stand: 'vit', hymn: 'mend', bark: 'thorn', evade: 'fleet', ambush: 'keen', kin: 'wisp', tinker: 'turret'};
 const ROLE_ONE = {Reapers: 'Reaper', Bulwarks: 'Bulwark', Menders: 'Mender', Tricksters: 'Trickster', Callers: 'Caller'};
@@ -2085,7 +2085,7 @@ const myT = () => { const m = G && get(G.me); return m ? m.team : 0; };
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-const buildValley = step => R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, CAMPS, H: terrainH}, step);
+const buildValley = (step, art) => R3.init({BLDS: [0, 1].flatMap(t => [0, 1, 2].flatMap(l => BK_KINDS[t].map((b, i) => bkPos(t, l, i)))).concat(TOWERS.flatMap(([, x, y]) => [PO(x, y), PO(-x, -y), PO(-x, y)])), MW, MH, TRAILS, BASEC, BASER, LANES, CASTLE, FOUNT, MERCH_SPOTS, SHOPS, NEUT, laneDist: roadDist, riverX, TREES, PONDS, RUINS, CAMPS, H: terrainH}, step, art);
 $('icGold').src = IC('gold'); $('icAp').src = IC('ap'); $('icKd').src = IC('kills');
 $('iStr').src = IC('str'); $('iAgi').src = IC('agi'); $('iInt').src = IC('int');
 
@@ -3489,16 +3489,16 @@ const painted = () => new Promise(ok => {
   try { new PerformanceObserver((l, o) => { if (l.getEntriesByName('first-contentful-paint').length) { o.disconnect(); clearTimeout(t); ok(); } }).observe({type: 'paint', buffered: true}); } catch (e) { clearTimeout(t); setTimeout(ok, 300); }
 });
 async function start(d) {
-  const pic = (t, ids) => Object.fromEntries(ids.map(id => [id, `assets/icons/${t}/${id}.webp?v=${window.VALE_V || ''}`]));
-  imgs = {big: Object.fromEntries(HEROES.map(h => [h.id, `assets/portraits/${h.id}.webp?v=${window.VALE_V || ''}`])),
+  const pic = (t, ids) => Object.fromEntries(ids.map(id => [id, AV(`assets/icons/${t}/${id}.webp`)]));
+  imgs = {big: Object.fromEntries(HEROES.map(h => [h.id, AV(`assets/portraits/${h.id}.webp`)])),
     hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
     unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
   await painted(); await breath();
-  await R3.loadArt((n, of) => prep('Loading the valley…', 0.6 * n / of));
-  prep('Building the valley…', 0.65);
+  let got = 0, built = 0; const show = () => prep(got < 1 ? 'Loading the valley…' : 'Building the valley…', 0.6 * got + 0.4 * built);
+  const art = R3.loadArt((n, of) => { got = n / of; show(); });   // the ground is shaped while the models are still on their way
   await breath();
-  await buildValley(f => { prep('Building the valley…', 0.65 + 0.35 * f); return breath(); });
+  await buildValley(f => { built = f; show(); return breath(); }, art);
   ready = true; $('prep').hidden = true; $('prepOv').hidden = true;
   for (const u of Object.keys(PAINTED).map(IC).concat(Object.values(imgs.unit), Object.values(imgs.bld))) { const i = new Image(); i.src = u; imgs.kept = (imgs.kept || []).concat(i); }   // so a shop opens without blinking
   // only restore saves made with the items version (heroes carry an items field)

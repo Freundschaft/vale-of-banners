@@ -8,7 +8,7 @@ try { const s = localStorage.getItem('vob-music'); if (s !== null && s !== '' &&
 const loud = () => R3.isMuted() ? 0 : vol * 1.1;
 function begin(ac) {
   state = 'loading';
-  Promise.all(Object.keys(L).map(k => fetch('assets/music/' + k + '.mp3?v=' + (window.VALE_V || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ac.decodeAudioData(b)).then(b => [k, b])))
+  Promise.all(Object.keys(L).map(k => fetch(AV('assets/music/' + k + '.mp3')).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ac.decodeAudioData(b)).then(b => [k, b])))
     .then(all => {
       out = ac.createGain(); out.gain.value = loud(); out.connect(ac.destination); t0 = ac.currentTime + 0.1;
       for (const [k, b] of all) {

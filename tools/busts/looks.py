@@ -7,7 +7,7 @@ LIDS = dict(   # inner corner, top inner, top outer, outer corner, bottom outer,
  bold=[(-.5, -.42), (-.26, .42), (.16, .66), (.52, .60), (.24, -.40), (-.22, -.60)], almond=[(-.5, -.30), (-.20, .36), (.20, .52), (.52, .46), (.20, -.40), (-.20, -.56)], slit=[(-.5, 0), (-.2, .18), (.2, .20), (.5, .02), (.2, -.20), (-.2, -.20)], tear=[(-.5, -.18), (-.24, .62), (.14, .60), (.52, .18), (.2, -.36), (-.22, -.50)], square=[(-.46, .1), (-.36, .60), (.36, .60), (.46, .1), (.36, -.50), (-.36, -.50)])
 SOFT, NONE = (.70, .42, .66, .92, .90), (.9, .8, .9, 1, 1)
 LOOK = dict(
- varka=dict(lids='glare', gaze=(-.020, .010), eye=(1.10, 1.30, .18, -.01, .0), iris=.9, tone=(.8, .5, .8, 1, 1), paint=dict(liner=(2, 3, 4, 3), under=(3, 3, 3, 2), brow_w=(15, 14, 3), brow_dy=.012, mono=1, lipk=(.25, .2), mouthline=(10, 9, 6)), tex=dict(iris=(236, 116, 20), white=(248, 214, 110), r=.19, pupil=.06)),
+ varka=dict(lids='glare', gaze=(-.020, .010), eye=(1.0, 1.05, .24, -.02, .0), iris=.85, tone=(.8, .5, .8, 1, 1), paint=dict(liner=(2, 3, 4, 3), under=(3, 3, 3, 2), brow_w=(15, 14, 3), brow_dy=.012, mono=1, lipk=(.25, .2), mouthline=(10, 9, 6)), tex=dict(iris=(236, 116, 20), white=(248, 214, 110), r=.19, pupil=.06)),
  isolde=dict(lids='almond', gaze=(-.030, .012), eye=(1.44, 1.30, .24, .0, .02), iris=1.25, tone=NONE, paint=dict(nb=.45, nostril=.5, liner=(6, 13, 16, 12), lcol=(26, 14, 8), wing=1.8, under=(2, 3, 4, 5), brow=(66, 34, 14), brow_w=(16, 18, 4), brow_dy=.006, socket=.2, mouthline=(3, 4, 5)), tex=dict(iris=(112, 190, 36), white=(214, 226, 140), r=.29, pupil=.075, ring=(40, 88, 20))),
  brannoc=dict(lids='moon', eye=(.72, 1.0, -.05, -.03, .0), iris=.8, tone=SOFT, paint=dict(liner=(1, 1, 1, 1), lcol=(120, 56, 34), under=(2, 4, 4, 2), brow_w=(26, 26, 14), brow_dy=.018, socket=.55), tex=dict(iris=(120, 178, 214), white=(226, 206, 188), r=.17, pupil=.06)),
  tamsin=dict(lids='bold', gaze=(-.078, .024), eye=(1.36, 1.72, .12, .0, .02), iris=1.25, tone=NONE, paint=dict(nb=.45, nostril=.5, liner=(6, 14, 17, 12), lcol=(26, 10, 8), wing=1.3, under=(2, 3, 4, 4), brow=(136, 42, 14), brow_w=(22, 21, 5), brow_dy=.008, socket=.1, lipk=(.95, .95), mouthline=(3, 4, 4)), tex=dict(iris=(82, 114, 28), white=(250, 240, 214), r=.215, pupil=.095, ring=(38, 50, 14))),
@@ -44,7 +44,7 @@ SHOT = dict(
  odo=(24, .10, 5.4, 1.95, (.12, .22, .1)),
  pell=(38, .25, 5.8, 1.95, (.34, .16, .3)),
  isolde=(34, -.25, 5.6, 1.98, (.16, .18, .1)),
- varka=(26, -.36, 5.4, 2.16, (.02, .14, .1)),
+ varka=(27, -.30, 5.4, 2.22, (.0, .13, .1)),
  brannoc=(18, -.20, 5.6, 2.15, (.02, -.18, .2)))
 """How much wider and shorter a head is than first drawn, measured against its painting (eyes to chin against the width of the face)"""
-FIT = dict(varka=(1.06, .88), isolde=(1.07, .86), brannoc=(1.04, .92), tamsin=(1.06, .88), oriel=(1.08, .84), nyx=(1.08, .85), brenna=(1.05, .91), odo=(1.03, .93), pell=(1.03, .92))
+FIT = dict(varka=(1.10, .88), isolde=(1.07, .86), brannoc=(1.04, .92), tamsin=(1.06, .88), oriel=(1.08, .84), nyx=(1.08, .85), brenna=(1.05, .91), odo=(1.03, .93), pell=(1.03, .92))

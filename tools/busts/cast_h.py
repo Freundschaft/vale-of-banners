@@ -1,10 +1,10 @@
 from brush import *
 def varka(U):
-    sk = skin((122, 146, 46), (.8, .9, .4)); sk['edge'] = bl(sk['base'], sk['D'], .62)
-    F = Face(U, sk, blush=0, hollow=.7, brow=(16, 12, 8), brow_w=(17, 19, 7), socket=.95, bag=.9, lips=((66, 78, 30), (122, 134, 66)), lipk=(.8, .7), edge=.85, edge_col=sk['edge'], jawk=.30, nose_col=(134, 150, 60), frown=1, mouthline=(6, 6, 6)); f = F.f
+    sk = skin((134, 146, 40), (.8, .9, .4)); sk['edge'] = bl(sk['base'], sk['D'], .62)
+    F = Face(U, sk, blush=0, hollow=.7, brow=(16, 12, 8), brow_w=(17, 19, 7), socket=.6, bag=.9, lips=((66, 78, 30), (122, 134, 66)), lipk=(.8, .7), edge=.85, edge_col=sk['edge'], jawk=.30, nose_col=(134, 150, 60), frown=1, mouthline=(6, 6, 6)); f = F.f
     x = U["e2'"][0]; f.poly([(x - .028, .98), (x + .030, .98), (x + .020, U["n3'"][1]), (x - .018, U["n3'"][1] + .03)], (222, 214, 190), .72, 2); hy = U["e2'"][1]; f.line([(x - .035, hy + .010), (x + .035, hy + .010)], (12, 8, 6), 1, 2, 8)
     p = U['c2']; f.line([off(p, -.05, .01), off(p, .03, -.055)], (54, 26, 18), .9, 1.2, [2, 5]); f.line([off(p, -.05, .018), off(p, .03, -.047)], (164, 150, 92), .8, 1, 2)
-    F.done(); bald('skin', sk); throat(sk); ear(sk, (92, 70, 34)); eye((226, 120, 20), (206, 184, 130), r=.20); mouth('fangs', kind='fangs'); bone(col=(236, 220, 180)); bone('pads', (196, 182, 146)); leather(); silk('hair', (112, 74, 52)); fur(); cloth('chest', (70, 88, 34))
+    F.done(); bald('skin', sk); throat(sk); ear(sk, (92, 70, 34)); eye((226, 120, 20), (206, 184, 130), r=.20); mouth('fangs', kind='fangs'); bone(col=(255, 230, 172), dark=.6); bone('pads', (196, 182, 146)); leather('tie', (186, 104, 48)); silk('hair', (80, 54, 40)); fur(col=(74, 47, 33)); cloth('chest', (70, 88, 34))
 def isolde(U):
     sk = skin((228, 156, 110)); sk['edge'] = bl(sk['base'], sk['D'], .62)
     F = Face(U, sk, blush=.2, hollow=.35, bone=.6, socket=.55, brow=(60, 34, 14), brow_w=(6, 9, 3), liner=(3, 7, 9, 6), wing=1.1, bag=.2, fold=.3, lips=((136, 48, 38), (190, 84, 66)), edge=.85, edge_col=sk['edge'], jawk=.30, frown=.15, crease=.45, shade=.42); f = F.f

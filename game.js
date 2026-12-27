@@ -3494,10 +3494,21 @@ async function start(d) {
     hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
     unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
-  let got = 0, built = 0; const show = () => prep(got < 1 ? 'Loading the valley…' : 'Building the valley…', 0.6 * got + 0.4 * built);
+  let got = 0, built = 0; const show = () => {
+    const f = 0.6 * got + 0.4 * built; prep(`${got < 1 ? 'Loading' : 'Building'} the valley… ${Math.round(f * 100)}%`, f);
+    if (TOUCH) try { localStorage.setItem('vob.load', Math.round(f * 100)); } catch (e) {}   // taken away once the valley stands: if it is still there next time, the phone gave up at that point
+  };
+  if (TOUCH) try { const at = localStorage.getItem('vob.load'); if (at) $('ver').textContent += ` · last time loading stopped at ${at}%`; } catch (e) {}
   const art = R3.loadArt((n, of) => { got = n / of; show(); });   // the ground is shaped while the models are still on their way
   await painted(); await breath();
-  await buildValley(f => { built = f; show(); return breath(); }, art);
+  if (TOUCH) await art;   // phones: one heavy thing at a time
+  try { await buildValley(f => { built = f; show(); return breath(); }, art); }
+  catch (e) {   // say so instead of standing still; an app on the home screen has no reload button, so a tap does it
+    console.error(e); prep(`The valley could not be built (${Math.round((0.6 * got + 0.4 * built) * 100)}%: ${e && e.message || e}). Tap here to try again.`, 0.6 * got + 0.4 * built);
+    for (const id of ['prepT', 'prepT2']) { $(id).style.cursor = 'pointer'; $(id).addEventListener('click', () => location.reload()); }
+    return;
+  }
+  try { localStorage.removeItem('vob.load'); } catch (e) {}
   ready = true; $('prep').hidden = true; $('prepOv').hidden = true;
   for (const u of Object.keys(PAINTED).map(IC).concat(Object.values(imgs.unit), Object.values(imgs.bld))) { const i = new Image(); i.src = u; imgs.kept = (imgs.kept || []).concat(i); }   // so a shop opens without blinking
   // only restore saves made with the items version (heroes carry an items field)

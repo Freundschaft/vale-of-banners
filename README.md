@@ -31,6 +31,7 @@ All models and ground textures are made ahead of time by our own scripts and loa
 1. `python tools/art/serve.py` (serves the game folder on port 8750 and lets the build page write into `assets/`)
 2. Open http://127.0.0.1:8750/tools/art/build.html to look at the models, then press **Save all to assets/**.
 3. `python -I tools/art/squeeze.py assets/models/*.glb` makes the model files smaller for the download.
+4. `python -I tools/art/phone.py` writes the files for phones (`assets/models/phone`), with smaller pictures.
 
 Before every release, `python -I tools/stamp.py` notes which files in `assets/` changed, so that browsers load only those again.
 

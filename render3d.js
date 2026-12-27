@@ -130,14 +130,10 @@ const GROUND_TEX = ['grass', 'dirt', 'cobble', 'mud', 'rock', 'water'];
 const artMats = new Map();
 // loaded models get the same lighting and fog of war as everything else
 const LITE = document.documentElement.classList.contains('touch');   // phones and tablets: less memory and a weaker graphics chip
-function shrink(map) {
-  const i = map.image; if (!LITE || !i || map.userData && map.userData.half || i.width < 1024) return;
-  const c = document.createElement('canvas'); c.width = i.width / 2; c.height = i.height / 2; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); map.image = c; if (i.close) i.close();
-}
 function artMaterial(old) {
   const map = old && old.map; const key = map ? map.uuid : 'plain:' + (old && old.color ? old.color.getHex() : 0);
   if (!artMats.has(key)) {
-    if (map) { shrink(map); map.encoding = T.LinearEncoding; map.anisotropy = LITE ? 2 : 4; map.needsUpdate = true; }
+    if (map) { map.encoding = T.LinearEncoding; map.anisotropy = LITE ? 2 : 4; map.needsUpdate = true; }
     const m = fogPatch(new T.MeshLambertMaterial({map: map || null, color: map ? 0xffffff : (old && old.color ? old.color : 0xffffff), side: old ? old.side : T.FrontSide}));
     if (old && old.emissive) m.emissive = old.emissive.clone();
     artMats.set(key, m);
@@ -267,12 +263,14 @@ function loadArt(onProg) {
   const ps = [];
   if (T.GLTFLoader) {
     const L = new T.GLTFLoader();
-    for (const [k, url] of Object.entries(ART_FILES)) ps.push(new Promise(ok => L.load(AV(url), gl => {
+    // phones have files of their own with smaller pictures (tools/art/phone.py), unpacked one after the other: an iPhone runs out of memory otherwise
+    let turn = Promise.resolve();
+    for (const [k, url] of Object.entries(ART_FILES)) ps.push(turn = (LITE ? turn : Promise.resolve()).then(() => new Promise(ok => L.load(AV(LITE ? url.replace('models/', 'models/phone/') : url), gl => {
       const sc = gl.scene; sc.traverse(o => { if (o.isMesh) { if (/^banner/.test(o.name)) bannerMesh(o); else if (/^green/.test(o.name)) leafMesh(o); else o.material = artMaterial(o.material); o.castShadow = true; } });
       if (k === 'units' || k === 'heroes' || k === 'buildings' || k === 'nature') unpack(sc);
       else { if (sc.children[0]) Object.assign(sc.userData, sc.children[0].userData); ART[k] = sc; }   // top, lean, crouch
       tick(); ok();
-    }, undefined, () => { tick(); ok(); })));
+    }, undefined, () => { tick(); ok(); }))));
   }
   const TL = new T.TextureLoader();
   for (const k of GROUND_TEX) ps.push(new Promise(ok => TL.load(AV('assets/tex/' + k + '.jpg'), t => {
@@ -1477,7 +1475,7 @@ function buildWater() {
 async function buildTerrain(step) {
   terrainCanvas = buildTerrainCanvas(0.125, true);
   await step(0.2);
-  const tex = new T.CanvasTexture(buildTerrainCanvas(TS)); tex.anisotropy = 8;
+  const tex = new T.CanvasTexture(buildTerrainCanvas(LITE ? 0.35 : TS)); tex.anisotropy = 8;
   const W = C.MW + PAD * 2, Hh = C.MH + PAD * 2;
   await step(0.4);
   splatTex = new T.CanvasTexture(buildSplat()); groundU.splat.value = splatTex; groundU.worldK.value.set(C.MW, C.MH);

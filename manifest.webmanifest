@@ -1,0 +1,2 @@
+{"name": "Vale of Banners", "short_name": "Vale of Banners", "description": "Lead a hero, raise an army and push three lanes. A strategy game for the browser.", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "landscape", "background_color": "#0c0907", "theme_color": "#0c0907",
+ "icons": [{"src": "assets/brand/app-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "assets/brand/app-512.png", "sizes": "512x512", "type": "image/png"}]}

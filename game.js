@@ -3494,6 +3494,10 @@ async function start(d) {
     hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
     unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
+  const again = () => { for (const id of ['prepT', 'prepT2']) { $(id).style.cursor = 'pointer'; $(id).addEventListener('click', () => location.reload()); } };   // an app on the home screen has no reload button, so a tap does it
+  // no 3D graphics, no game: say so before anything is loaded. The usual reason on an iPhone is Lockdown Mode
+  const gl = (() => { try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); const e = x && x.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); return !!x; } catch (e) { return false; } })();
+  if (!gl) { prep(`This browser has 3D graphics (WebGL) switched off, and the game needs them.${/iP(hone|ad|od)|Mac/.test(navigator.userAgent) ? ' Lockdown Mode does that.' : ''} Tap here to try again.`, 0); again(); return; }
   let got = 0, built = 0; const show = () => {
     const f = 0.6 * got + 0.4 * built; prep(`${got < 1 ? 'Loading' : 'Building'} the valley… ${Math.round(f * 100)}%`, f);
     if (TOUCH) try { localStorage.setItem('vob.load', Math.round(f * 100)); } catch (e) {}   // taken away once the valley stands: if it is still there next time, the phone gave up at that point
@@ -3503,10 +3507,9 @@ async function start(d) {
   await painted(); await breath();
   if (TOUCH) await art;   // phones: one heavy thing at a time
   try { await buildValley(f => { built = f; show(); return breath(); }, art); }
-  catch (e) {   // say so instead of standing still; an app on the home screen has no reload button, so a tap does it
+  catch (e) {   // say so instead of standing still
     console.error(e); prep(`The valley could not be built (${Math.round((0.6 * got + 0.4 * built) * 100)}%: ${e && e.message || e}). Tap here to try again.`, 0.6 * got + 0.4 * built);
-    for (const id of ['prepT', 'prepT2']) { $(id).style.cursor = 'pointer'; $(id).addEventListener('click', () => location.reload()); }
-    return;
+    again(); return;
   }
   try { localStorage.removeItem('vob.load'); } catch (e) {}
   ready = true; $('prep').hidden = true; $('prepOv').hidden = true;

@@ -120,7 +120,10 @@ function host(tries) {
   if (!window.Peer) { msg('Online play could not load. Reload the page.'); return; }
   resetLobby(); store.set('vale-name', myName()); msg('Opening a game…');
   sess = new N.Session(V.api, ui(), true, myName());
-  peer = N.hostPeer((c) => { code = c; msg(''); sess.pushLobby(); },
+  const s = sess;
+  // a host with a difficult router keeps nearly everybody out, so say so before friends try in vain
+  const warn = () => N.probe().then(r => { if (sess === s && s.phase === 'lobby' && r.router !== 'open' && r.router !== 'unknown' && !r.v6 && s.players.filter(p => p.conn).length === 0 && $('oFail').hidden) msg('Careful: most players will not be able to join you, because of the network you are on. Better let someone else host.'); });
+  peer = N.hostPeer((c) => { code = c; msg(''); sess.pushLobby(); warn(); },
     conn => sess && sess.accept(conn),
     t => { if (t === 'retry' && (tries || 0) < 3) host((tries || 0) + 1); else { msg(errText(t)); if (!code) resetLobby(); } },
     r => { if (sess && sess.host && sess.phase !== 'game') missed(r); });

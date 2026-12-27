@@ -3481,11 +3481,11 @@ const VALE = window.VALE = {
 // The hero screen comes first, with pictures made beforehand (tools/art/icons.js); the valley is built behind it.
 let ready = false, wantHero = null;
 const prep = (text, f) => { for (const id of ['prepT', 'prepT2']) $(id).textContent = text; for (const id of ['prepF', 'prepF2']) $(id).style.transform = `scaleX(${f})`; };
-const breath = () => new Promise(ok => { const t = setTimeout(ok, document.hidden ? 0 : 400); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });   // lets the browser paint; a hidden tab gets no frames
+const breath = () => new Promise(ok => { const t = setTimeout(ok, document.hidden ? 0 : 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); }, 0)); });   // lets the browser paint; a hidden tab gets no frames
 // waits until the hero screen is really on the screen: on a busy computer the first picture takes a while
 const painted = () => new Promise(ok => {
   if (document.hidden || performance.getEntriesByName('first-contentful-paint').length) return ok();
-  const t = setTimeout(ok, 3000);
+  const t = setTimeout(ok, 1200);
   try { new PerformanceObserver((l, o) => { if (l.getEntriesByName('first-contentful-paint').length) { o.disconnect(); clearTimeout(t); ok(); } }).observe({type: 'paint', buffered: true}); } catch (e) { clearTimeout(t); setTimeout(ok, 300); }
 });
 async function start(d) {
@@ -3494,10 +3494,9 @@ async function start(d) {
     hero: pic('hero', HEROES.map(h => h.id)), bld: pic('bld', Object.keys(BK_DEF).concat(['tower0', 'tower1', 'castle0', 'castle1'])),
     unit: pic('unit', UKEYS.concat(['wisp', 'turret', 'guardian', 'warden', 'clay', 'barkling', 'sporecap', 'shagtusk', 'cairn']))};
   renderPick();
-  await painted(); await breath();
   let got = 0, built = 0; const show = () => prep(got < 1 ? 'Loading the valley…' : 'Building the valley…', 0.6 * got + 0.4 * built);
   const art = R3.loadArt((n, of) => { got = n / of; show(); });   // the ground is shaped while the models are still on their way
-  await breath();
+  await painted(); await breath();
   await buildValley(f => { built = f; show(); return breath(); }, art);
   ready = true; $('prep').hidden = true; $('prepOv').hidden = true;
   for (const u of Object.keys(PAINTED).map(IC).concat(Object.values(imgs.unit), Object.values(imgs.bld))) { const i = new Image(); i.src = u; imgs.kept = (imgs.kept || []).concat(i); }   // so a shop opens without blinking

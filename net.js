@@ -258,15 +258,61 @@ root.ValeNet = ValeNet;
 /* ---------------- PeerJS: real connections in the browser ---------------- */
 // The relay servers PeerJS brings along are gone, so only these two are asked: they tell a player their own public address.
 const ICE = {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}], sdpSemantics: 'unified-plan'};
+// What kind of network is this? 'open': one outside port for everybody, direct connections usually work. 'shifting': the router
+// uses another port for each destination, so the address a player passes on is wrong. 'closed': no answer from outside at all.
+// Reports hold no addresses, only their kinds and numbers.
+ValeNet.probe = function (ms) {
+  return new Promise(done => {
+    let pc; const seen = {}, r = {router: 'unknown', v4: 0, v6: 0, inside: 0};
+    const end = () => {
+      const ports = Object.values(seen).map(s => s.size);
+      if (ports.length) r.router = Math.max(...ports) > 1 ? 'shifting' : 'open'; else if (!r.v6) r.router = 'closed';
+      try { pc.close(); } catch (e) { /* closed */ }
+      done(r);
+    };
+    try {
+      pc = new RTCPeerConnection(ICE); pc.createDataChannel('x');
+      pc.onicecandidate = e => {
+        const f = e.candidate && e.candidate.candidate ? e.candidate.candidate.split(' ') : null; if (!f || f[2].toLowerCase() !== 'udp') return;
+        const six = f[4].includes(':');
+        if (f[7] === 'host') r.inside++;
+        if (six && (f[7] === 'srflx' || /^[23]/.test(f[4]))) r.v6++;
+        if (!six && f[7] === 'srflx') { r.v4++; const rel = f.indexOf('rport'), k = f[4] + '|' + (rel > 0 ? f[rel + 1] : ''); (seen[k] = seen[k] || new Set()).add(f[5]); }
+      };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => {});
+    } catch (e) { r.router = 'unknown'; done(r); return; }
+    setTimeout(end, ms || 4000);
+  });
+};
+async function pairInfo(dc) {
+  const pc = dc && dc.peerConnection, r = {ice: pc ? pc.iceConnectionState : 'none', answer: pc && pc.remoteDescription ? 1 : 0, here: {}, there: {}, tries: {}};
+  const add = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  try {
+    (await pc.getStats()).forEach(x => {
+      if (x.type === 'local-candidate' || x.type === 'remote-candidate') add(x.type[0] === 'l' ? r.here : r.there, x.candidateType + (String(x.address || x.ip || '').includes(':') ? '6' : '') + (x.protocol === 'tcp' ? '-tcp' : ''));
+      if (x.type === 'candidate-pair') add(r.tries, x.state);
+    });
+  } catch (e) { /* no numbers then */ }
+  return r;
+}
+const flat = o => Object.keys(o).sort().map(k => k + ':' + o[k]).join(' ') || 'none';
+async function connReport(side, dc, probe) {
+  const [p, i] = await Promise.all([probe, pairInfo(dc)]);
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '', b = (/(Edg|OPR|Firefox|FxiOS|CriOS|Chrome|Version)\/(\d+)/.exec(ua) || []), os = (/(iPhone|iPad|Android|Windows|Mac OS X|CrOS|Linux)/.exec(ua) || [])[1] || '?';
+  const mob = typeof navigator !== 'undefined' && navigator.connection && navigator.connection.type || '';
+  return {side, router: p.router, answer: i.answer, v6: p.v6 > 0, text: `Vale of Banners connection report | ${VERSION} | ${side} | ${os} ${b[1] || '?'} ${b[2] || ''}${mob ? ' ' + mob : ''} | router ${p.router}, IPv6 ${p.v6 ? 'yes' : 'no'}, outside ${p.v4}, inside ${p.inside} | ${i.ice}, answer ${i.answer ? 'yes' : 'no'} | here ${flat(i.here)} | there ${flat(i.there)} | tries ${flat(i.tries)}`};
+}
 // Peer ids are 'vale-' plus a random code; nothing about the player travels to the PeerJS server.
 function wrap(dc) {
   const c = {dc, send: m => dc.send(m), close: () => dc.close(), onData: f => dc.on('data', f), onClose: f => { let done = 0; const g = () => { if (!done) { done = 1; f(); } }; dc.on('close', g); dc.on('error', g); }};
   return c;
 }
-ValeNet.hostPeer = function (onReady, onConn, onError) {
+ValeNet.hostPeer = function (onReady, onConn, onError, onMiss) {
   const code = rid(5), peer = new root.Peer('vale-' + code, {debug: 0, config: ICE});
   peer.on('open', () => onReady(code, peer));
-  peer.on('connection', dc => { let known = 0; dc.on('open', () => { if (!known) { known = 1; onConn(wrap(dc)); } }); });
+  peer.on('connection', dc => { let known = 0;
+    if (onMiss) setTimeout(() => { if (!known && !peer.destroyed) connReport('host', dc, ValeNet.probe()).then(r => { if (!known && !peer.destroyed) onMiss(r); }); }, 11000);
+    dc.on('open', () => { if (!known) { known = 1; onConn(wrap(dc)); } }); });
   peer.on('error', e => onError(e && e.type === 'unavailable-id' ? 'retry' : (e && e.type) || 'error', e));
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { /* the open games keep running without the signalling server */ } });
   return peer;
@@ -277,7 +323,8 @@ ValeNet.joinPeer = function (code, onConn, onError) {
   peer.on('open', () => {
     const dc = peer.connect('vale-' + code.toUpperCase(), {reliable: true});
     dc.on('open', () => { if (!opened) { opened = true; onConn(wrap(dc), peer); } });
-    setTimeout(() => { if (!opened) onError('timeout'); }, 15000);
+    let probe; setTimeout(() => { if (!opened && !peer.destroyed) probe = ValeNet.probe(); }, 10000);
+    setTimeout(() => { if (!opened && !peer.destroyed) connReport('player', dc, probe || ValeNet.probe()).then(r => { if (!opened && !peer.destroyed) onError('timeout', r); }); }, 15000);
   });
   peer.on('error', e => onError((e && e.type) || 'error', e));
   return peer;

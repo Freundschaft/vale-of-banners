@@ -11,7 +11,22 @@ const store = {
   set(k, v, ss) { try { (ss ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* private mode */ } },
   del(k, ss) { try { (ss ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* private mode */ } },
 };
-const msg = t => { $('oMsg').textContent = t || ''; };
+let report = '';
+const msg = t => { $('oMsg').textContent = t || ''; $('oFail').hidden = true; };
+// nobody can fix a router from in here, so say what is going on and what helps
+function noWay(r) {
+  msg('Found the game, but could not connect to the host.');
+  $('oWhy').textContent = r.router === 'shifting' ? 'Your network changes its address for every connection, so the host cannot reach you. This is common on mobile data and in offices.'
+    : r.router === 'closed' ? 'Your network blocks the direct connections this game needs. This is common at work and at school.'
+    : !r.answer ? 'The host did not answer. Their game may be closed, or asleep in the background.'
+    : 'Your network looks fine, so the host\'s network is probably the one that blocks the connection.';
+  report = r.text; $('oTips').hidden = false; $('oReport').textContent = 'Copy connection report'; $('oFail').hidden = false;
+}
+function missed(r) {
+  msg('Somebody found your game, but could not connect to you.');
+  $('oWhy').textContent = r.router === 'open' ? 'Your network looks fine, so it is probably theirs. They can try another network.' : 'Your network makes it hard for others to reach you. Let someone else host the game.';
+  report = r.text; $('oTips').hidden = true; $('oReport').textContent = 'Copy connection report'; $('oFail').hidden = false;
+}
 const myName = () => ($('oName').value.trim() || 'Player').slice(0, 20);
 
 function ui() {
@@ -98,7 +113,6 @@ const ERR = {
   network: 'Could not reach the matchmaking server. Check your internet connection.',
   'server-error': 'The matchmaking server is not answering. Try again in a minute.',
   'browser-incompatible': 'This browser cannot play online. Try a current Chrome, Firefox, Edge or Safari.',
-  timeout: 'Found the game but could not connect to the host. A strict network (work, school, some mobile carriers) may block it.',
 };
 const errText = t => ERR[t] || 'Something went wrong with the connection (' + t + '). Try again.';
 
@@ -108,7 +122,8 @@ function host(tries) {
   sess = new N.Session(V.api, ui(), true, myName());
   peer = N.hostPeer((c) => { code = c; msg(''); sess.pushLobby(); },
     conn => sess && sess.accept(conn),
-    t => { if (t === 'retry' && (tries || 0) < 3) host((tries || 0) + 1); else { msg(errText(t)); if (!code) resetLobby(); } });
+    t => { if (t === 'retry' && (tries || 0) < 3) host((tries || 0) + 1); else { msg(errText(t)); if (!code) resetLobby(); } },
+    r => { if (sess && sess.host && sess.phase !== 'game') missed(r); });
 }
 function join(c, token) {
   if (!window.Peer) { msg('Online play could not load. Reload the page.'); return; }
@@ -117,7 +132,7 @@ function join(c, token) {
   resetLobby(); store.set('vale-name', myName()); msg('Joining ' + c + '…'); code = c;
   sess = new N.Session(V.api, ui(), false, myName());
   const s = sess;
-  peer = N.joinPeer(c, conn => { if (sess !== s) return; msg(''); s.join(conn, token); }, t => { if (sess !== s) return; resetLobby(); msg(errText(t)); });
+  peer = N.joinPeer(c, conn => { if (sess !== s) return; msg(''); s.join(conn, token); }, (t, r) => { if (sess !== s) return; resetLobby(); if (t === 'timeout') noWay(r); else msg(errText(t)); });
 }
 
 // runs once at load (game.js has already drawn the hero list by now)
@@ -168,6 +183,9 @@ $('oRejoin').addEventListener('click', () => { try { const r = JSON.parse(store.
 $('mRejoin').addEventListener('click', () => { V.menuStep('online'); $('oRejoin').click(); });
 $('mOnline').addEventListener('click', () => { msg(''); watchList(); });
 V.onBack = () => { if (sess) resetLobby(); msg(''); };   // also stops an attempt to join
+$('oReport').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(report); $('oReport').textContent = 'Copied'; } catch (e) { window.prompt('Copy this report:', report); }
+});
 $('oLeave').addEventListener('click', () => { store.del('vale-rejoin', true); resetLobby(); msg(''); });
 $('oGo').addEventListener('click', () => { if (sess && sess.host) { sess.startGame(); if (GL) GL.announce(null); } });
 $('oCopy').addEventListener('click', async () => {

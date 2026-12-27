@@ -1,8 +1,27 @@
-# Vale of Banners
+<h1 align="center"><img src="assets/brand/icon.svg" width="96" alt=""><br>Vale of Banners</h1>
 
-A browser strategy game in the style of a classic AOS map: two teams of five heroes, each hero buys soldiers at barracks that march down three lanes. Destroy the enemy castle to win.
+<p align="center"><a href="https://freundschaft.github.io/vale-of-banners/"><img src="assets/brand/preview.jpg" width="800" alt="Vale of Banners: play free now in your browser"></a></p>
 
-Play: https://freundschaft.github.io/vale-of-banners/
+<p align="center"><b><a href="https://freundschaft.github.io/vale-of-banners/">Play it in your browser</a></b> · free, no download, no account</p>
+
+A browser strategy game in the style of a classic AOS map: two teams of five heroes, each hero buys soldiers at barracks that march down three lanes. Destroy the enemy castle to win. Play alone with the AI or online with up to ten players.
+
+| A clash by the river | An attack on the towers at dusk |
+|---|---|
+| ![Varka and Brannoc fight by the river](docs/river-battle.jpg) | ![Varka attacks two towers in the evening](docs/tower-attack.jpg) |
+| **Choosing a hero** | **On a phone** |
+| ![The hero screen with ten portraits](docs/heroes.jpg) | ![The game on a phone with touch controls](docs/phone.jpg) |
+
+## The heroes
+
+<table>
+<tr><td align="center"><img src="assets/portraits/varka.webp" width="140" alt="Varka"><br><b>Varka</b><br>Orc</td><td align="center"><img src="assets/portraits/brannoc.webp" width="140" alt="Brannoc"><br><b>Brannoc</b><br>Dwarf</td><td align="center"><img src="assets/portraits/oriel.webp" width="140" alt="Oriel"><br><b>Oriel</b><br>Celestial</td><td align="center"><img src="assets/portraits/quill.webp" width="140" alt="Quill"><br><b>Quill</b><br>Ravenfolk</td><td align="center"><img src="assets/portraits/brenna.webp" width="140" alt="Brenna"><br><b>Brenna</b><br>Cinderborn</td></tr>
+<tr><td align="center"><img src="assets/portraits/isolde.webp" width="140" alt="Isolde"><br><b>Isolde</b><br>Elf</td><td align="center"><img src="assets/portraits/tamsin.webp" width="140" alt="Tamsin"><br><b>Tamsin</b><br>Human</td><td align="center"><img src="assets/portraits/pell.webp" width="140" alt="Pell"><br><b>Pell</b><br>Stagfolk</td><td align="center"><img src="assets/portraits/nyx.webp" width="140" alt="Nyx"><br><b>Nyx</b><br>Demon</td><td align="center"><img src="assets/portraits/odo.webp" width="140" alt="Odo"><br><b>Odo</b><br>Gnome</td></tr>
+</table>
+
+Any hero can learn any skill, so every match can be played differently.
+
+## Phones and feedback
 
 On a phone or tablet: hold it sideways (on iPhones and iPads the game turns itself; for full screen there, add it to the home screen). The left thumb walks with a stick; the right thumb attacks and casts (tap a skill, or pull it to aim and let go; pull the attack button towards an enemy, or tap an enemy hero's portrait, to choose whom to attack). Pinch to zoom.
 

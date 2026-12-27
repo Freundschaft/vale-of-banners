@@ -32,9 +32,15 @@ function ui() {
     },
     ended(why) {
       $('waitOv').hidden = true;
-      if (V.G && !V.G.over && sess && why === 'host') { $('hostGone').hidden = false; }
-      else { resetLobby(); msg('The host closed the game.'); }
-      store.del('vale-rejoin', true); showRejoin();
+      // host: the host said goodbye. lost: silence, so the game may well go on without this player, who can come back
+      if (why === 'host') store.del('vale-rejoin', true);
+      if (V.G && !V.G.over && sess) {
+        const back = why === 'lost' && !!store.get('vale-rejoin', true);
+        $('goneH').textContent = back ? 'Connection lost' : 'The host left';
+        $('goneT').textContent = back ? 'The others may still be playing, and the AI looks after your hero. You can go back in, or finish this battle alone against the AI.' : 'The online game has ended. You can finish this battle against the AI.';
+        $('goBack').hidden = !back; $('hostGone').hidden = false;
+      } else { resetLobby(); msg(why === 'host' ? 'The host closed the game.' : 'The connection to the host was lost.'); }
+      showRejoin();
     },
     error(t) { msg(t); },
     status(t) { if (t) msg(t); },
@@ -121,6 +127,8 @@ function onLoad() {
   const q = new URLSearchParams(location.search).get('join');
   if (q) { V.menuStep('online'); $('oCode').value = q.toUpperCase().slice(0, 5); msg('You were invited to an online game. Enter your name and press Join.'); $('oName').focus(); }
   showRejoin();
+  // back into a game after a lost connection: once the valley stands, because everyone waits for a player who is still loading
+  if (store.get('vale-back', true)) { store.del('vale-back', true); const t = setInterval(() => { if ($('prep').hidden) { clearInterval(t); if (!sess && !$('mRejoin').hidden) $('mRejoin').click(); } }, 200); }
 }
 // the list of open games: watched only in the multiplayer menu
 function drawGames(list) {
@@ -169,8 +177,9 @@ $('oCopy').addEventListener('click', async () => {
 });
 for (const t of [0, 1]) $('oT' + t).addEventListener('click', e => { const b = e.target.closest('.oseat'); if (b && !b.disabled && sess) sess.want({team: +b.dataset.team, slot: +b.dataset.slot}); });
 $('waitDrop').addEventListener('click', () => { if (sess && sess.host) sess.dropWaiting(); $('waitDrop').hidden = true; });
-$('goSolo').addEventListener('click', () => { $('hostGone').hidden = true; V.goSolo(); sess = null; resetLobby(); });
-$('goMenu').addEventListener('click', () => { $('hostGone').hidden = true; $('quitBtn').click(); });
+$('goBack').addEventListener('click', () => { store.set('vale-back', '1', true); location.reload(); });
+$('goSolo').addEventListener('click', () => { store.del('vale-rejoin', true); $('hostGone').hidden = true; V.goSolo(); sess = null; resetLobby(); });
+$('goMenu').addEventListener('click', () => { store.del('vale-rejoin', true); $('hostGone').hidden = true; $('quitBtn').click(); });
 addEventListener('pagehide', () => { if (sess) sess.bye(); });
 onLoad();
 })();

@@ -2052,10 +2052,14 @@ function heroUpdate(h, dt) {
 
 /* ---------- headless export ---------- */
 // the whole game as plain data, for a player who joins late or fell out of step: G plus what each side can see
-function snapshot() { return {g: JSON.stringify(G), vis: [Array.from(VIS[0]), Array.from(VIS[1])]}; }
+// The sight map travels as short text (value x how often, one after the other): PeerJS packs a list by calling itself once per entry,
+// and a list as long as this one made it fail without a word, so nobody could come back into a game.
+const packVis = v => { const o = []; for (let i = 0, j; i < v.length; i = j) { j = i + 1; while (j < v.length && v[j] === v[i]) j++; o.push(v[i] + 'x' + (j - i)); } return o.join(); };
+const unpackVis = (t, v) => { let i = 0; for (const r of t.split(',')) { const [a, n] = r.split('x'); v.fill(+a, i, i += +n); } };
+function snapshot() { return {g: JSON.stringify(G), vis: [packVis(VIS[0]), packVis(VIS[1])]}; }
 function restore(s) {
   G = JSON.parse(s.g); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
-  VIS[0].set(s.vis[0]); VIS[1].set(s.vis[1]); rebuildBlk(); return G;
+  unpackVis(s.vis[0], VIS[0]); unpackVis(s.vis[1], VIS[1]); rebuildBlk(); return G;
 }
 if (typeof module !== 'undefined') module.exports = {TYPES, typesOf, hurt, snapshot, restore, setMe: id => { G.me = id; }, queueCmd, command, stateHash, setCmdHook: f => { cmdHook = f; }, add, VIS, computeVision, markSight, FTREE, FGH, UT, UOF, BK_DEF, rebuildBlk, findPath, blockedAt, TREES, OBS, hourOf, isNight, daylight, creepLvl, buyItem, useItem, sellItem, ITEMS, newGame, update, cast, learn, canLearn, aiLearn, tierOf, buyUnit, buyRelic, forget, buyPoint, NEUT, TEACH, hdef, get G() { return G; }, me, SK, HEROES};
 if (typeof document === 'undefined') return;

@@ -5,7 +5,7 @@
    The core (Session) knows nothing about PeerJS or the page, so it can be tested with fake connections in Node. */
 (function (root) {
 'use strict';
-const VERSION = 'vale-mp-20';
+const VERSION = 'vale-mp-21';
 const TPT = 2;          // ticks per turn (15 turns a second)
 const DELAY = 3;        // a turn's commands run this many turns after it is sent
 const HASH_EVERY = 90;  // compare game fingerprints every 3 seconds
@@ -45,7 +45,7 @@ S.accept = function (conn) {   // a new connection reached the host
   conn.onData(m => this.fromPlayer(conn, m));
   conn.onClose(() => this.lost(conn));
 };
-S.send1 = function (p, m) { if (p.conn && p.on) try { p.conn.send(m); } catch (e) { /* the close handler deals with it */ } };
+S.send1 = function (p, m) { if (p.conn && p.on) try { p.conn.send(m); } catch (e) { console.error('could not send', m.t, e); } };   // a closed connection is dealt with by its close handler
 S.toAll = function (m) { for (const p of this.players) if (p.pid !== this.me) this.send1(p, m); };
 S.freeSlot = function (team) { for (let s = 0; s < 5; s++) if (!this.players.some(p => p.team === team && p.slot === s)) return s; return -1; };
 S.pushLobby = function () { const v = this.lobbyView(); this.toAll({t: 'lobby', players: v}); this._ui('lobby', v, this.me, this); };
@@ -123,7 +123,7 @@ S.rejoin = function (p) {
 // the host's clock: one turn every TPT ticks of real time, unless someone has fallen too far behind
 S.pump = function (dt) {
   if (!this.host) {   // a player: a host that has gone quiet for 12 seconds is gone
-    if (this.phase === 'game' && this.heard && Date.now() - this.heard > 12000) { this.phase = 'ended'; this._ui('ended', 'host', this); }
+    if (this.phase === 'game' && this.heard && Date.now() - this.heard > 12000) { this.phase = 'ended'; this._ui('ended', 'lost', this); }
     return;
   }
   if (this.phase !== 'game') return;
@@ -220,7 +220,7 @@ S.leave = function () {
 S.join = function (conn, token) {
   this.conn = conn; this.token = token || null;
   conn.onData(m => this.fromHost(m));
-  conn.onClose(() => { if (this.phase !== 'ended') { this.phase = 'ended'; this._ui('ended', 'host', this); } });
+  conn.onClose(() => { if (this.phase !== 'ended') { this.phase = 'ended'; this._ui('ended', 'lost', this); } });   // no goodbye: perhaps only this player's connection failed
   conn.send({t: 'hello', v: VERSION, name: this.name, token: this.token});
 };
 S.fromHost = function (m) {

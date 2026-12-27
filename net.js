@@ -138,7 +138,7 @@ S.pump = function (dt) {
   const ids = behind.filter(p => p.on).map(p => p.pid);
   if (ids.join() !== this.waitingFor.join()) {
     this.waitingFor = ids; this.waitSince = Date.now();
-    const names = behind.map(p => p.name); this.toAll({t: 'wait', names}); this._ui('waiting', names, this);
+    const names = behind.filter(p => p.on).map(p => p.name); this.toAll({t: 'wait', names}); this._ui('waiting', names, this);
   }
   if (ids.length) return;
   // the host's own copy runs in real time; it releases turns as it goes, always keeping DELAY+1 turns in hand,

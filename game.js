@@ -1121,6 +1121,7 @@ function freeSlot(h, id) {
 // New skills are taught at the shops by the fountain; what a hero knows already can be raised anywhere.
 function canLearn(h, id) {
   const s = SK[id], kind = SKK(id); if (!kind) return 'Nobody can teach that.';
+  if (G.tut && tierOf(h, id)) return `You know ${SK[id].n} now. Keep the other points for the next skill.`;
   if (G.tut && G.tutOk && G.tutOk !== id) return `One thing at a time: learn ${SK[G.tutOk].n} first.`;
   const t = tierOf(h, id);
   if (t >= MAXL(id)) return `${s.n} is already at its highest level.`;
@@ -1146,6 +1147,7 @@ function learn(h, id) {
 }
 const refundOf = (h, id) => Math.floor(tierOf(h, id) * PTS(id) / 2);
 function forget(h, id) {
+  if (G.tut) return 'You still need that skill for this lesson.';
   if (!tierOf(h, id)) return 'You have not learned that.';
   if (!atFountain(h)) return 'You can only forget skills at your fountain.';
   h.ap += refundOf(h, id); h.skills = h.skills.filter(x => x.id !== id); refreshHero(h);

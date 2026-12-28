@@ -39,11 +39,11 @@ const LESSONS = [
     {d: 'The <b>Hall of Arms</b> teaches fighting. It stands in our base, just above the fountain. <b>Left-click</b> it.', m: 'The <b>Hall of Arms</b> teaches fighting. Go home to our base and open <b>Shops</b> under the map.', todo: 'Open the Hall of Arms',
       at: m => TOUCH && taught(m) ? null : P().shops[0].arms, btn: 1, ok: m => VALE.sel === 'arms' && taught(m)},
     {d: 'Everything it teaches is at the <b>bottom right</b>. Point at a picture to read what it does. Click <b>Whirl</b>: it hits everyone around you.', m: 'These are its skills. Tap <b>Whirl</b> once to read what it does, and once more to learn it: it hits everyone around you.', todo: 'Learn Whirl for 2 skill points', only: 'whirl',
-      hot: c => c.buy === 's:whirl', at: m => VALE.sel === 'arms' || TOUCH && taught(m) ? null : P().shops[0].arms, btn: 1, ok: m => tier(m, 'whirl') > 0},
+      hot: c => c.buy === 's:whirl', at: m => taught(m) && (TOUCH || VALE.sel === 'arms') ? null : P().shops[0].arms, btn: 1, ok: m => tier(m, 'whirl') > 0},
     {d: () => `Whirl is now on ${K(keyOf('whirl'))}. It costs mana, the blue bar, and needs 8 seconds before you can use it again. Stand <b>between the dummies</b>, then press ${K(keyOf('whirl'))}.`, m: 'Whirl is now beside the attack button. It costs mana (the blue bar) and needs 8 seconds to come back. Stand <b>between the dummies</b> and tap it.', todo: 'Hit the dummies with Whirl',
       on: () => { VALE.select('hero'); straw(PLAZA, 55); }, tick: again(PLAZA, 55, 'whirl'), hot: c => c.slot !== undefined && c.slot === (me().skills.find(s => s.id === 'whirl') || {}).s, at: m => near(m, {x: 573, y: 2862}, 60) ? null : {x: 573, y: 2862}, ok: hitBy('whirl')},
     {d: 'Ha, straw everywhere! You have 2 points left. Some skills need <b>aiming</b>. Click the Hall of Arms again and learn <b>Lunge</b>, a leap into the enemy.', m: 'Ha, straw everywhere! You have 2 points left. Some skills need <b>aiming</b>. Open <b>Shops</b> again and learn <b>Lunge</b>, a leap into the enemy.', todo: 'Learn Lunge for 2 skill points', only: 'lunge',
-      hot: c => c.buy === 's:lunge', at: m => VALE.sel === 'arms' || TOUCH && taught(m) ? null : P().shops[0].arms, btn: 1, ok: m => tier(m, 'lunge') > 0},
+      hot: c => c.buy === 's:lunge', at: m => taught(m) && (TOUCH || VALE.sel === 'arms') ? null : P().shops[0].arms, btn: 1, ok: m => tier(m, 'lunge') > 0},
     {d: () => `New dummies, down beside the castle! Press ${K(keyOf('lunge'))}: a circle shows where you will land. Move it onto them and <b>left-click</b>.`, m: 'New dummies, down beside the castle! <b>Pull</b> the Lunge button towards them: a circle shows where you will land. Let go to jump.', todo: 'Leap into the dummies with Lunge',
       on: () => { VALE.select('hero'); straw(YARD, 40); }, tick: again(YARD, 40, 'lunge'), hot: c => c.slot !== undefined && c.slot === (me().skills.find(s => s.id === 'lunge') || {}).s, at: () => ({x: 612, y: 2993}), ok: hitBy('lunge')},
     {d: 'Now you fight like a hero! From here on it gets serious: soldiers, gold and towers. <b>Those lessons are still being built</b>, but this is enough to try a real match.', go: 'Play a real match', end: 1},
@@ -62,6 +62,7 @@ function begin(l) {
 function open(l, n) {
   L = l; i = n; since = performance.now(); done = 0; const s = step(), G = VALE.G, m = me();
   G.tutOk = s.only || (tier(m, 'whirl') ? 'lunge' : 'whirl');   // the points are meant for these two
+  if (s.only && !tier(m, s.only)) m.ap = Math.max(m.ap, 2);   // never stuck for want of points
   if (s.on) s.on(m);
   // the camera flies while he talks, and comes home afterwards
   if (s.cam) { const from = camAt || {x: m.x, y: m.y}, to = s.cam(); fly = {pts: s.road ? along(from, to) : [from, to], t: 0}; fly.len = size(fly.pts); fly.dur = Math.min(5, 0.8 + fly.len / 900); VALE.reveal = true; }
@@ -110,6 +111,7 @@ setInterval(() => {
     if (q.y < h && q.y > b.offsetTop - 90 && (R ? q.x > innerWidth - w : q.x < w)) b.classList.toggle('right', !R);
   }
   if (!s.todo) return;
+  if (s.only && !done) { const q = taught(m) ? s.todo : 'Too far away: walk back to the Hall of Arms'; if ($('tutQ').textContent !== q) $('tutQ').textContent = q; }
   // a moment to enjoy it, then on
   if (!done && performance.now() - since > 600 && s.ok(m)) { done = performance.now(); $('tut').classList.add('good'); $('tutQ').textContent = '✓ ' + s.todo; R3.sfx('level'); }
   if (done && performance.now() - done > 1300) next();

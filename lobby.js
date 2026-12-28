@@ -19,12 +19,12 @@ function noWay(r) {
   $('oWhy').textContent = r.router === 'shifting' ? 'Your network changes its address for every connection, so the host cannot reach you. This is common on mobile data and in offices.'
     : r.router === 'closed' ? 'Your network blocks the direct connections this game needs. This is common at work and at school.'
     : !r.answer ? 'The host did not answer. Their game may be closed, or asleep in the background.'
-    : 'Your network looks fine, so the host\'s network is probably the one that blocks the connection.';
+    : 'We found no problem with your network. It may be the host\'s, or one of the two blocks the connection in a way we cannot see.';
   report = r.text; $('oTips').hidden = false; $('oReport').textContent = 'Copy connection report'; $('oFail').hidden = false;
 }
 function missed(r) {
   msg('Somebody found your game, but could not connect to you.');
-  $('oWhy').textContent = r.router === 'open' ? 'Your network looks fine, so it is probably theirs. They can try another network.' : 'Your network makes it hard for others to reach you. Let someone else host the game.';
+  $('oWhy').textContent = r.router === 'open' ? 'We found no problem with your network, so it may be theirs. They can try another network. If nobody can join, let someone else host.' : 'Your network makes it hard for others to reach you. Let someone else host the game.';
   report = r.text; $('oTips').hidden = true; $('oReport').textContent = 'Copy connection report'; $('oFail').hidden = false;
 }
 const myName = () => ($('oName').value.trim() || 'Player').slice(0, 20);

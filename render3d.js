@@ -233,10 +233,19 @@ function windowShine(o) {
   }
   const m = new T.Points(shineGeo.get(o.geometry), shineMat); m.renderOrder = 4; return m;
 }
+// moving parts of buildings, turned just before they are drawn: cogs tick on by one tooth, rings circle around a crystal
+let moveT = 0;
+function turn() {
+  const {cog, ring} = this.userData;
+  if (cog) { const u = moveT / 0.9, k = Math.floor(u), f = Math.min(1, (u - k) / 0.55), e = 1 + 2.2 * Math.pow(f - 1, 3) + 1.2 * Math.pow(f - 1, 2); this.rotation[cog[0]] = (k + e) * cog[1] % (PI * 2); }   // a little past the tooth, and back
+  else { this.rotation.order = 'YXZ'; this.rotation.y = moveT * ring[0]; this.rotation.x = moveT * ring[1]; }
+  this.updateMatrix(); this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+}
 function artBld(key, team) {
   const src = ART[key]; if (!src) return null;
   const g = src.clone(true), d = src.userData;
   g.traverse(o => { if (o.isMesh && !/^(banner|green)/.test(o.name)) o.material = /^window/.test(o.name) ? litGlass(o.material) : litWall(o.material); });
+  g.traverse(o => { if (o.userData.cog || o.userData.ring) o.onBeforeRender = turn; });
   const panes = []; g.traverse(o => { if (o.isMesh && /^window/.test(o.name)) panes.push(o); }); for (const o of panes) g.add(windowShine(o));
   for (const f of d.flags || []) flag(g, ...f);
   for (const [k, x, y, z, r, c] of d.fx || []) { const m = glowAt(g, x, y, z, r, c); if (k !== 'glow') shopGlows.push({m, [k]: 1, team, y}); }
@@ -1946,7 +1955,7 @@ function lerpAngle(a, b, t) { let d = ((b - a + PI) % (PI * 2) + PI * 2) % (PI *
 
 function frame(G, meId, dt, nowSec) {
   if (!started) return;
-  now = nowSec;
+  now = nowSec; moveT += dt;
   // a new game (not just a new view of the same one) starts the scene over
   const gid = G ? G.gid : null;
   if (gid !== lastGid) { jump = true; resetViews(); lastGid = gid; lastWave = G ? G.wave : 0; }

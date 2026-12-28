@@ -121,11 +121,19 @@ function clothMat(n) {
 }
 function drape(h, w) { return sheet((s, t) => [0.4, h / 2 - h * t * (1 - 0.13 * (1 - Math.abs(s * 2 - 1))) - h * 0.02, (0.5 - s) * w, s, 1 - t], 4, 8, 1); }
 // o: {size: of the texture}
+// data.move: parts that turn in the game leave the painted body as meshes of their own, centred on what they turn around: {at, pick(x, y, z), cog or ring}
+function movers(out, body, list) {
+  const g = body.geometry, P = g.attributes.position, ix = g.index ? [...g.index.array] : Array.from({length: P.count}, (_, i) => i), left = [], take = list.map(() => []);
+  for (let i = 0; i < ix.length; i += 3) { const t = ix.slice(i, i + 3), k = list.findIndex(q => t.every(v => q.pick(P.getX(v), P.getY(v), P.getZ(v)))); (k < 0 ? left : take[k]).push(...t); }
+  const some = tri => { const n = new T.BufferGeometry(), map = new Map(), ids = []; for (const v of tri) { if (!map.has(v)) map.set(v, map.size); ids.push(map.get(v)); } for (const [k, a] of Object.entries(g.attributes)) { const d = new Float32Array(map.size * a.itemSize); for (const [v, j] of map) for (let c = 0; c < a.itemSize; c++) d[j * a.itemSize + c] = a.array[v * a.itemSize + c]; n.setAttribute(k, new T.BufferAttribute(d, a.itemSize)); } n.setIndex(ids); return n; };
+  list.forEach((q, k) => { if (!take[k].length) throw new Error('nothing to move'); const m = new T.Mesh(some(take[k]).translate(-q.at[0], -q.at[1], -q.at[2]), body.material); m.position.set(...q.at); m.name = 'move' + k; m.userData = q.cog ? {cog: q.cog} : {ring: q.ring}; out.add(m); console.log('moves', k, take[k].length / 3); });
+  body.geometry = some(left);
+}
 function raise(list, data, o) {
   const wind = list.filter(isCloth), all = group(list.filter(q => !isCloth(q))), out = new T.Group(), glow = all.filter(q => q[0] === 'window'), rest = all.filter(q => q[0] !== 'window');
   const m = new T.Mesh(BK.collect(rest.map(q => [q[1], q[0]]), K.place)); m.userData.off = [0, 0]; m.name = 'body'; out.add(m);
   const vec = new T.Vector3(), foc = c => { const P = c.mesh.geometry.attributes.position.array, t = c.tris[0] * 3, ny = vec.set(P[t + 3] - P[t], P[t + 4] - P[t + 1], P[t + 5] - P[t + 2]).cross(new T.Vector3(P[t + 6] - P[t], P[t + 7] - P[t + 1], P[t + 8] - P[t + 2])).normalize().y; return c.uv.size && c.tris.length < 40 && ny < -0.85 ? 0.2 : ny > 0.9 && c.w > 50 && c.h > 40 ? 0.6 : 1; };
-  BK.bake(out, {size: o.size, skin: SKIN, focus: foc, gain: 1.13, soft: 0.82, reach: o.reach || 13, cell: o.cell || 2.6}); const info = out.userData.info;
+  BK.bake(out, {size: o.size, skin: SKIN, focus: foc, gain: 1.13, soft: 0.82, reach: o.reach || 13, cell: o.cell || 2.6}); const info = out.userData.info; if (data && data.move) { movers(out, m, data.move); data = Object.assign({}, data); delete data.move; }
   if (glow.length) { const g = K.merge(glow.map(q => q[1].index ? q[1].toNonIndexed() : q[1])), w = new T.Mesh(g, o.window); w.name = 'window'; out.add(w); }
   if (wind.length) { const w = new T.Mesh(K.merge(group(wind).map(q => q[1].index ? q[1].toNonIndexed() : q[1])), clothMat(wind[0][0])); w.name = 'banner'; out.add(w); }
   out.userData = Object.assign({top: 50, baked: 1}, data); console.log(o.key, o.size, info); return out;

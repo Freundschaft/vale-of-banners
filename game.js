@@ -412,12 +412,23 @@ for (const p of PONDS) OBS.push({x: p.x, y: p.y, r: p.r * 0.95});
 for (const r of RUINS) OBS.push({x: r.x, y: r.y, r: 44});
 for (const t of [0, 1]) for (const k in SHOPS[t]) OBS.push({x: SHOPS[t][k].x, y: SHOPS[t][k].y, r: k === 'curio' || k === 'tower' || k === 'elder' ? 28 : 32});
 for (const n of NEUT) OBS.push({x: n.x, y: n.y, r: 34});
+for (const f of FOUNT) OBS.push({x: f.x, y: f.y, r: 76});
+// where heroes appear at their fountain: in front of it, on the side of the castle
+const homeX = team => FOUNT[team].x + (team ? -130 : 130);
+const CASTLE_H = 84;   // the castle is a square: half the length of a wall
 const OH = 100, OHW = Math.ceil(MW / OH) + 2, OHASH = new Map();
 for (const o of OBS) for (let cy = Math.floor((o.y - o.r) / OH); cy <= Math.floor((o.y + o.r) / OH); cy++) for (let cx = Math.floor((o.x - o.r) / OH); cx <= Math.floor((o.x + o.r) / OH); cx++) {
   const k = (cy + 1) * OHW + cx + 1; if (!OHASH.has(k)) OHASH.set(k, []); OHASH.get(k).push(o);
 }
 let BLDS = [];
 function pushOut(e, o, r, ux, uy) {
+  if (o.kind === 'castle') {   // out over the nearest wall
+    const dx = e.x - o.x, dy = e.y - o.y, m = CASTLE_H + e.r * 0.55, ax = Math.abs(dx), ay = Math.abs(dy); if (ax >= m || ay >= m) return;
+    const sd = e.id & 1 ? 1 : -1;
+    if (ax > ay) { const n = dx < 0 ? -1 : 1; e.x = o.x + n * m; if (ux !== undefined && ux * n < -0.85) e.y += sd * 2.5; }
+    else { const n = dy < 0 ? -1 : 1; e.y = o.y + n * m; if (uy !== undefined && uy * n < -0.85) e.x += sd * 2.5; }
+    return;
+  }
   const dx = e.x - o.x, dy = e.y - o.y, d = dhypot(dx, dy) || 0.01, m = r + e.r * 0.55;
   if (d >= m) return;
   const nx = dx / d, ny = dy / d;
@@ -443,10 +454,10 @@ BLK.set(SBLK);
 function rebuildBlk() {
   BLK.set(SBLK); BLDS = G ? G.ents.filter(e => isBld(e) && !e.dead) : [];
   for (const b of BLDS) {
-    const rr = b.r * 0.8 + 13;
+    const sq = b.kind === 'castle', rr = (sq ? CASTLE_H : b.r * 0.8) + 13;
     for (let cy = Math.max(0, Math.floor((b.y - rr) / GCS)); cy <= Math.min(GHH - 1, Math.floor((b.y + rr) / GCS)); cy++)
       for (let cx = Math.max(0, Math.floor((b.x - rr) / GCS)); cx <= Math.min(GW - 1, Math.floor((b.x + rr) / GCS)); cx++)
-        if (dhypot((cx + 0.5) * GCS - b.x, (cy + 0.5) * GCS - b.y) < rr) BLK[cy * GW + cx] = 1;
+        if (sq ? Math.abs((cx + 0.5) * GCS - b.x) < rr && Math.abs((cy + 0.5) * GCS - b.y) < rr : dhypot((cx + 0.5) * GCS - b.x, (cy + 0.5) * GCS - b.y) < rr) BLK[cy * GW + cx] = 1;
   }
   rebuildCoarse();
 }
@@ -676,7 +687,7 @@ function newGame(heroId, seed, setup) {
 const JUNGLE = ['varka', 'brannoc', 'nyx', 'tamsin', 'brenna', 'odo', 'isolde', 'quill', 'pell', 'oriel'];   // who suits it best
 function mkHero(def, team, lane, ai) {
   const F = FOUNT[team];
-  const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: F.x + (team ? -60 : 60), y: F.y + rnd(-60, 60), r: 18,
+  const h = add({kind: 'hero', team, lane, ai: ai ? 1 : 0, hid: def.id, name: def.name, x: homeX(team), y: F.y + rnd(-60, 60), r: 18,
     lvl: 1, xp: 0, gold: 300, ap: 4, skills: [], relic: null, items: [null, null, null, null, null, null], ck: 0, icd: 0, cds: {}, kills: 0, deaths: 0, assists: 0, dmgBy: {}, lastAtk: -10, hits: 0, swT: 0,
     ord: null, respawn: 0, dead: 0, pauses: 3, goHome: 0, lastShop: 0, think: 0, recall: 0, recallCd: 0, mhp: 0, mmp: 0});
   h.ai = ai ? 1 : 0;
@@ -1625,7 +1636,7 @@ function aiThink(h) {
     if (dist(h, F) < 240) {
       if (G.t - h.lastShop > 5) aiShop(h);
       if (h.hp > h.mhp * 0.92 && h.mp > h.mmp * 0.6) { h.goHome = 0; h.nerve = undefined; }
-      else h.ord = {t: 'move', x: F.x + (h.team ? -40 : 40), y: F.y + rnd(-50, 50)};
+      else h.ord = {t: 'move', x: homeX(h.team), y: F.y + rnd(-50, 50)};
       return;
     }
     if (!h.recall && rivals.length) {
@@ -1640,7 +1651,7 @@ function aiThink(h) {
     // with a creature still on its heels every blow would break the recall: walk on until it lets go
     const wild = h.hurtT !== undefined && G.t - h.hurtT < 1.5 || G.ents.some(e => e.kind === 'wild' && !e.dead && e.tgt === h.id && dist(e, h) < 350);
     if (!h.recall && G.t >= h.recallCd && !wild && !enemiesNear(h, 500).length) startRecall(h);
-    else if (!h.recall) h.ord = {t: 'move', x: F.x, y: F.y};
+    else if (!h.recall) h.ord = {t: 'move', x: homeX(h.team), y: F.y};
     return;
   }
   // home to heal, to spend, or for the ultimate once there are points for it; a hero saving for a treasure keeps its gold
@@ -1651,7 +1662,7 @@ function aiThink(h) {
     h.goHome = 1; h.ord = null;
     if (h.hp < h.mhp * 0.6 && rivals.length) aiEscape(h, rivals.filter(f => dist(f, h) < 520));
     else if (tierOf(h, 'veil') && enemiesNear(h, 500).length) cast(h, 'veil', h);
-    if (!h.dash) h.ord = {t: 'move', x: F.x, y: F.y};
+    if (!h.dash) h.ord = {t: 'move', x: homeX(h.team), y: F.y};
     return;
   }
   const tw = G.ents.find(e => (e.kind === 'tower' || e.kind === 'castle') && !e.dead && e.team !== h.team && dist(e, h) < e.rng + 60);
@@ -1988,7 +1999,7 @@ function heroUpdate(h, dt) {
   const F = FOUNT[h.team];
   if (h.dead) {
     if (G.t >= h.respawn && !G.over) {
-      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = F.x + (h.team ? -60 : 60); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0; h.rootT = h.silT = h.poisT = h.furT = h.titT = h.stoT = h.elxT = h.hasT = h.veilT = h.shT = 0;
+      h.dead = 0; h.hp = h.mhp; h.mp = h.mmp; h.x = homeX(h.team); h.y = F.y + rnd(-50, 50); h.ord = null; h.stunT = 0; h.slowT = 0; h.rootT = h.silT = h.poisT = h.furT = h.titT = h.stoT = h.elxT = h.hasT = h.veilT = h.shT = 0;
       say('You are back at your fountain.', 'ok', {to: h.id});
     }
     return;
@@ -1999,7 +2010,7 @@ function heroUpdate(h, dt) {
   if (h.icd > 0) h.icd -= dt;
   if (dist(h, F) < 360) { heal(h, h.mhp * 0.2 * dt); h.mp = Math.min(h.mmp, h.mp + h.mmp * 0.2 * dt); }
   if (h.recall) {
-    if (G.t >= h.recall) { h.recall = 0; h.recallCd = G.t + 20; h.x = F.x + (h.team ? -60 : 60); h.y = F.y; h.ord = null; fx({k: 'ring', x: h.x, y: h.y, r: 60, col: '#fff1c9', life: 0.6}); }
+    if (G.t >= h.recall) { h.recall = 0; h.recallCd = G.t + 20; h.x = homeX(h.team); h.y = F.y; h.ord = null; fx({k: 'ring', x: h.x, y: h.y, r: 60, col: '#fff1c9', life: 0.6}); }
     return;
   }
   if (h.dash) {

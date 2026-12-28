@@ -1155,7 +1155,7 @@ function buildShops() {
   ringSel = ringMesh(0x9fe07a, 50, 55, 0.85); ringSel.visible = false;
   ringPick = ringMesh(0x52e052, 27, 30.5, 0.95); ringPick.visible = false;
   auraTex = makeAuraTex();
-  for (let i = 0; i < 24; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: auraTex, transparent: true, depthWrite: false, color: 0xffffff})); m.rotation.x = -PI / 2; m.renderOrder = 4; m.visible = false; scene.add(m); auraDiscs.push(m); }
+  for (let i = 0; i < 24; i++) { const m = new T.Mesh(new T.PlaneGeometry(1, 1, 14, 14), new T.MeshBasicMaterial({map: auraTex, transparent: true, depthWrite: false, color: 0xffffff})); m.rotation.x = -PI / 2; m.renderOrder = 4; m.visible = false; scene.add(m); auraDiscs.push(drape(m)); }
   for (let i = 0; i < 10; i++) { const a = ringMesh(0x9fd8ff, 0.8, 1, 0.8), b = ringMesh(0xe8f6ff, 0.93, 1, 0.9); a.visible = b.visible = false; recallRings.push([a, b]); }
   { // the golden arrow of the first steps
     guideMark = new T.Group(); const mat = new T.MeshBasicMaterial({color: 0xffc83a, depthTest: false, transparent: true, fog: false}), dark = new T.MeshBasicMaterial({color: 0x3a2408, depthTest: false, transparent: true, fog: false});
@@ -1239,13 +1239,18 @@ function groundMaterial(tex) {
     // the grain: fine from the grass blades, broad from the same textures seen much larger
     float fine = dot(texture2D(tGrass, wuv).rgb / mGrass, vec3(0.333)) - 1.0, broad = dot(texture2D(tGrass, wuv * 0.19).rgb / mGrass, vec3(0.333)) - 1.0, mott = dot(texture2D(tDirt, wuv.yx * 0.27).rgb / mDirt, vec3(0.333)) - 1.0;
     float grain = broad * 0.55 - fine * 0.4;
-    float wr = sp.b, wd = smoothstep(0.34, 0.60, sp.r + grain) * (1.0 - wr), wc = smoothstep(0.30, 0.56, sp.g + grain) * (1.0 - wr) * (1.0 - wd), wg = max(0.0, 1.0 - wr - wd - wc);
+    float wr = sp.b, wd = smoothstep(0.34, 0.60, sp.r + grain) * (1.0 - wr), wc = 0.0, wg = 0.0;
     float east = smoothstep(0.47, 0.53, vFogUv.x);
+    // paving ends stone by stone: grass and earth come in through the joints first
+    float joint = (dot(texture2D(tCobble, wuv * 1.6).rgb / mCobble, vec3(0.333)) - 1.0) * (1.0 - east) * smoothstep(0.05, 0.25, sp.g);
+    wd = mix(wd, smoothstep(0.34, 0.60, sp.r + broad * 0.4 - joint * 0.7) * (1.0 - wr), smoothstep(0.05, 0.25, sp.g) * (1.0 - east));
+    wc = smoothstep(0.30, 0.56, sp.g + mix(broad * 0.55 + joint * 0.5, grain, east)) * (1.0 - wr) * (1.0 - wd); wg = max(0.0, 1.0 - wr - wd - wc);
     // the earth of the eastern base: broad damp and dry patches, read from the blurred texture so that no print or twig is enlarged
     float patchy = (dot(texture2D(tMud, wuv * 0.23, 4.0).rgb / mMud, vec3(0.333)) - 1.0) * 1.1 + (dot(texture2D(tMud, wuv.yx * 0.09, 4.0).rgb / mMud, vec3(0.333)) - 1.0) * 0.9;
     vec3 dirtC = mix(vec3(0.47, 0.37, 0.23), mix(vec3(0.70, 0.57, 0.37), vec3(0.64, 0.49, 0.33), east), smoothstep(0.40, 0.95, sp.r + mott * 0.7));
-    diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.22 * smoothstep(0.12, 0.42, sp.r + grain)), dirtC, wd);
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.55, 0.45), vec3(0.44, 0.335, 0.235) * (1.0 + patchy), east) * (1.0 + mott * 0.3 * (1.0 - east)), wc);
+    vec3 paveC = mix(vec3(0.60, 0.55, 0.45), vec3(0.44, 0.335, 0.235) * (1.0 + patchy), east) * (1.0 + mott * 0.3 * (1.0 - east));
+    // the shares add up to one, so no grass shines through where a road crosses the paving
+    diffuseColor.rgb = diffuseColor.rgb * (1.0 - 0.22 * smoothstep(0.12, 0.42, sp.r + grain)) * (1.0 - wd - wc) + dirtC * wd + paveC * wc;
     vec3 det = texture2D(tGrass, wuv).rgb / mGrass * wg + texture2D(tDirt, wuv * 1.2).rgb / mDirt * wd + mix(texture2D(tCobble, wuv * 1.6).rgb / mCobble, texture2D(tMud, wuv * 0.85).rgb / mMud, east) * wc + texture2D(tRock, wuv * 0.9).rgb / mRock * wr;
     diffuseColor.rgb *= mix(vec3(1.0), det, 0.8);
   }`);
@@ -1607,6 +1612,36 @@ function stepParts(sys, dt) {
   for (const k of ['position', 'pcolor', 'size', 'alpha']) sys.geo.attributes[k].needsUpdate = true;
 }
 
+/* ======================= wading ======================= */
+// whoever walks through water pushes rings of ripples away and throws up drops
+const RIPPLE = {list: [], m: null, max: 200};
+function ripple(x, z, y, r, a) { if (RIPPLE.list.length < RIPPLE.max) RIPPLE.list.push({x, z, y, r, a, t: 0, w: Math.random() * 6.28}); }
+function wade(e, v, sc, gh, now, dt) {
+  const y = floorH(e.x, e.y); if (y - gh < 2.5) return;
+  const go = v.mv > 0.4, big = Math.max(0.6, sc);
+  if (now - (v.rip || 0) > (go ? 0.17 : 0.9)) { v.rip = now; ripple(e.x, e.y, y + 0.7, (go ? 34 : 27) * big, go ? 0.75 : 0.6); }
+  if (go && Math.random() < dt * 22) emit(e.x, y + 1, e.y, 2, {col: '#e8f8ff', up: 34, spread: 26, life: 0.45, size: 4.5 * big, grav: 110, jit: 14});
+}
+// one wave: a thin bright crest with a fainter one inside, wobbly and broken like brush strokes
+function rippleTex() {
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1, a = Math.atan2(v, u), q = Math.hypot(u, v) + 0.022 * Math.sin(a * 3 + 1) + 0.014 * Math.sin(a * 7), gap = cl(0.62 + 0.42 * Math.sin(a * 2 + 0.6) + 0.3 * Math.sin(a * 5 + 2), 0, 1), gap2 = cl(0.5 + 0.6 * Math.sin(a * 3 + 4), 0, 1);
+    const w = Math.exp(-(((q - 0.86) / 0.035) ** 2)) * gap + Math.exp(-(((q - 0.62) / 0.03) ** 2)) * gap2 * 0.55 + Math.exp(-(((q - 0.8) / 0.12) ** 2)) * 0.12, i = (y * n + x) * 4;
+    d[i] = d[i + 1] = d[i + 2] = 255 * cl(w, 0, 1); d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); return new T.CanvasTexture(c);
+}
+function stepRipples(dt) {
+  if (!RIPPLE.m) {
+    RIPPLE.m = new T.InstancedMesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), new T.MeshBasicMaterial({map: rippleTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending}), RIPPLE.max);
+    RIPPLE.m.setColorAt(0, new T.Color(0, 0, 0)); RIPPLE.m.frustumCulled = false; RIPPLE.m.renderOrder = 3; scene.add(RIPPLE.m);
+  }
+  const L = RIPPLE.list, m = RIPPLE.m; let n = 0;
+  for (const p of L) { p.t += dt / 1.1; if (p.t >= 1) continue; const r = p.r * (0.35 + 0.65 * ease(p.t)), k = p.a * (1 - p.t) ** 1.5; m.setMatrixAt(n, _m.compose(_p.set(p.x, p.y, p.z), _q.setFromEuler(_e.set(0, p.w, 0)), _s.set(r, 1, r))); m.setColorAt(n, _c.setRGB(k * 0.8, k * 0.95, k)); L[n++] = p; }
+  L.length = n; m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+}
+
 /* ======================= bars, rings, projectiles, fx ======================= */
 let barBg, barFg, ringMe, ringTgt, ringHover, heroRings = [];
 const BARMAX = 900;
@@ -1618,9 +1653,20 @@ function makeBars() {
   barFg.setColorAt(0, new T.Color(1, 1, 1));
   scene.add(barBg, barFg);
 }
+// circles on the ground are laid over it point by point (and float on water), so no slope swallows a part of them
+let floorH = () => 0; const DRAPED = [];
+function drape(m) { m.frustumCulled = false; m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = -4; DRAPED.push(m); return m; }
+function layRings() {
+  for (const m of DRAPED) {
+    if (!m.visible) continue;
+    const {x, y, z} = m.position, sx = m.scale.x, sy = m.scale.y, c = Math.cos(m.rotation.z), s = Math.sin(m.rotation.z), a = m.geometry.attributes.position, A = a.array, lift = H(x, z);
+    for (let i = 0; i < A.length; i += 3) { const px = A[i] * sx, py = A[i + 1] * sy; A[i + 2] = (floorH(x + px * c - py * s, z - px * s - py * c) - lift) / m.scale.z; }
+    a.needsUpdate = true;
+  }
+}
 function ringMesh(col, r1, r2, op) {
   const m = new T.Mesh(new T.RingGeometry(r1, r2, 48), new T.MeshBasicMaterial({color: col, transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide}));
-  m.rotation.x = -PI / 2; m.renderOrder = 5; scene.add(m); return m;
+  m.rotation.x = -PI / 2; m.renderOrder = 5; scene.add(m); return drape(m);
 }
 const POOL = {ring: [], disc: [], beam: []};
 function pooled(kind, i) {
@@ -1628,9 +1674,9 @@ function pooled(kind, i) {
   if (!L[i]) {
     let m;
     if (kind === 'ring') { m = new T.Mesh(new T.RingGeometry(0.88, 1, 48), new T.MeshBasicMaterial({transparent: true, depthWrite: false, side: T.DoubleSide})); m.rotation.x = -PI / 2; }
-    else if (kind === 'disc') { m = new T.Mesh(new T.CircleGeometry(1, 40), new T.MeshBasicMaterial({transparent: true, depthWrite: false, side: T.DoubleSide})); m.rotation.x = -PI / 2; }
+    else if (kind === 'disc') { m = new T.Mesh(new T.RingGeometry(0.001, 1, 40, 8), new T.MeshBasicMaterial({transparent: true, depthWrite: false, side: T.DoubleSide})); m.rotation.x = -PI / 2; }
     else { const g = new T.CylinderGeometry(1, 1, 1, 6); g.translate(0, 0.5, 0); g.rotateX(PI / 2); m = new T.Mesh(g, new T.MeshBasicMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending})); }
-    m.renderOrder = 6; scene.add(m); L[i] = m;
+    m.renderOrder = 6; scene.add(m); L[i] = m; if (kind !== 'beam') drape(m);
   }
   L[i].visible = true; return L[i];
 }
@@ -1879,7 +1925,7 @@ let started = false, merchRig = null, selShop = null, hovShop = null, ringHovSho
 // step(part done) lets the page breathe between the heavy parts
 async function init(cfg, step, art) {
   step = step || (() => {});
-  C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); target.set(C.MW / 2, 0, C.MH / 2);
+  C = cfg; PONDS = cfg.PONDS; RUINS = cfg.RUINS; AF = C.MW * C.MH / 7.2e6; H = heightGrid(cfg.H); floorH = heightGrid((x, y) => Math.max(H(x, y), Math.abs(x - C.riverX(y)) < 128 ? -6 : pondD(x, y) < 1.12 ? -7 : -99)); target.set(C.MW / 2, 0, C.MH / 2);
   canvas = document.getElementById('cv'); labelsEl = document.getElementById('labels');
   renderer = new T.WebGLRenderer({canvas, antialias: !(LITE && window.devicePixelRatio >= 2)});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2));
@@ -2012,6 +2058,7 @@ function frame(G, meId, dt, nowSec) {
   else { barBg.count = barFg.count = 0; for (const k in PJ) PJ[k].count = 0; ringMe.visible = ringTgt.visible = ringHover.visible = ringPick.visible = guideMark.visible = false; if (pickLay) pickLay.visible = false; aim = null; if (aimM) drawAim(now); for (const r of heroRings.concat(towerRings, ...recallRings, auraDiscs)) r.visible = false; for (const k in POOL) for (const m of POOL[k]) m.visible = false; for (const l of labelPool) l.style.display = 'none'; }
   stepParts(PA, dt); stepParts(PN, dt);
   cullNature();
+  layRings(); stepRipples(dt);
   renderer.render(scene, camera);
 }
 
@@ -2107,6 +2154,7 @@ function frameGame(G, me, dt) {
     const pa = e.atkT !== undefined ? attackAt(R, e, G.t) : -1;
     const pc = e.castT !== undefined ? (G.t - e.castT) / 0.6 : 9;
     if (off) continue;
+    if (!R.fly) wade(e, v, sc, gh, now, dt);
     R.anim(R, {walk: v.walk, mv: e.stunT > 0 ? 0 : v.mv, atk: pa, cast: pc >= 0 && pc < 1 ? pc : -1, seed: v.seed, roll: v.roll, n: v.n});
     if (e.stunT > 0 && Math.random() < dt * 8) emit(e.x, gh + R.top * sc + 8, e.y, 1, {add: 1, col: '#ffe680', up: 5, spread: 25, life: 0.5, size: 6});
     if (e.slowT > 0 && Math.random() < dt * 5) emit(e.x, gh + 6, e.y, 1, {add: 1, col: '#bfe6ff', up: 12, spread: 15, life: 0.8, size: 7});

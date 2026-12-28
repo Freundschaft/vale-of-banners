@@ -380,7 +380,12 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .sks div{display:flex;gap:7px;align-items:center;font-size:14px}
 .sks img{width:28px;height:28px;border:1px solid #000;box-shadow:0 0 0 1px #6b5028;flex:none}
 .sks .u img{box-shadow:0 0 0 1px #c9a0ff}
-.sks .u b{color:#dcc2ff}
+.sks .u span{color:#dcc2ff;font-weight:700}
+.sks div,[data-why]:not(button,label){cursor:var(--c-help)}
+.sks div:is(:hover,:focus-visible){outline:none;color:#fff}.sks div:is(:hover,:focus-visible) img{box-shadow:0 0 0 2px var(--hi)}
+#tip.near{background:#0a0806}
+#tip.near,.touch #tip.near{right:auto!important;bottom:auto!important;transform:none!important;width:max-content;max-width:min(340px,calc(100vw - 16px));z-index:40}
+#tip.near .gold{color:var(--hi)}
 .hgo{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .hgo .hint{color:var(--dim);font-size:14px}
 .howto{width:auto;padding:16px 18px}
@@ -578,7 +583,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .small #pick .hero{height:clamp(62px,19vh,110px)}.small .hero .nm{font-size:13px;padding:8px 2px 3px}
 .small .hdet{margin-top:8px;padding:8px 10px;min-height:0;grid-template-columns:70px minmax(0,1fr);gap:10px}.small .hdet .pw{width:70px;height:84px}
 .small .hdet h4{font-size:20px}.small .hdet h4 small{font-size:13px}.small .hdet .stat,.small .hdet .inn{font-size:12px;margin:3px 0}.small .sks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:3px 8px}.small .sks div{font-size:12px}.small .sks img{width:20px;height:20px}
-.small .hgo{margin-top:6px}.small .hgo .btn{height:36px;line-height:34px}
+.small .sks{margin-right:170px}.small .hgo{margin-top:6px}.small .hgo .btn{height:36px;line-height:34px}
 .small #mBack{top:8px;left:calc(8px + var(--sl))}
 @keyframes turn{0%,25%{transform:none}60%,90%{transform:rotate(90deg)}100%{transform:none}}
 @media(orientation:portrait){
@@ -708,7 +713,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <div class="orow" id="oStart">
                     <label>Your name <input id="oName" maxlength="20" autocomplete="nickname" spellcheck="false" style="width:20ch"></label><i class="brk"></i>
           <button class="btn" id="oHost" type="button">Host a game</button>
-          <label class="ochk" title="Open games show your name and game code to anyone in the multiplayer menu."><input type="checkbox" id="oPriv"> Private game (not listed)</label>
+          <label class="ochk" data-why="say:Open games show your name and game code to anyone in the multiplayer menu."><input type="checkbox" id="oPriv"> Private game (not listed)</label>
           <i class="brk"></i>
           <label>Game code <input id="oCode" maxlength="5" autocomplete="off" spellcheck="false"></label>
           <button class="btn" id="oJoin" type="button">Join</button>
@@ -776,22 +781,22 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122810';</script>
+<script>window.VALE_V = '2026122811';</script>
 <script>/* files that did not change keep their address, so a new version does not load them again (tools/stamp.py) */
 window.VALE_A = {"assets/brand": "d982dd05", "assets/brand/app-512.png": "d4f616ca", "assets/brand/preview.jpg": "c3a06218", "assets/icons/bld": "be913b48", "assets/icons/hero": "63c410b7", "assets/icons/item": "69938558", "assets/icons/skill": "9dc1dd93", "assets/icons/unit": "4f373ac6", "assets/models/buildings.glb": "32b15ee2", "assets/models/heroes.glb": "6f98d45e", "assets/models/nature.glb": "6f6615f1", "assets/models/units.glb": "f951ce11", "assets/models/busts": "4a26e1a3", "assets/models/busts/brenna.webp": "f96afdae", "assets/models/busts/golem.json": "c1ae97b0", "assets/models/busts/pike.webp": "2405a831", "assets/models/phone/buildings.glb": "572b0f85", "assets/models/phone/heroes.glb": "d1eb03da", "assets/models/phone/nature.glb": "6f6615f1", "assets/models/phone/units.glb": "02e01031", "assets/music/bed.mp3": "370b8569", "assets/music/tune.mp3": "6298808f", "assets/music/war.mp3": "28b10d1c", "assets/portraits": "7a55b119", "assets/sfx": "59778ee5", "assets/sfx/cries.mp3": "c6922cc4", "assets/tex": "62a30164", "assets/voice/brannoc.mp3": "b2b8679b", "assets/voice/brenna.mp3": "5fe39eb2", "assets/voice/isolde.mp3": "4242efc3", "assets/voice": "10deea7b", "assets/voice/nyx.mp3": "6c4e4430", "assets/voice/odo.mp3": "7636dce1", "assets/voice/oriel.mp3": "5a6372d0", "assets/voice/pell.mp3": "9f390f69", "assets/voice/quill.mp3": "7f8d98f6", "assets/voice/tamsin.mp3": "7ea15563", "assets/voice/varka.mp3": "5dbb52a2"};
 window.AV = p => p + '?v=' + (VALE_A[p] || VALE_A[p.slice(0, p.lastIndexOf('/'))] || VALE_V);</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122810"></script>
-<script src="faces.js?v=2026122810"></script>
-<script src="render3d.js?v=2026122810"></script>
-<script src="game.js?v=2026122810"></script>
+<script src="icons.js?v=2026122811"></script>
+<script src="faces.js?v=2026122811"></script>
+<script src="render3d.js?v=2026122811"></script>
+<script src="game.js?v=2026122811"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122810"></script>
-<script src="music.js?v=2026122810"></script>
-<script src="guide.js?v=2026122810"></script>
-<script src="net.js?v=2026122810"></script>
-<script src="gamelist.js?v=2026122810"></script>
-<script src="lobby.js?v=2026122810"></script>
+<script src="voice.js?v=2026122811"></script>
+<script src="music.js?v=2026122811"></script>
+<script src="guide.js?v=2026122811"></script>
+<script src="net.js?v=2026122811"></script>
+<script src="gamelist.js?v=2026122811"></script>
+<script src="lobby.js?v=2026122811"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

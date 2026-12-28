@@ -2160,7 +2160,7 @@ new ResizeObserver(resize).observe($('stage'));
 function menuStep(s) {
   const p = $('pick'), from = p.dataset.step; if (from === s) return;
   if (wantHero && s !== 'solo') { wantHero = null; showHeroDetail(pickFocus || HEROES[0].id); }   // going back takes back an early start
-  p.dataset.step = s; p.scrollTop = 0;
+  p.dataset.step = s; p.scrollTop = 0; tipFor = null; showTip('');
   const f = {home: from === 'online' ? 'mOnline' : from === 'help' ? 'mHelp' : 'mSolo', solo: 'mBack', online: $('oName').value ? 'oHost' : 'oName', help: 'mBack'}[s];
   if (f && !p.hidden) $(f).focus({preventScroll: true});
 }
@@ -2174,18 +2174,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pick')
 let pickFocus = null;
 function renderPick() {
   const roles = ['Reapers', 'Bulwarks', 'Menders', 'Tricksters', 'Callers'];
-  $('roles').innerHTML = roles.map(r => `<div class="role"><h3 title="${ROLE_DESC[r]}">${r}</h3>${HEROES.filter(h => h.role === r).map(h => `
+  $('roles').innerHTML = roles.map(r => `<div class="role"><h3 data-why="role:${r}">${r}</h3>${HEROES.filter(h => h.role === r).map(h => `
     <button class="hero${h.id === pickFocus ? ' on' : ''}" type="button" data-hero="${h.id}" aria-label="${h.name}, ${h.title}"><img alt="" src="${imgs.big[h.id] || ''}"><span class="nm">${h.name}</span></button>`).join('')}</div>`).join('');
   showHeroDetail(pickFocus || HEROES[0].id);
 }
 function showHeroDetail(id) {
   const h = HEROES.find(x => x.id === id); if (!h) return;
   const lobby = document.body.classList.contains('inlobby');
+  if (tipFor && $('hdet').contains(tipFor)) { tipFor = null; showTip(''); }
   $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.big[h.id] || ''}"></span><div>
     <h4>${h.name}<small>${h.title}</small></h4>
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span>${['str', 'agi', 'int'].map((k, i) => `<span>${ATTR[k]} <b${k === h.pri ? ' style="color:var(--hi)"' : ''}>${h.at[i]}</b></span>`).join('')}<span>Health <b>${HB.hp + PER.hp * h.at[0]}</b></span><span>Mana <b>${HB.mp + PER.mp * h.at[2]}</b></span><span>Damage <b>${h.dmg + h.at[['str', 'agi', 'int'].indexOf(h.pri)]}</b></span><span>Armour <b>${Math.round(HB.ar + h.ar + PER.ar * h.at[1])}</b></span></div>
     <p class="inn">${h.idesc}</p>
-    <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${h.tree.map(k => `<div title="${typeof SK[k].d === 'function' ? SK[k].d(1) : SK[k].d}"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}<div class="u" title="Ultimate. ${typeof SK[h.ult].d === 'function' ? SK[h.ult].d(1) : SK[h.ult].d}"><img alt="" src="${IC(h.ult)}"><b>${SK[h.ult].n}</b></div></div>
+    <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${[...h.tree, h.ult].map(k => `<div${k === h.ult ? ' class="u"' : ''} data-why="sk:${k}" tabindex="0"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}</div>
     <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Start as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
 }
 $('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });
@@ -2484,10 +2485,11 @@ function useSkill(id, slot) {
 }
 
 /* ----- tooltips ----- */
+const skillMeta = (s, id, cd) => `${s.cd ? `<span class="mana">${s.mp} mana</span><span>${N1(cd)}s cooldown</span><span>${AIM[id] ? {unit: 'Aim at an enemy', spot: 'Aim at a spot', line: 'Aim in a direction', cone: 'Aim in a direction'}[AIM[id].k] : 'Instant'}</span>` : '<span>Passive</span>'}`;
 function skillTip(m, id, key) {
   const s = SK[id], t = tierOf(m, id), max = MAXL(id), kind = SKK(id), pts = PTS(id);
   let h = `<div class="tt">${esc(s.n)}${key ? ` (<span class="gold">${key}</span>)` : ''}${t && max > 1 ? ` <span class="gold">[Level ${t} of ${max}]</span>` : ''}</div>`;
-  h += `<div class="meta">${s.cd ? `<span class="mana">${s.mp} mana</span><span>${N1(s.cd * (m.cdr || 1))}s cooldown</span><span>${AIM[id] ? {unit: 'Aim at an enemy', spot: 'Aim at a spot', line: 'Aim in a direction', cone: 'Aim in a direction'}[AIM[id].k] : 'Instant'}</span>` : '<span>Passive</span>'}${kind !== 'skill' ? `<span style="color:#e6c2ff">${kind === 'ult' ? 'Ultimate' : 'Special'}</span>` : ''}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div>`;
+  h += `<div class="meta">${skillMeta(s, id, s.cd * (m.cdr || 1))}${kind !== 'skill' ? `<span style="color:#e6c2ff">${kind === 'ult' ? 'Ultimate' : 'Special'}</span>` : ''}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div>`;
   h += `<p>${esc(s.d(Math.max(1, t)))}</p>`;
   if (s.ex) h += tDim(`Can't be combined with ${esc(SK[s.ex].n)}.`);
   if (t < max) {
@@ -2600,9 +2602,26 @@ const TIPS = {
   quests: () => tHead('Quests', 'F9') + '<p>What to do to win, and the controls.</p>', menu: () => tHead('Menu', 'F10') + `<p>${NET ? 'Pause, sound and leaving the game.' : 'Pauses the battle. P does the same.'}</p>`,
   allies: () => tHead('Allies', 'F11') + '<p>The heroes fighting on your side.</p>', log: () => tHead('Message log', 'F12') + '<p>Everything that was announced so far.</p>',
 };
+// for the hero screen and the tables: elements marked data-why="kind:what". They work before a game has begun and open next to what they explain
+// a skill's text with the numbers that grow written as "from–to"
+function grows(d, max) {
+  const cut = l => esc(d(l).replace(/^(Ultimate|Special)(, passive)?\. /, '')).split(/(\d+(?:\.\d+)?)/), a = cut(1), b = cut(max);
+  return a.map((x, i) => i % 2 && a.length === b.length && +x !== +b[i] ? `<b class="gold">${+x}–${+b[i]}</b>` : x).join('');
+}
+const WHY = {
+  sk: id => {
+    const s = SK[id], ult = s.k === 'ult', max = MAXL(id), shop = SHOP_DEF[taughtAt(id)];
+    return `<div class="tt">${esc(s.n)}</div><div class="meta">${ult ? '<span style="color:#e6c2ff">Ultimate</span>' : ''}${skillMeta(s, id, s.cd)}${s.ro ? '<span>Ranged heroes only</span>' : s.mo ? '<span>Melee heroes only</span>' : ''}</div><p>${grows(s.d, max)}</p>${max > 1 ? tDim(`<span class="gold">Gold</span>: from level 1 to level ${max}.`) : ''}${tDim(`Learn it at the ${esc(shop.n)}${OPENS(id) ? ` from minute ${OPENS(id) / 60}` : ''}, ${PTS(id)} skill points a level.`)}`;
+  },
+  it: id => `<div class="tt">${esc(ITEMS[id].n)}</div><p>${esc(ITEMS[id].d)}</p>`,
+  role: r => `<div class="tt">${r}</div><p>Heroes who ${ROLE_DESC[r]}.</p>`,
+  say: t => `<p>${esc(t)}</p>`,
+};
+const whyOf = el => { const [, k, v] = /^(\w+):(.*)$/.exec(el.dataset.why); return WHY[k](v); };
 function showTip(html) {  if (TOUCH && html) html = html.replace(/ \(<span class="gold">\w{1,3}<\/span>\)/, '');   // no keys to press there
  const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = tapped(html); t.classList.remove('act'); t.hidden = false; }
 function tipOf(el) {
+  if (el.dataset.why) return whyOf(el);
   if (el.classList.contains('cbtn')) return cmdTip(el);
   if (el.dataset.inv) return invTip(+el.dataset.inv);
   if (el.dataset.st) return statusTip(el.dataset.st);
@@ -2611,17 +2630,27 @@ function tipOf(el) {
 }
 for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
   if (TOUCH) return;   // there a long press explains things
-  const el = e.target.closest && e.target.closest('.cbtn,[data-inv],[data-tip],[data-st]');
-  tipFor = el || null; showTip(el && me() ? tipOf(el) : ''); placeTip(el);
+  const el = e.target.closest && e.target.closest('.cbtn,[data-inv],[data-tip],[data-st],[data-why]');
+  tipFor = el || null; showTip(el && (me() || el.dataset.why) ? tipOf(el) : ''); placeTip(el);
 });
 // next to what it explains for things in the top bar; otherwise in the usual corner above the command card
 function placeTip(el) {
-  const t = $('tip'), up = el && el.dataset.tip && el.closest('#top,#heroBtn'); t.classList.toggle('up', !!up);
+  const t = $('tip'), near = !!(el && el.dataset.why); t.classList.toggle('near', near);
+  if (near) {   // above it, or below where there is no room
+    t.classList.remove('up'); const b = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    const put = (k, v) => t.style.setProperty(k, v + 'px', 'important');   // stronger than the fixed place it has on phones
+    put('left', clamp(b.left, 8, Math.max(8, innerWidth - w - 8))); put('top', b.top - h - 10 >= 6 ? b.top - h - 10 : Math.max(6, Math.min(b.bottom + 10, innerHeight - h - 6))); return;
+  }
+  const up = el && el.dataset.tip && el.closest('#top,#heroBtn'); t.classList.toggle('up', !!up);
   if (!up) { t.style.left = t.style.top = ''; return; }
   const b = el.getBoundingClientRect(), side = el.id === 'heroBtn';
   t.style.left = (side ? b.right + 10 : clamp(b.left + b.width / 2 - 165, 10, innerWidth - 352)) + 'px'; t.style.top = (side ? b.top : Math.max(b.bottom, 40) + 10) + 'px';
 }
-const refreshTip = () => { if (tipFor && document.contains(tipFor)) { showTip(tipOf(tipFor)); if (TOUCH) tipActs(tipFor); } else if (tipFor) { tipFor = null; showTip(''); } };
+const refreshTip = () => {
+  // a table that was drawn anew has new cells: go on with the one under the mouse
+  if (tipFor && tipFor.dataset.why && !tipFor.getClientRects().length) { tipFor = TOUCH ? null : [...document.querySelectorAll('[data-why]:hover')].pop() || null; if (!tipFor) { showTip(''); return; } showTip(whyOf(tipFor)); placeTip(tipFor); return; }
+  if (tipFor && document.contains(tipFor)) { showTip(tipOf(tipFor)); if (TOUCH) tipActs(tipFor); } else if (tipFor) { tipFor = null; showTip(''); }
+};
 
 /* ----- learning skills ----- */
 function learned(id, r) {
@@ -2654,7 +2683,7 @@ function renderPanels(force) {
       const d = hdef(h);
       return `<div class="arow"><img class="p" alt="" src="${imgs.hero[h.hid] || ''}"><div><b>${esc(h.name)}</b> <span class="s">${d.title}</span><div class="s">Level ${h.lvl} ${ATTR[d.pri]} hero · ${['top', 'middle', 'bottom'][h.lane]} lane${h.id === G.me ? ' · you' : ''}</div><div class="s">${h.dead ? `<span style="color:#ff9a9a">Fallen, returns in ${Math.ceil(h.respawn - G.t)}s</span>` : `${h.kills} kills · ${h.deaths} deaths · ${h.assists || 0} assists · ${Math.floor(h.gold)} gold`}</div></div>
         <div class="bars"><i><em style="width:${(100 * h.hp / h.mhp).toFixed(0)}%"></em></i><i class="m"><em style="width:${(100 * h.mp / h.mmp).toFixed(0)}%"></em></i></div>
-        <div class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<span></span>').join('')}</div></div>`;
+        <div class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" data-why="it:${x.id}" src="${IC(x.id)}">` : '<span></span>').join('')}</div></div>`;
     }).join('');
   }
   if (!$('logp').hidden) {
@@ -2813,7 +2842,7 @@ function feedbackUrl() {
   const body = `**What happened, or what would you like to be different?**\n\n\n\n**If something went wrong: what did you do just before?**\n\n\n\n---\n${info.join('\n')}`;
   return 'https://github.com/Freundschaft/vale-of-banners/issues/new?title=' + encodeURIComponent('Feedback: ') + '&body=' + encodeURIComponent(body);
 }
-for (const b of document.querySelectorAll('.fbBtn')) { b.title = 'Opens a prepared form on GitHub in a new tab (needs a free GitHub account)'; b.addEventListener('click', () => { window.open(feedbackUrl(), '_blank', 'noopener'); b.blur(); }); }
+for (const b of document.querySelectorAll('.fbBtn')) { b.dataset.why = 'say:Opens a prepared form on GitHub in a new tab (needs a free GitHub account)'; b.addEventListener('click', () => { window.open(feedbackUrl(), '_blank', 'noopener'); b.blur(); }); }
 const fsBtns = document.querySelectorAll('.fsBtn'), FD = window !== top && /[?&]framed\b/.test(location.search) ? parent.document : document, fsOn = () => !!FD.fullscreenElement;   // FD: the outer page when sideways.html holds the game
 const IPHONE = TOUCH && !FD.fullscreenEnabled && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone;   // full screen only from the home screen
 function toggleFull() {
@@ -2852,11 +2881,11 @@ function renderScore() {
   // both sides use the same cells; the right side lists them mirrored, so the two teams face each other
   const row = (h, own) => {
     const d = hdef(h), c = [
-      `<td class="por"><span class="pw${h.dead ? ' dead' : ''}"><img alt="" src="${imgs.hero[h.hid] || ''}">${h.dead ? `<b class="rs">${Math.ceil(h.respawn - G.t)}</b>` : ''}<b class="lv">${h.lvl}</b>${own ? `<i class="ul ${ult(h)}" title="Ultimate"></i>` : ''}</span></td>`,
+      `<td class="por"><span class="pw${h.dead ? ' dead' : ''}"><img alt="" src="${imgs.hero[h.hid] || ''}">${h.dead ? `<b class="rs">${Math.ceil(h.respawn - G.t)}</b>` : ''}<b class="lv">${h.lvl}</b>${own ? `<i class="ul ${ult(h)}" data-why="say:Ultimate ${ult(h) === 'rdy' ? 'ready' : ult(h) ? 'recharging' : 'not learned yet'}"></i>` : ''}</span></td>`,
       `<td class="who"><b>${esc(h.name)}</b><small>${h.pn ? esc(h.pn) : h.id === G.me ? 'You' : d.title}</small></td>`,
-      `<td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>`,
+      `<td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" data-why="it:${x.id}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>`,
       `<td class="kda">${h.kills} <s>/</s> <em>${h.deaths}</em> <s>/</s> ${h.assists || 0}</td>`,
-      `<td class="cs" title="Soldiers killed">${h.ck}</td>`];
+      `<td class="cs" data-why="say:Soldiers killed">${h.ck}</td>`];
     if (own) c.push(`<td class="gd">${Math.floor(h.gold)}</td>`); else c.push('<td class="gd">–</td>');
     return `<tr class="${h.id === G.me ? 'me' : ''}">${(own ? c : c.reverse()).join('')}</tr>`;
   };
@@ -2864,7 +2893,7 @@ function renderScore() {
     const own = t === T, hs = G.ents.filter(e => e.kind === 'hero' && e.team === t), sum = k => hs.reduce((a, h) => a + (h[k] || 0), 0);
     const down = k => G.ents.filter(e => e.kind === k && e.team !== t && e.dead).length;
     const hd = ['<th></th>', `<th class="who">Hero</th>`, '<th>Items</th>', '<th>K / D / A</th>', '<th>Soldiers</th>', '<th>Gold</th>'];
-    return `<div class="side t${t}${own ? '' : ' foe'}"><div class="sh"><h3>${FACTIONS[t].name}</h3><b class="tk" title="Hero kills">${sum('kills')}</b></div>
+    return `<div class="side t${t}${own ? '' : ' foe'}"><div class="sh"><h3>${FACTIONS[t].name}</h3><b class="tk" data-why="say:Hero kills">${sum('kills')}</b></div>
       <div class="ob"><span>Towers razed <b>${down('tower')}</b></span><span>Barracks razed <b>${down('barracks')}</b></span><span>Army kills <b>${G.ak[t]}</b></span></div>
       <table><tr>${(own ? hd : hd.reverse()).join('')}</tr>${hs.map(h => row(h, own)).join('')}</table></div>`;
   };
@@ -2921,8 +2950,8 @@ function showEnd() {
     return `<table class="t${t}"><colgroup><col style="width:52px"><col><col style="width:17%">${COLS.map(() => '<col style="width:8.4%">').join('')}</colgroup><tr><th class="who" colspan="2"><h3>${FACTIONS[t].name}</h3><small>${t === T ? 'Winners' : 'Defeated'}</small></th><th class="its">Items</th>${COLS.map(c => `<th>${c[1]}</th>`).join('')}</tr>${hs.map((h, i) =>
       `<tr class="${h.id === G.me ? 'me ' : ''}${i ? '' : t === T ? 'mvp' : 'mvp lost'}"><td class="por"><span><img alt="" src="${imgs.hero[h.hid] || ''}"><b>${h.lvl}</b></span></td>
       <td class="who"><b>${esc(h.name)}</b>${i ? '' : '<em class="tm">MVP</em>'}${h.id === G.me ? '<em class="ty">You</em>' : ''}<small>${h.pn && h.pn !== 'You' ? esc(h.pn) : hdef(h).title}</small></td>
-      <td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" title="${esc(ITEMS[x.id].n)}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>
-      ${COLS.map(([k]) => `<td${val(h, k) === best[k] ? ' class="top" title="Best of the match"' : ''}>${val(h, k).toLocaleString('en-US')}</td>`).join('')}</tr>`).join('')}</table>`;
+      <td class="its">${h.items.map(x => x ? `<img alt="${esc(ITEMS[x.id].n)}" data-why="it:${x.id}" src="${IC(x.id)}">` : '<i></i>').join('')}</td>
+      ${COLS.map(([k]) => `<td${val(h, k) === best[k] ? ' class="top" data-why="say:Best of the match"' : ''}>${val(h, k).toLocaleString('en-US')}</td>`).join('')}</tr>`).join('')}</table>`;
   };
   $('endB').innerHTML = side(T) + side(1 - T);
   $('end').hidden = false; $('end').scrollTop = 0;
@@ -3096,7 +3125,7 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => {
 let tipKey = '', hold = null, held = false;   // hold: a button the finger rests on
 function hideTip() { if (!TOUCH) return; tipFor = null; tipKey = ''; showTip(''); }
 function touchTip(el) {
-  if (!me()) return; const html = tipOf(el); if (!html) return;
+  if (!me() && !el.dataset.why) return; const html = tipOf(el); if (!html) return;
   tipFor = el; showTip(html); placeTip(el); tipActs(el);
 }
 // what the right mouse button or a second click does elsewhere, as buttons under the explanation
@@ -3116,7 +3145,7 @@ function tipActs(el) {
   $('tip').append(d); $('tip').classList.add('act');
 }
 if (TOUCH) {
-  const what = t => t.closest && !t.closest('#mini,#heroBtn') && t.closest('.cbtn,[data-inv],[data-tip],[data-st]');
+  const what = t => t.closest && !t.closest('#mini,#heroBtn') && t.closest('.cbtn,[data-inv],[data-tip],[data-st],[data-why]:not(button)');
   document.addEventListener('pointerdown', ev => {
     R3.unlock(); held = false; const el = what(ev.target);
     if (!el) { if (!ev.target.closest('#tip')) hideTip(); return; }
@@ -3128,6 +3157,7 @@ if (TOUCH) {
   document.addEventListener('click', ev => {
     const el = what(ev.target); if (!el) return;
     if (held) { held = false; ev.stopPropagation(); ev.preventDefault(); return; }
+    if (el.dataset.why) { touchTip(el); return; }   // one tap is enough
     const c = el._c, m = me(), it = m && el.dataset.inv && m.items[+el.dataset.inv];
     if (c && !c.buy || it && !ITEMS[it.id].use) { touchTip(el); ev.stopPropagation(); ev.preventDefault(); return; }   // nothing to do with these but read
     if (!c) return;

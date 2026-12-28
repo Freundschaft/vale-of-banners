@@ -2932,12 +2932,37 @@ function showEnd() {
 const enemyOf = m => e => e.team !== m.team && e.kind !== 'npc' && seen(e);
 const pickable = e => e.kind !== 'npc' && seen(e);
 let drag = null;   // a selection box being dragged: {x0, y0, x1, y1}
+// signs over the buildings: what each one is for. Always over your own shops, near your hero over barracks and the shops in the woods, and under the mouse
+const PURPOSE = {armory: 'Army upgrades', curio: 'Items', lodge: 'Charms', arms: 'Fighting skills', tower: 'Magic skills', shrine: 'Healing skills', elder: 'Special skills',
+  star: 'Magic items', smith: 'Weapons', herb: 'Draughts', bast: 'Armour', merch: 'Relics',
+  yard: 'Foot soldiers', chapel: 'Casters', forge: 'Machines', roost: 'Flyers', warren: 'Foot soldiers', pens: 'Riders and flyers', hexlodge: 'Casters', totem: 'Giants'};
+const signEl = new Map(); let hovSign = null;
+function signs() {
+  const m = G && !G.over && $('pick').hidden ? me() : null, show = new Map();
+  if (m) {
+    const t = m.team, at = (id, k, p, top, src, name, reach) => { const h = hovSign === id; if (h || reach === 1e9 || !m.dead && dist(m, p) < reach) show.set(id, {k, p, top, src, name, h}); };
+    for (const k in SHOP_DEF) at(k, k, SHOPS[t][k], R3.bldTop('shop' + k + t), IC(SHOP_DEF[k].icon), SHOP_DEF[k].n, 1e9);
+    NEUT.forEach((p, i) => at('n' + i, p.k, p, R3.bldTop('neut' + p.k), IC(NEUT_DEF[p.k].icon), NEUT_DEF[p.k].n, 330));
+    if (G.merch) at('merch', 'merch', G.merch, 62, IC('prospector'), 'Merchant', 330);
+    for (const e of G.ents) if (e.kind === 'barracks' && e.team === t && !e.dead) at('b' + e.id, e.bk, e, R3.bldTop(e.bk) + 22, imgs.bld[e.bk], BK_DEF[e.bk].n, 300);
+  }
+  const box = $('labels').getBoundingClientRect();
+  for (const [id, d] of signEl) if (!show.has(id)) d.hidden = true;
+  for (const [id, s] of show) {
+    let d = signEl.get(id);
+    if (!d) { d = document.createElement('div'); d.className = 'sign'; d.innerHTML = '<img alt=""><span><b></b><i></i></span>'; $('labels').appendChild(d); signEl.set(id, d); }
+    const q = R3.screenOf(s.p.x, s.p.y, s.top + 10), key = s.k + s.src;
+    if (d.dataset.k !== key) { d.dataset.k = key; d.firstChild.src = s.src || ''; d.querySelector('b').textContent = PURPOSE[s.k]; d.querySelector('i').textContent = s.name; }
+    d.hidden = q.z > 1; d.classList.toggle('on', s.h);
+    d.style.transform = `translate(${(q.x - box.left).toFixed(1)}px,${(q.y - box.top).toFixed(1)}px) translate(-50%,-100%)`;
+  }
+}
 let mouseAt = null;   // where the mouse is over the battlefield, or null
 // what the mouse is over: highlight it and show the cursor for what a click there would do
 function hover() {
   const m = me(), at = mouseAt; let cur = '', h = null, sh = null;
   if (m && at && !drag && !steer) { h = R3.pickEntity(at.x, at.y, pickable); sh = h ? null : R3.pickShop(at.x, at.y); }
-  R3.setHover(TOUCH ? padMark : h && h.id !== G.me && h.id); R3.setHoverShop(sh || null);
+  R3.setHover(TOUCH ? padMark : h && h.id !== G.me && h.id); R3.setHoverShop(sh || null); hovSign = sh || (h && h.kind === 'barracks' && h.team === m.team ? 'b' + h.id : null);
   const foe = h && h.team !== m.team && (h.team <= 1 || h.kind === 'wild');
   if (steer && steer.walk) cur = 'steer';
   else if (targ) cur = foe && h.kind !== 'wild' ? 'aimfoe' : h && h.team === m.team || sh && !(neutI(sh) >= 0 || sh === 'merch') ? 'aimpal' : h || sh ? 'aimneu' : 'aim';   // grey over open ground
@@ -3433,7 +3458,7 @@ function frame(ts) {
   }
   if (castId()) { const q = me(), id = castId(); if (!q || q.dead || G.over || !tierOf(q, id)) setTarg(null); }
   const vg = viewG(); lookStep(vg); R3.setAim(aimView(vg));
-  R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000);
+  R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000); signs();
   const m = me();
   if (m && !TOUCH) portrait(m);
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices

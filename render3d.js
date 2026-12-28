@@ -2541,7 +2541,7 @@ window.R3 = {
   setGuide(p) { guideAt = p; },
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
-  screenOf,
+  screenOf, bldTop: k => ((ART[k] || {}).userData || {}).top || 60,
   zoomBy(f) { rel = cl(rel * f, 0.4, 1); zoom = rel * zMax; },
   view() { return {zoom, zMax, rel, top: insetTop, bot: insetBot, ground: openGround(canvas.clientWidth, canvas.clientHeight - insetTop - insetBot, canvas.clientHeight + Math.abs(insetBot - insetTop)) * zoom * zoom}; },
   audio() { return AC; }, isMuted() { return muted; },

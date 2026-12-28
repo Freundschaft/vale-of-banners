@@ -67,7 +67,8 @@ const stripe = q => { const h = big(M.cloth('#eadfc4', {flat: 1}), 2.4)(q); if (
 
 const SKIN = {
   stone: ashlar('#dccfb2', 7, 4.6, {moss: 0.35}), wall: ashlar('#e2d6b8', 9, 5.4, {moss: 0.2}), dark: ashlar('#b9ab92', 9, 5, {warm: '#b58d63', cool: '#7c8292'}), brick: ashlar('#b0644a', 5.2, 2.7, {gap: 0.2, warm: '#d08a56', cool: '#7e4648', moss: 0.2}), mud: rubble('#97795c', 6.4, {}),
-  roofB: shingle(['#4474c4', '#3a64ae', '#5286d0', '#4069a4', '#4a74b8'], 3.5, 3.9), slate: shingle(['#6a717e', '#5b6170', '#7a7f86', '#646a7c'], 3.6, 3.9, {hip: '#8a8478'}),
+  roofB: shingle(['#4474c4', '#3a64ae', '#5286d0', '#4069a4', '#4a74b8'], 3.5, 3.9), roofG: shingle(['#4f8a3e', '#457a38', '#5d9a48', '#4a7f44', '#6a9a3e'], 3.8, 4.1, {hip: '#8a6a3c', moss: 0.8}), slate: shingle(['#6a717e', '#5b6170', '#7a7f86', '#646a7c'], 3.6, 3.9, {hip: '#8a8478'}),
+  tentB: hide('#3f6cc0', {hem: 1, old: '#2f4f96'}), sand: q => { const f = fbm(q.p, 0.16, 3), g = fbm(q.p, 0.9, 2); lit(q, hex('#dcb67a'), 0.8 + (f - 0.5) * 0.5 + (g - 0.5) * 0.3); over(q, hex('#8a6a40'), ss(0.6, 0.75, f) * 0.45); weather(q, {dirt: 0, moss: 0.2}); return g * 0.1; },
   hide: hide('#a82438', {hem: 1}), hideD: hide('#74283a', {old: '#3f2028'}), thatch: thatch('#a58a4c'), plaster: plaster('#ecdfc0'),
   timber: boards('#96683e', 3), timberD: boards('#6a4629', 3, {solid: 1}), door: boards('#7c5230', 2.3, {nails: 1, moss: 0}), bark: barkM('#7d5a3e'), barkD: barkM('#553a28', {moss: 0.3}),
   gold: big(M.metal('#e6ae3c'), 2.6), iron: big(M.metal('#6d727c', {border: 0.25}), 2.6), bone: big(M.bone('#e8dab6'), 2.6, {dirt: 0.3, moss: 0}), red: big(M.leather('#b83348', {stitch: 0}), 2.6), thorn: big(M.leather('#a8263c', {stitch: 0}), 3), cloth: big(M.cloth('#eadfc4', {folds: 5}), 2.4), purple: big(M.cloth('#7a56a8', {folds: 5, trim: '#e2b23e', band: 0.4}), 2.4), stripe,
@@ -81,7 +82,7 @@ function sheet(fn, nu, nv, flip) { const P = [], U = [], I = []; for (let i = 0;
 const join = list => { const gs = list.map(g => g.index ? g.toNonIndexed() : g), g = K.merge(gs); let o = 0; gs.forEach((q, i) => { g.addGroup(o, q.attributes.position.count, i); o += q.attributes.position.count; }); g.userData = {uv: 1}; return g; };
 // a pointed roof with n sides, flared at the eaves; stands like a cone of the same size
 function spire(r, h, n, kind) {
-  const nv = 7, soft = kind === 'hide' || kind === 'hideD', pw = kind === 'thatch' ? 1.12 : soft ? 1.3 : 1.24, prof = t => { const k = 1 - t; return [r * (Math.pow(k, pw) * 0.97 + 0.05 * Math.pow(k, 9)), -h / 2 + h * t]; }, len = [0]; for (let i = 1; i <= 40; i++) { const a = prof((i - 1) / 40), b = prof(i / 40); len.push(len[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1])); }
+  const nv = 7, soft = kind === 'tentB' || kind === 'hide' || kind === 'hideD', pw = kind === 'thatch' ? 1.12 : soft ? 1.3 : 1.24, prof = t => { const k = 1 - t; return [r * (Math.pow(k, pw) * 0.97 + 0.05 * Math.pow(k, 9)), -h / 2 + h * t]; }, len = [0]; for (let i = 1; i <= 40; i++) { const a = prof((i - 1) / 40), b = prof(i / 40); len.push(len[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1])); }
   const out = []; for (let k = 0; k < n; k++) { const a0 = k / n * PI * 2, a1 = (k + 1) / n * PI * 2; out.push(sheet((s, t) => { const [rr, y] = prof(t), sag = soft ? 1 - 0.09 * Math.sin(s * PI) * (1 - t) : 1, x = mix(Math.sin(a0), Math.sin(a1), s) * rr * sag, z = mix(Math.cos(a0), Math.cos(a1), s) * rr * sag; return [x, y - (soft ? 0 : Math.sin(s * PI) * 0.02 * r * (1 - t)), z, (s - 0.5) * 2 * Math.sin(PI / n) * rr + k * 37, len[Math.round(t * 40)]]; }, soft ? 4 : 2, nv)); }
   const base = new T.CircleGeometry(r, n, PI / 2); base.rotateX(PI / 2); out.push(base); return join(out);
 }
@@ -98,7 +99,7 @@ function gable(roof, wall, len, wid, rise, over_, trim) {
 function tube(c, r, n) { const g = new T.TubeGeometry(c, n, r, 6, false), l = c.getLength(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * 2 * PI * r, u.getX(i) * l); g.userData.uv = 1; return g; }
 
 /* ---------- putting a building together ---------- */
-const ROOFS = {roofB: 1, slate: 1, hide: 1, hideD: 1, thatch: 1}, WOODS = {timber: 1, timberD: 1, door: 1, bark: 1, barkD: 1};
+const ROOFS = {roofB: 1, roofG: 1, tentB: 1, slate: 1, hide: 1, hideD: 1, thatch: 1}, WOODS = {timber: 1, timberD: 1, door: 1, bark: 1, barkD: 1};
 // a copy of a piece with texture coordinates in world units
 function measure(g0, n, fit) {
   if (g0.type === 'ConeGeometry' && ROOFS[n] && g0.parameters.radius >= 8) return spire(g0.parameters.radius, g0.parameters.height, g0.parameters.radialSegments, n);

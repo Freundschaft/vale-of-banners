@@ -11,7 +11,7 @@ let C = null, H = () => 0, AF = 1;   // AF: how many times larger the map is tha
 let hemi, amb, fogTex = null, fogW = 0, fogH = 0, fogCell = 40, fogVis = null, fogCur = null, fogBytes = null, dayF = 1;
 let renderer, scene, camera, sun, canvas, labelsEl, terrainCanvas, water, fountainGlow = [];
 const target = new T.Vector3(0, 0, 0);
-let jump = false, zoom = 1.12, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
+let jump = false, rel = 0.75, zMax = 1.5, zoom = rel * zMax, lastG = null, lastGid = undefined, now = 0, simT = 0, idleT = 0;
 const views = new Map(), ghosts = [];
 let hoverId = 0, pickId = 0, heroSel = true;
 const ringScale = t => t.kind === 'castle' ? 3.6 : t.kind === 'hero' ? 1.2 : (t.r || 12) / 12 + (['tower', 'barracks'].includes(t.kind) ? 0.8 : 0);
@@ -1909,7 +1909,17 @@ function resize() {
   camera.aspect = w / (h + Math.abs(k));
   camera.setViewOffset(w, h + Math.abs(k), 0, k > 0 ? k : 0, w, h);
   camera.updateProjectionMatrix();
+  zMax = fairZoom(w, h - insetTop - insetBot, h + Math.abs(k)); zoom = rel * zMax;
 }
+// Zoomed all the way out, everybody sees the same amount of ground between the panels, whatever the shape of the screen:
+// as much as a 1920 x 1080 screen shows from a height of 1.5. Zooming in is free. (rel: 1 is all the way out)
+function openGround(w, open, full) {
+  const tn = Math.tan(26 * PI / 180), v = tn * Math.max(1, open) / full, u = tn * w / full, n = Math.hypot(0.83, 0.56), cy = 0.83 / n, cz = 0.56 / n;
+  const at = t => { const s = 600 * 0.83 / Math.max(0.05, cy - cz * t); return [s * u, s * (cz + cy * t)]; }, a = at(-v), b = at(v);
+  return (a[0] + b[0]) * (b[1] - a[1]);
+}
+const FAIR = 1.5 * 1.5 * openGround(1920, 860, 1240);
+function fairZoom(w, open, full) { return cl(Math.sqrt(FAIR / openGround(w, open, full)), 0.7, 3); }
 
 /* ======================= per-frame ======================= */
 const seenFx = new WeakSet();
@@ -2532,7 +2542,8 @@ window.R3 = {
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf,
-  zoomBy(f) { zoom = cl(zoom * f, 0.6, 2.1); },
+  zoomBy(f) { rel = cl(rel * f, 0.4, 1); zoom = rel * zMax; },
+  view() { return {zoom, zMax, rel, top: insetTop, bot: insetBot, ground: openGround(canvas.clientWidth, canvas.clientHeight - insetTop - insetBot, canvas.clientHeight + Math.abs(insetBot - insetTop)) * zoom * zoom}; },
   audio() { return AC; }, isMuted() { return muted; },
   setMuted(m) { muted = m; if (master) master.gain.value = loudness(); },
   get sfxVol() { return sfxVol; }, setSfxVol(v) { sfxVol = cl(v, 0, 1); if (master) master.gain.value = loudness(); try { localStorage.setItem('vob-sfx', String(sfxVol)); } catch (e) { /* storage is off */ } },

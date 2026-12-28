@@ -26,9 +26,9 @@ function start() { on = true; step = 0; sig = ''; try { localStorage.removeItem(
 function tick() {
   const G = VALE.G, m = G && G.ents.find(e => e.id === G.me), P = VALE.places;
   if (G !== lastG) { lastG = G; step = 0; sig = ''; }
-  const show = !!(on && m && !G.over && $('end').hidden && $('pick').hidden);
+  const show = !!(on && m && !G.tut && !G.over && $('end').hidden && $('pick').hidden);
   if ($('guide').hidden === show) $('guide').hidden = !show;
-  if (!show) { R3.setGuide(null); VALE.guideAt = null; return; }
+  if (!show) { if (!(G && G.tut)) { R3.setGuide(null); VALE.guideAt = null; } return; }
   while (STEPS[step].ok && STEPS[step].ok(m, P)) step++;
   const s = STEPS[step], d = typeof s.d === 'function' ? s.d(m) : s.d, k = step + d;
   if (k !== sig) { sig = k; $('guideN').textContent = `${step + 1} of ${STEPS.length}`; $('guideT').textContent = s.t; $('guideD').innerHTML = TOUCH ? s.m || d.replace(/\bclick/g, 'tap') : d; $('guideGo').textContent = s.last ? 'Got it' : 'Skip this step'; $('guideX').hidden = !!s.last; }
@@ -40,9 +40,9 @@ $('guideBtn').addEventListener('click', () => { start(); $('resume').click(); })
 setInterval(tick, 250);
 // the place to go is outside the picture: a pointer at the edge shows the way
 setInterval(() => {
-  const a = $('guideArr'), at = on && !$('guide').hidden ? VALE.guideAt : null; if (!at) { if (!a.hidden) a.hidden = true; return; }
+  const a = $('guideArr'), box = $('guide').hidden ? $('tut') : $('guide'), at = !box.hidden ? VALE.guideAt : null; if (!at) { if (!a.hidden) a.hidden = true; return; }
   const p = R3.screenOf(at.x, at.y, 120), w = innerWidth, top = 70, bot = innerHeight - (document.documentElement.classList.contains('touch') ? 10 : $('console').offsetHeight) - 40, cx = w / 2, cy = (top + bot) / 2;
-  const g = $('guide').getBoundingClientRect(), under = (x, y, d) => x > g.left - d && x < g.right + d && y > g.top - d && y < g.bottom + d;
+  const g = box.getBoundingClientRect(), under = (x, y, d) => x > g.left - d && x < g.right + d && y > g.top - d && y < g.bottom + d;
   const inside = !under(p.x, p.y, 20) && p.x > 30 && p.x < w - 30 && p.y > 50 && p.y < bot; a.hidden = inside; if (inside) return;
   const G = VALE.G, m = G.ents.find(e => e.id === G.me), dx = at.x - m.x, dy = (at.y - m.y) * 0.83;   // by map direction: far points behind the camera have no sensible screen position
   const k = Math.min((w / 2 - 50) / Math.max(1, Math.abs(dx)), (bot - top) / 2 / Math.max(1, Math.abs(dy)));

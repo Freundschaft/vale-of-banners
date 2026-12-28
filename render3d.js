@@ -836,7 +836,19 @@ const TURRET = () => plantRig('turret', {
     ['cyl', [3.2, 3.2, 3, 8], '#6a6a72', [0, 13.5, 0]]],
   head: [['box', [12, 3.2, 3.6], '#6b4a2b', [3, 2, 0]], ['tor', [6, 0.6, 4, 10, PI], '#4a4a50', [8, 2, 0], [PI / 2, 0, -PI / 2]], ['box', [4, 4, 4.4], '#b5893a', [-2, 2, 0]]],
   jaw: [['cyl', [0.4, 0.4, 9, 4], '#e1e5ea', [4, 4.6, 0], [0, 0, PI / 2]]]});
+// the straw man of the tutorial: a sack of straw on a pole, with a painted target
+function DUMMY() {
+  const R = rig(), b = attach(R.inner, geo('dummy', () => P([
+    ['cyl', [1.3, 1.6, 30, 6], '#6b4a2b', [0, 14, 0]], ['cyl', [1, 1, 30, 6], '#7a5632', [0, 25, 0], [PI / 2, 0, 0]], ['box', [13, 1.8, 3], '#5a3d24', [0, 1, 0]], ['box', [3, 1.8, 13], '#5a3d24', [0, 1.2, 0]],
+    ['cyl', [5.4, 6.2, 15, 9], '#d9b45a', [0, 20, 0]], ['cyl', [6.6, 5.4, 3.4, 9], '#e6c46c', [0, 12.4, 0]], ['tor', [5.9, 0.7, 5, 12], '#7a5632', [0, 15.5, 0], [PI / 2, 0, 0]], ['tor', [5.6, 0.7, 5, 12], '#7a5632', [0, 25.5, 0], [PI / 2, 0, 0]],
+    ['cyl', [2.4, 2.9, 11, 7], '#d9b45a', [0, 25, 10], [PI / 2, 0, 0]], ['cyl', [2.4, 2.9, 11, 7], '#d9b45a', [0, 25, -10], [-PI / 2, 0, 0]], ['cone', [3.4, 4.4, 7], '#e6c46c', [0, 25, 17], [-PI / 2, 0, 0]], ['cone', [3.4, 4.4, 7], '#e6c46c', [0, 25, -17], [PI / 2, 0, 0]],
+    ['sph', [5.4, 10, 8], '#c9b48a', [0, 33.5, 0]], ['tor', [3.6, 0.8, 5, 12], '#7a5632', [0, 29, 0], [PI / 2, 0, 0]], ['cyl', [8, 8, 0.9, 12], '#a8843c', [0, 37, 0], [0, 0, 0.1]], ['cone', [5, 7, 10], '#b8924a', [-0.3, 40.5, 0], [0, 0, 0.1]],
+    ['cyl', [4.2, 4.2, 0.6, 14], '#f0e6d0', [5.9, 20, 0], [0, 0, PI / 2]], ['cyl', [2.9, 2.9, 0.7, 14], '#b83a2a', [6.05, 20, 0], [0, 0, PI / 2]], ['cyl', [1.3, 1.3, 0.8, 12], '#f0e6d0', [6.2, 20, 0], [0, 0, PI / 2]],
+    ['box', [0.6, 1.5, 0.6], '#3a2a1c', [5.1, 34.3, 1.9], [0.7, 0, 0]], ['box', [0.6, 1.5, 0.6], '#3a2a1c', [5.1, 34.3, 1.9], [-0.7, 0, 0]], ['box', [0.6, 1.5, 0.6], '#3a2a1c', [5.1, 34.3, -1.9], [0.7, 0, 0]], ['box', [0.6, 1.5, 0.6], '#3a2a1c', [5.1, 34.3, -1.9], [-0.7, 0, 0]]])));
+  R.top = 44; R.key = 'dummy'; R.anim = (r, st) => { b.rotation.z = Math.sin(now * 1.3 + (st.seed || 0)) * 0.012; }; return R;
+}
 function unitRig(id, iconSize) {
+  if (id === 'dummy') { const R = DUMMY(); if (!iconSize) R.root.scale.setScalar(1.15); return R; }
   if (id === 'warden') return artUnit(id) || WARDEN();
   if (id === 'guardian') { const R = artUnit(id) || GUARDIAN(); R.root.scale.setScalar(1.5); return R; }
   if (id === 'wisp') { const R = artUnit(id) || WISP(); R.key = id; return R; }
@@ -2441,7 +2453,7 @@ function makeFig(d) {
 }
 // faces: heroes, soldiers, creatures and summons have a separate low-polygon head for this place (tools/busts), as the old strategy games did
 const BUSTS = 'varka isolde brannoc tamsin oriel nyx brenna odo pell quill pike sling lancer priest storm ward kite bombard golem kestrel drake thornling spitter ram boar strider bat moth hex rot colossus hydra barkling sporecap shagtusk cairn wisp guardian warden clay'.split(' ');
-const busts = {}; let bScene = null, bCam = null, bId = '', bWait = null, bS = null;
+const busts = {}; let bScene = null, bCam = null, bWas = {}, bId = '', bWait = null, bS = null;
 function loadBust(id) {
   if (busts[id]) return busts[id].wait || Promise.resolve();
   const b = busts[id] = {}, u = 'assets/models/busts/' + id;
@@ -2478,13 +2490,13 @@ function drawBust(cv, id, st) {
   const F = FACES.MOVE[id], L = FACES.MOOD[id], calm = F.calm || [1.7, 1], see = F.look || [1, 1, 1];
   if (!bScene) { bScene = new T.Scene(); bL = [new T.AmbientLight(0xffffff, 0.72), new T.DirectionalLight(0xffffff, 0.56), new T.DirectionalLight(0xffffff, 0.75)]; for (const l of bL) bScene.add(l); bCam = new T.PerspectiveCamera(30, pCam.aspect, 0.1, 40); }
   if (bId !== id) {
-    if (bId) bScene.remove(busts[bId].rig.all); bScene.add(B.all); bId = id; bS = {x: 0, y: 0, tx: 0, ty: 0, next: now + 1.5, blink: now + 2, open: 0, t: now, low: 0, from: now - 1};
+    if (bId) bScene.remove(busts[bId].rig.all); bScene.add(B.all); bId = id; const old = bWas[id]; bS = bWas[id] = old && now - old.t < 0.5 ? old : {x: 0, y: 0, tx: 0, ty: 0, next: now + 1.5, blink: now + 2, open: 0, t: now, low: 0, from: now - 1};
     bL[0].color.setHex(L.amb); bL[1].color.setHex(L.key); bL[1].position.set(...L.at); bL[2].color.setHex(L.rim); bL[2].position.set(...L.rimAt);
     if (!bPlace[L.place]) { const t = bPlace[L.place] = new T.CanvasTexture(FACES.paint(L.place)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; } bScene.background = bPlace[L.place];
   }
   const S = bS, dt = Math.min(0.1, Math.max(0, now - S.t)), k = 1 - Math.exp(-dt * 3.2 * see[2]); S.t = now;
   // the mouth follows the hero's own voice; otherwise everybody has habits of their own (faces.js), which stop with death
-  const said = window.VOICE && VOICE.mouth ? VOICE.mouth(id) : 0; S.open += (said - S.open) * (1 - Math.exp(-dt * 34)); S.low += ((st.dead ? 1 : 0) - S.low) * (1 - Math.exp(-dt * 3.2)); const live = 1 - S.low, own = live * (1 - Math.min(1, S.open * 3));
+  const said = st.talk !== undefined ? st.talk : window.VOICE && VOICE.mouth ? VOICE.mouth(id) : 0; S.open += (said - S.open) * (1 - Math.exp(-dt * 34)); S.low += ((st.dead ? 1 : 0) - S.low) * (1 - Math.exp(-dt * 3.2)); const live = 1 - S.low, own = live * (1 - Math.min(1, S.open * 3));
   bP.t = now - S.from; bP.B = B; bP.k = live; const h = F.idle && F.idle(bP) || {}, mouth = Math.max(S.open, (h.open || 0) * own); bL[2].intensity = 0.75 * (h.glow || 1);
   if (now > S.next) { const rest = Math.random() < 0.45 || said > 0; S.tx = rest ? 0 : (-0.24 + Math.random() * 0.54) * see[0]; S.ty = rest ? 0 : (Math.random() - 0.5) * 0.13 * see[0]; S.next = now + (1.6 + Math.random() * 3.6) * see[1]; }
   S.x += (S.tx - S.x) * k; S.y += (S.ty - S.y) * k; if (now > S.blink + 0.24) S.blink = now + (F.blink || 4) * (0.5 + Math.random());
@@ -2530,6 +2542,15 @@ function hudPortrait(cv, hid, team, st) {
     const f = pRig.face; pCam.position.set(f.x + top * 1.15 / Math.min(1, pRig.size || 1), f.y + top * 0.2, f.z - top * 0.42); pCam.lookAt(f.x, f.y + top * 0.03, f.z);
   } else { pCam.position.set(top * 1.18, top * 1.04, top * 0.47); pCam.lookAt(0, top * 0.93, 0); }
   noFog(() => pR.render(pScene, pCam));
+}
+// a second face, copied into a canvas of its own (the commander of the tutorial). Drawn before the portrait of the console, which uses the same renderer
+let pBig = false;
+function sideBust(cv, port, id, talk) {
+  if (!started) return; if (!pR) portraitSetup(port);
+  if (!pBig) { pBig = true; const w = port.clientWidth || 120, h = port.clientHeight || 140, k = Math.max(1, 200 / h); pR.setSize(w * k, h * k, false); }
+  if (!drawBust(port, id, {talk})) return;
+  const s = pR.domElement, W = cv.width = Math.round(cv.clientWidth * Math.min(2, window.devicePixelRatio || 1)), Hh = cv.height = Math.round(cv.clientHeight * Math.min(2, window.devicePixelRatio || 1)), k = Math.max(W / s.width, Hh / s.height);
+  cv.getContext('2d').drawImage(s, (W - s.width * k) / 2, (Hh - s.height * k) / 2, s.width * k, s.height * k);
 }
 function snapshots(list, size) {
   const cv = document.createElement('canvas'); cv.width = cv.height = size;
@@ -2595,7 +2616,7 @@ window.R3 = {
   frame(G, id, dt, t) { meIdNow = id; frame(G, id, dt, t); },
   get terrainCanvas() { return terrainCanvas; }, PAD, TS: 0.125, get stats() { const i = renderer.info; return {calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries}; },
   setAim(a) { aim = a; }, peek(p) { peekAt = p; }, shopPos: k => (shopPosT[myTeam] || {})[k],
-  setGuide(p) { guideAt = p; },
+  setGuide(p) { guideAt = p; }, sideBust,
   setHover(id) { hoverId = id || 0; },
   setPicked(id, hero) { pickId = id || 0; heroSel = !!hero; },
   screenOf, bldTop: k => ((ART[k] || {}).userData || {}).top || 60,

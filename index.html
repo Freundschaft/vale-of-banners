@@ -156,6 +156,25 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #heroBtn.dead img{filter:grayscale(1) brightness(.5)}
 #heroBtn .rs{position:absolute;left:0;right:0;top:12px;font:800 34px/40px "Alegreya Sans";text-align:center;color:#fff;text-shadow:0 0 3px #000,0 2px 4px #000,0 0 10px #000}
 #heroBtn .rs[hidden]{display:none}
+/* the tutorial: the commander speaks in the middle of the picture; while there is something to do he steps aside */
+#tut{position:absolute;z-index:8;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:12px 18px 14px 12px;background:rgba(12,9,6,.95);border:1px solid #000;box-shadow:0 0 0 2px #8a6a2e,0 0 0 3px #000,0 10px 30px rgba(0,0,0,.7)}
+#tut[hidden]{display:none}
+#tut .face{display:block;box-shadow:0 0 0 1px #000,0 0 0 3px #7a5e34,0 0 0 4px #000;background:#0c0b10;margin:4px}#tut canvas{display:block;width:100%;height:100%}
+#tut header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;color:var(--dim);font-size:14px}#tut header b{font:24px/1.1 var(--fh);color:var(--hi)}
+#tut p{margin:6px 0 0;color:#f3ead6;line-height:1.38}#tut p b{color:#fff}#tut p kbd{font:700 .85em/1 "Alegreya Sans",sans-serif;display:inline-block;padding:3px 7px;margin:0 1px;color:#fff;background:#3a2f20;border:1px solid #000;box-shadow:0 0 0 1px #8a6a2e;border-radius:3px}
+#tut .todo{color:var(--hi);font-weight:700}#tut .todo:empty{display:none}
+#tut .row{display:flex;gap:10px;align-items:center;margin-top:12px}#tut .row [hidden]{display:none}#tut #tutX{margin-left:auto}
+#tut.talk{bottom:calc(var(--conH) + 46px);width:min(780px,94vw)}#tut.talk .face{width:170px;height:190px}#tut.talk p{font-size:20px}#tut.talk::before{content:"";position:fixed;inset:-200vh -200vw;z-index:-1}
+#tut.task{top:calc(var(--topH) + 106px);left:14px;transform:none;width:min(450px,40vw)}#tut.task.right{left:auto;right:14px}#tut.task .face{width:112px;height:128px}#tut.task p{font-size:18px}
+#tut.good{box-shadow:0 0 0 2px #7fd05a,0 0 0 3px #000,0 0 26px rgba(127,208,90,.55)}#tut.good .todo{color:#a8f07a}
+.cbtn.point,#shopBtn.point{z-index:3;animation:point 1s ease-in-out infinite alternate}@keyframes point{from{box-shadow:0 0 0 2px var(--hi),0 0 6px var(--hi)}to{box-shadow:0 0 0 4px var(--hi),0 0 26px var(--hi)}}
+@media(prefers-reduced-motion:reduce){.cbtn.point,#shopBtn.point{animation:none;box-shadow:0 0 0 4px var(--hi)}}
+.tut #wave,.tut #padB,.tut #guide{visibility:hidden}
+#tutMenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin:0 0 16px}#tutMenu p{grid-column:1/-1}#tutMenu[hidden]{display:none}#tutMenu p{margin:0;color:var(--dim);font-size:16px;text-align:center}#tutMenu .btn{height:50px;line-height:48px;font-size:18px}
+.touch #tut{gap:9px;padding:6px 10px 8px 6px}.touch #tut header b{font-size:16px}.touch #tut header{font-size:12px}.touch #tut .row{margin-top:6px}.touch #tut .btn{height:36px;line-height:34px}
+.touch #tut.talk{bottom:14px;width:min(560px,calc(100vw - 20px))}.touch #tut.talk .face{width:92px;height:106px}.touch #tut.talk p{font-size:15px;margin-top:2px}
+.touch #tut.task{top:calc(46*var(--u));left:50%;transform:translateX(-50%);width:min(400px,46vw)}.touch #tut.task.right{right:auto}
+@media(max-width:780px){.touch.picked #tut.task{left:auto;right:calc(4*var(--b) + 36px + var(--sr));transform:none;width:36vw;grid-template-columns:1fr;padding-left:9px}.touch.picked #tut.task .face{display:none}}.touch #tut.task .face{width:50px;height:58px}.touch #tut.task p{font-size:13px;line-height:1.25;margin-top:1px}.touch #tut.task{padding:4px 8px 5px 4px}.touch #tut.task .mbtn{padding:0 7px;font-size:11px;height:22px;line-height:20px}.touch #tut.task .row{margin-top:3px;gap:6px}.touch #tut.task header b{display:none}.touch #tut.task header{font-size:11px}
 #guide{position:absolute;right:14px;top:calc(var(--topH) + 16px);z-index:6;width:min(300px,42vw);padding:10px 14px 12px;background:rgba(10,8,6,.9);border:1px solid #000;box-shadow:0 0 0 2px #8a6a2e,0 6px 16px rgba(0,0,0,.6)}
 #guide[hidden]{display:none}
 #guideArr{position:absolute;line-height:0;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 4px #000)}#guideArr[hidden]{display:none}
@@ -607,6 +626,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
   <div id="hint" hidden></div>
   <div id="guideArr" hidden aria-hidden="true"><svg viewBox="0 0 60 44" width="60" height="44"><path d="M3 15h28V3l26 19-26 19V29H3z" fill="#ffc83a" stroke="#3a2408" stroke-width="4" stroke-linejoin="round"/></svg></div>
   <section id="guide" hidden aria-label="First steps"><header><span>First steps</span><span id="guideN"></span></header><h3 id="guideT"></h3><p id="guideD"></p><div><button class="mbtn" id="guideGo" type="button">Skip this step</button><button class="mbtn" id="guideX" type="button">End the guide</button></div></section>
+  <section id="tut" hidden aria-live="polite" aria-label="Tutorial"><span class="face"><canvas id="tutC" aria-hidden="true"></canvas></span><div class="say"><header><b>Brannoc</b><span id="tutN"></span></header><p id="tutD"></p><p id="tutQ" class="todo"></p><div class="row"><button class="btn" id="tutGo" type="button">Continue</button><button class="mbtn" id="tutSkip" type="button">Skip this step</button><button class="mbtn" id="tutX" type="button">Leave tutorial</button></div></div></section>
   <div id="fallen" hidden><span>You have fallen</span><b id="fallenN"></b><small>seconds until you return</small><i><b id="fallenF"></b></i></div>
   <div id="chan" hidden><span id="chanT">Recalling</span><i><b id="chanF"></b></i></div>
   <div id="selbox" hidden></div>
@@ -746,6 +766,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         </aside>
       </div>
       <div class="howto panel frame wood"><h3 class="mh">How to play</h3>
+        <div id="tutMenu" hidden></div>
 <div class="steps">
         <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
         <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
@@ -781,22 +802,23 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122901';</script>
+<script>window.VALE_V = '2026122902';</script>
 <script>/* files that did not change keep their address, so a new version does not load them again (tools/stamp.py) */
 window.VALE_A = {"assets/brand": "d982dd05", "assets/brand/app-512.png": "d4f616ca", "assets/brand/preview.jpg": "c3a06218", "assets/icons/bld": "be913b48", "assets/icons/hero": "63c410b7", "assets/icons/item": "69938558", "assets/icons/skill": "9dc1dd93", "assets/icons/unit": "4f373ac6", "assets/models/buildings.glb": "32b15ee2", "assets/models/heroes.glb": "6f98d45e", "assets/models/nature.glb": "6f6615f1", "assets/models/units.glb": "f951ce11", "assets/models/busts": "4a26e1a3", "assets/models/busts/brenna.webp": "f96afdae", "assets/models/busts/golem.json": "c1ae97b0", "assets/models/busts/pike.webp": "2405a831", "assets/models/phone/buildings.glb": "572b0f85", "assets/models/phone/heroes.glb": "d1eb03da", "assets/models/phone/nature.glb": "6f6615f1", "assets/models/phone/units.glb": "02e01031", "assets/music/bed.mp3": "370b8569", "assets/music/tune.mp3": "6298808f", "assets/music/war.mp3": "28b10d1c", "assets/portraits": "7a55b119", "assets/sfx": "59778ee5", "assets/sfx/cries.mp3": "c6922cc4", "assets/tex": "62a30164", "assets/voice/brannoc.mp3": "b2b8679b", "assets/voice/brenna.mp3": "5fe39eb2", "assets/voice/isolde.mp3": "4242efc3", "assets/voice": "10deea7b", "assets/voice/nyx.mp3": "6c4e4430", "assets/voice/odo.mp3": "7636dce1", "assets/voice/oriel.mp3": "5a6372d0", "assets/voice/pell.mp3": "9f390f69", "assets/voice/quill.mp3": "7f8d98f6", "assets/voice/tamsin.mp3": "7ea15563", "assets/voice/varka.mp3": "5dbb52a2"};
 window.AV = p => p + '?v=' + (VALE_A[p] || VALE_A[p.slice(0, p.lastIndexOf('/'))] || VALE_V);</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122901"></script>
-<script src="faces.js?v=2026122901"></script>
-<script src="render3d.js?v=2026122901"></script>
-<script src="game.js?v=2026122901"></script>
+<script src="icons.js?v=2026122902"></script>
+<script src="faces.js?v=2026122902"></script>
+<script src="render3d.js?v=2026122902"></script>
+<script src="game.js?v=2026122902"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122901"></script>
-<script src="music.js?v=2026122901"></script>
-<script src="guide.js?v=2026122901"></script>
-<script src="net.js?v=2026122901"></script>
-<script src="gamelist.js?v=2026122901"></script>
-<script src="lobby.js?v=2026122901"></script>
+<script src="voice.js?v=2026122902"></script>
+<script src="music.js?v=2026122902"></script>
+<script src="tutorial.js?v=2026122902"></script>
+<script src="guide.js?v=2026122902"></script>
+<script src="net.js?v=2026122902"></script>
+<script src="gamelist.js?v=2026122902"></script>
+<script src="lobby.js?v=2026122902"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

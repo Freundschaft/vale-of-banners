@@ -77,7 +77,7 @@ const MERCH_SPOTS = [[0, 4224], [0, -4224], [-2880, 1700], [2880, -1700], [-1536
 const WAVE_EVERY = 45, MERCH_EVERY = 90;
 // a full day lasts 8 minutes; the game starts at 8:00. Night is 18:00 to 6:00.
 const DAY_LEN = 480;
-const hourOf = t => ((t / DAY_LEN) * 24 + 8) % 24;
+const hourOf = t => G && G.tut ? 11 : ((t / DAY_LEN) * 24 + 8) % 24;
 const isNight = t => { const h = hourOf(t); return h < 6 || h >= 18; };
 // 1 = full daylight, 0 = deep night, with an hour of dusk and dawn
 const daylight = t => { const h = hourOf(t); return Math.min(1, Math.max(0, (h - 5) / 2)) * Math.min(1, Math.max(0, (19 - h) / 2)); };
@@ -146,6 +146,7 @@ const WT = {
   shagtusk: {atk: 'normal', def: 'heavy', n: 'Shagtusk', hp: 640, dmg: 23, ai: 1.5, rng: 75, ms: 225, ar: 3, bty: 56, xp: 88, r: 20, d: 'A shaggy grazer with tusks like ploughshares. Peaceful, until it is not.'},
   cairn:    {atk: 'normal', def: 'fort', n: 'Cairn Walker', hp: 1200, dmg: 38, ai: 1.9, rng: 85, ms: 165, ar: 4, bty: 125, xp: 190, r: 24, d: 'Old waystones that got up and walked. Whoever strikes it down carries the strength of the stones for 90 seconds.'},
 };
+WT.dummy = {atk: 'normal', def: 'light', n: 'Straw Dummy', d: 'Stuffed with straw and very patient. It never hits back.'};   // for the tutorial
 const CAMP_T = [{n: 'Small camp', who: ['barkling', 'barkling', 'sporecap'], lvl: 1}, {n: 'Tusker camp', who: ['shagtusk', 'barkling', 'barkling'], lvl: 2}, {n: 'Cairn camp', who: ['cairn', 'sporecap', 'sporecap'], lvl: 6}];
 // six on Sunward's half, and the same six for Thornmarch turned by half a turn: x, y, kind
 const CAMPS = [[1560, 2200, 0], [2220, 2210, 1], [2700, 1690, 0], [1500, 3700, 0], [2140, 4200, 1], [3260, 4400, 2]].flatMap(([x, y, k]) => [{x, y, k, team: 0}, {x: MW - x, y: MH - y, k, team: 1}]);
@@ -918,10 +919,12 @@ function spawnCamp(i) {
 }
 // hurting one wakes the whole camp
 function wake(t, src) {
+  if (t.ut === 'dummy') return;
   if (!src || src.dead || (src.kind !== 'hero' && src.kind !== 'summon')) return;
   for (const o of G.ents) if (o.kind === 'wild' && o.camp === t.camp && !o.dead && !o.tgt && (!o.ret || dhypot(o.x - o.hx, o.y - o.hy) < 150)) { o.tgt = src.id; o.ret = 0; }
 }
 function wildUpdate(e, dt) {
+  if (e.ut === 'dummy') return;
   if (e.stunT > 0) return;
   const away = dhypot(e.x - e.hx, e.y - e.hy);
   if (e.ret) {   // gave up: back home, healing fast
@@ -941,6 +944,7 @@ function wildUpdate(e, dt) {
   if (!tryAttack(e, t)) moveTo(e, t.x, t.y, dt);
 }
 function wildDies(t, k) {
+  if (t.ut === 'dummy') return;
   const c = G.camps[t.camp]; const last = --c.n <= 0; if (last) { c.n = 0; c.at = G.t + CAMP_EVERY; }
   if (!k || k.team > 1) return;
   const hs = G.ents.filter(h => h.kind === 'hero' && !h.dead && h.team === k.team && dist(h, t) < XP_R);
@@ -1117,6 +1121,7 @@ function freeSlot(h, id) {
 // New skills are taught at the shops by the fountain; what a hero knows already can be raised anywhere.
 function canLearn(h, id) {
   const s = SK[id], kind = SKK(id); if (!kind) return 'Nobody can teach that.';
+  if (G.tut && G.tutOk && G.tutOk !== id) return `One thing at a time: learn ${SK[G.tutOk].n} first.`;
   const t = tierOf(h, id);
   if (t >= MAXL(id)) return `${s.n} is already at its highest level.`;
   if (!t) {
@@ -2113,7 +2118,7 @@ const bldMem = new Map();
 function computeFog() {
   if (!G) { R3.setFog(null); return; }
   if (G.visT === undefined) computeVision();
-  const T = myT(); fogGrid.set(VIS[T]);
+  const T = myT(); fogGrid.set(VIS[T]); if (G.tut && VALE.reveal) fogGrid.fill(1);
   for (const e of G.ents) if (e.team !== T && isBld(e) && (e.dead || bldSeen(T, e))) bldMem.set(e.id, e.hp);
   for (let i = 0; i < fogGrid.length; i++) { const k = i * 4; fogImg.data[k] = 8; fogImg.data[k + 1] = 10; fogImg.data[k + 2] = 20; fogImg.data[k + 3] = fogGrid[i] ? 0 : 195; }
   fogX.putImageData(fogImg, 0, 0);
@@ -2225,8 +2230,8 @@ function beginUI() {
   $('log').innerHTML = ''; logHtml = ''; closePanels(); setSel('hero'); setTarg(null); tickAcc = 0;
   menuOpen = false; $('pauseT').textContent = 'Paused'; $('pauseWho').textContent = 'The battle waits for you.'; $('resume').textContent = 'Resume';
   $('heroBtnImg').src = imgs.hero[me().hid] || '';
-  say(`You have ${me().ap} skill points. Left-click a skill shop by your fountain and choose: Hall of Arms, Spellwright's Tower or Warden's Shrine.`, 'ok', {to: G.me});
-  say('Your barracks recruit soldiers. The Armory, Curio Shop and Lodge sell upgrades and items.', 'ok', {to: G.me});
+  if (!G.tut) say(`You have ${me().ap} skill points. Left-click a skill shop by your fountain and choose: Hall of Arms, Spellwright's Tower or Warden's Shrine.`, 'ok', {to: G.me});
+  if (!G.tut) say('Your barracks recruit soldiers. The Armory, Curio Shop and Lodge sell upgrades and items.', 'ok', {to: G.me});
   if (NET) say('Online game. Enter: chat with your team. Shift+Enter: chat with everyone. P: pause (3 per player).', 'ok', {to: G.me});
   hud();
 }
@@ -3161,10 +3166,13 @@ if (TOUCH) {
     R3.unlock(); held = false; const el = what(ev.target);
     if (!el) { if (!ev.target.closest('#tip')) hideTip(); return; }
     clearTimeout(hold && hold.timer);
-    hold = {el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => { if (hold) { held = true; touchTip(el); } }, 380)};
+    hold = {el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, t0: ev.timeStamp, key: tipKey, timer: setTimeout(() => { if (hold) { held = true; touchTip(el); } }, 380)};
     if (el.setPointerCapture && el.classList.contains('cbtn')) try { el.setPointerCapture(ev.pointerId); } catch (e) { /* already lifted */ }
   }, true);
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (hold && ev.pointerId === hold.id) { clearTimeout(hold.timer); hold = null; } });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (hold && ev.pointerId === hold.id) {
+    clearTimeout(hold.timer);
+    if (held && ev.timeStamp - hold.t0 < 380) { held = false; tipKey = hold.key; }   // the phone was busy and the timer ran late: it was a tap after all
+    hold = null; } }, true);
   document.addEventListener('click', ev => {
     const el = what(ev.target); if (!el) return;
     if (held) { held = false; ev.stopPropagation(); ev.preventDefault(); return; }
@@ -3501,6 +3509,7 @@ function frame(ts) {
   const vg = viewG(); lookStep(vg); R3.setAim(aimView(vg));
   R3.frame(vg, G ? G.me : 0, G && G.paused ? 0 : dt, ts / 1000); signs();
   const m = me();
+  if (VALE.beforePortrait) VALE.beforePortrait();
   if (m && !TOUCH) portrait(m);
   // walking out of a shop's reach lets go of it; a shop selected from afar stays selected, to look at the prices
   if (m && sel !== 'hero' && sel !== 'ent' && !isFount(sel)) { if (shopOpen(m)) shopIn = true; else if (shopIn) setSel('hero'); }
@@ -3534,6 +3543,7 @@ const VALE = window.VALE = {
   guideAt: null,   // where the first steps point to (guide.js); the minimap shows it too
   places: {
     shops: SHOPS, fount: FOUNT, barracks: t => G.ents.filter(e => e.kind === 'barracks' && e.team === t && !e.dead),
+    castle: CASTLE, lane: LANES[1], tower: t => G.ents.filter(e => e.kind === 'tower' && e.team === t && e.lane === 1),
     front: h => frontPoint(h), camps: h => CAMPS.filter((c, i) => c.team === h.team && G.camps[i].n > 0 && h.lvl + 1 >= CAMP_T[c.k].lvl),
   },
   get G() { return G; }, HEROES, imgs: () => imgs, drawIcons: () => R3.iconImages(HEROES, UKEYS, Object.keys(BK_DEF).map(k => [k, BK_DEF[k].team])), IC, esc, renderPick, showHeroDetail,
@@ -3544,6 +3554,19 @@ const VALE = window.VALE = {
     snapshot, restore(s, team, slot) { restore(s); G.me = G.slots[team][slot]; bldMem.clear(); tickAcc = 0; $('pick').hidden = true; $('prepOv').hidden = ready; $('heroBtnImg').src = imgs.hero[me().hid] || ''; },
   },
   chat: showChat,
+  get ready() { return ready; }, get sel() { return sel; }, get targ() { return targ; }, select: k => setSel(k),
+  reveal: false, beforePortrait: null, onReady: null,
+  // the tutorial (tutorial.js): the real valley with one hero in it, no waves, no enemies, always late morning
+  tut: {
+    begin(hid) {
+      R3.unlock(); NET = null; bldMem.clear(); newGame(hid); G.tut = 1; G.log = []; G.waveT = G.merch.t = 1e9; for (const c of G.camps) c.at = 1e9;
+      G.ents = G.ents.filter(e => e.kind !== 'hero' || e.id === G.me); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
+      const m = me(); m.x = 376; m.y = 3115;   // always the same place, with the Hall of Arms in the picture
+      beginUI();
+    },
+    dummy: (x, y, hp) => add({kind: 'wild', team: 2, ut: 'dummy', x, y, hx: x, hy: y, r: 13, mhp: hp, dmg: 0, ai: 9, rng: 0, ms: 0, ar: 0, bty: 0, xp: 0, role: 'melee', tgt: 0, ret: 0, fa: 2.4}),
+    quit() { $('quitBtn').click(); },
+  },
   // the host left: keep playing against the AI, alone
   goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
   onHeroClick: null, onLeave: null, onBack: null, menuStep,
@@ -3593,6 +3616,7 @@ async function start(d) {
   resize();
   requestAnimationFrame(frame);
   if (wantHero && !G) startSolo(wantHero);
+  if (VALE.onReady) VALE.onReady();
   wantHero = null;
 }
 window.claude?.hot?.snapshot?.(() => ({G: G && !G.over ? G : null}));

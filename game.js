@@ -2312,6 +2312,12 @@ function portrait(m) {
   else if (neutI(sel) >= 0) R3.hudFigure(cv, {k: 'neut', id: NEUT[neutI(sel)].k}, {});
   else if (SHOP_DEF[sel]) R3.hudFigure(cv, {k: 'shop', id: sel, team: m.team}, {});
 }
+// Brenna's summons are stronger by nature: whose summon this is, if Kinship is at work
+const kinOf = e => { const o = e.kind === 'summon' && get(e.owner); return o && o.innate === 'kin' ? o : null; };
+// damage and armour in two parts, as in the classics: what it has of its own in white, everything on top (items, skills, auras, effects) in green, a loss in red
+const baseDmg = e => e.kind === 'hero' ? e.bdmg - (e.idmg || 0) : kinOf(e) ? e.dmg / 1.05 : e.dmg || 0;
+const stoneAr = e => lvlOf(e, 'stone') ? 1 + 0.8 * lvlOf(e, 'stone') : 0;
+const baseAr = e => e.kind === 'hero' ? e.ar0 - (e.iar || 0) - stoneAr(e) : e.ar || 0;
 // the pictures and names of the attack and armour type beside the two numbers
 function typeStats(e) {
   const [a, d] = typesOf(e);
@@ -2331,7 +2337,7 @@ function entInfo(e) {
   const dmg = e.dmg || e.kind === 'hero' ? dmgOf(e) : 0, ar = armorOf(e);   // with auras and effects, as in the status row
   sub.textContent = lvl;
   typeStats(e); $('sDmg').parentElement.parentElement.style.display = dmg ? '' : 'none';
-  $('sDmg').textContent = Math.round(dmg); $('sAr').textContent = N1(ar || 0);
+  { const b = baseDmg(e), a = baseAr(e); $('sDmg').innerHTML = Math.round(b) + bonus(dmg - b); $('sAr').innerHTML = N1(a) + bonus((ar || 0) - a, 1); }
   $('sMore').textContent = [e.rng && dmg && `range ${Math.round(e.rng)}`, e.ms && `speed ${Math.round(runSpeed(e))}`, dmg && `attacks every ${atkTime(e).toFixed(2)}s`].filter(Boolean).join(' · ');
 }
 
@@ -2581,26 +2587,26 @@ function attrTip(m, k) {
 const castleTip = t => { const c = G.ents.find(e => e.kind === 'castle' && e.team === t); return tHead(`${FACTIONS[t].name} castle`, c ? Math.round(100 * Math.max(0, c.hp) / c.mhp) + '%' : '') + tRows([c && ['Health', `${Math.max(0, Math.ceil(c.hp))} / ${Math.round(c.mhp)}`], ['Homeward Wind', G.wind && G.wind[t] ? 'blowing' : 'still']]) + '<p>Homeward Wind: heroes travel 80% faster near their own castle, as long as no enemy is close to it.</p>'
   + `<p>${t === myT() ? 'Your castle. If it falls, you lose the battle.' : 'The enemy castle. Destroy it to win.'}</p>`; };
 // damage and armour of a selected unit or building (your own hero has fuller ones)
-const entDmgTip = e => { const a = dmgOf(e); return tHead('Damage', Math.round(a)) + `<p class="ty">${atkLine(typesOf(e)[0])}</p>` + tRows([['Attacks every', atkTime(e).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(e))], e.rng && ['Attack range', Math.round(e.rng)], e.auraDmg && ['Of that from auras', `+${Math.round(e.auraDmg * 100)}%`]]); };
+const entDmgTip = e => { const a = dmgOf(e); return tHead('Damage', Math.round(a)) + `<p class="ty">${atkLine(typesOf(e)[0])}</p>` + tRows([['Attacks every', atkTime(e).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(e))], e.rng && ['Attack range', Math.round(e.rng)], kinOf(e) && ['Of that from Kinship', '+5%'], e.auraDmg && ['Of that from auras', `+${Math.round(e.auraDmg * 100)}%`], e.witherT > G.t && ['Withered', '-30%']]); };
 const entArmTip = e => { const a = armorOf(e); return tHead('Armour', N1(a)) + `<p class="ty">${defLine(typesOf(e)[1])}</p><p>${a >= 0 ? `Armour points take off <b>another ${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}%</b> of all damage.` : 'Below zero: it takes 20% more damage.'}</p>` + tRows([e.auraAr && ['Of that from allies', '+' + N1(e.auraAr)]]); };
 const TIPS = {
   dmg(m) {
     if (sel === 'ent') { const e = get(selEnt); return e ? entDmgTip(e) : ''; }
     const d = hdef(m), a = dmgOf(m), it = m.idmg || 0;
     return tHead('Damage', `${Math.round(a * 0.9)} - ${Math.round(a * 1.1)}`) + `<p>What one normal attack deals, before the target's armour.</p>`
-      + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.titT > G.t && [SK.titan.n, `+${20 + 15 * m.titL}%`], m.elxT > G.t && ['Elixir of Wrath', '+25%'], m.witherT > G.t && ['Withered', '-30%'],
+      + tRows([[`Hero and ${ATTR[d.pri].toLowerCase()}`, Math.round(m.bdmg - it)], it && ['Items', '+' + Math.round(it)], m.auraDmg && ['Ally aura', `+${Math.round(m.auraDmg * 100)}%`], m.titT > G.t && [SK.titan.n, `+${20 + 15 * m.titL}%`], m.stoT > G.t && ['Strength of the Stones', '+15%'], m.elxT > G.t && ['Elixir of Wrath', '+25%'], m.witherT > G.t && ['Withered', '-30%'],
         ['Attacks every', atkTime(m).toFixed(2) + 's'], ['Damage per second', Math.round(a / atkTime(m))], ['Against buildings', pct(TYPES.hero.fort * (d.innate === 'tinker' ? 1.35 : 1) * (tierOf(m, 'wallbreak') ? 1.6 : 1))]])
       + `<p class="ty">${atkLine('hero')}</p>`
       + learnedLines(m, ['keen', 'heavy', 'leech', 'hew', 'brand', 'split']);
   },
   arm(m) {
     if (sel === 'ent') { const e = get(selEnt); return e ? entArmTip(e) : ''; }
-    const a = armorOf(m), it = m.iar || 0, au = m.auraAr || 0, st = lvlOf(m, 'stone') ? 1 + 0.8 * lvlOf(m, 'stone') : 0;
+    const a = armorOf(m), it = m.iar || 0, au = m.auraAr || 0, st = stoneAr(m);
     return tHead('Armour', N1(a)) + `<p class="ty">${defLine('hero')}</p><p>${a >= 0 ? `Your armour points take off <b>another ${Math.round(100 * 0.06 * a / (1 + 0.06 * a))}%</b> of all damage.` : 'Below zero: you take 20% more damage.'}</p>`
       + tRows([['Hero and agility', N1(m.ar0 - it - st)], st && [SK.stone.n, '+' + N1(st)], it && ['Items', '+' + N1(it)], m.titT > G.t && [SK.titan.n, '+' + (3 + 3 * m.titL)], m.elxT > G.t && ['Elixir of Wrath', '+4'], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)], au && ['Ally aura', '+' + N1(au)]]) + (m.innate === 'wall' ? '<p class="nx">Stone Wall takes off another 15% after armour.</p>' : '') + learnedLines(m, ['thorn']);
   },
   inn(m) { const [n, t] = hdef(m).idesc.split(': '); return tHead(esc(n)) + '<div class="meta"><span>Innate</span><span>Always active</span></div>' + `<p>${esc(t[0].toUpperCase() + t.slice(1))}</p>`
-    + (m.innate === 'hymn' ? tRows([['At your level', `${6 + m.lvl} health per second`]]) : '') + tDim(`Only ${esc(hdef(m).name)} has this. It needs no skill points.`); },
+    + (m.innate === 'hymn' ? tRows([['At your level', `${6 + m.lvl} health per second`]]) : '') + (m.innate === 'kin' ? '<p class="nx">Your own attack stays the same. Click one of your summons: its bonus is shown in green.</p>' : '') + tDim(`Only ${esc(hdef(m).name)} has this. It needs no skill points.`); },
   str: m => attrTip(m, 'str'), agi: m => attrTip(m, 'agi'), int: m => attrTip(m, 'int'),
   more(m) { if (sel === 'ent') return TIPS.who(m); const d = hdef(m); return tHead('Attack and movement') + tRows([['Main attribute', ATTR[d.pri]], ['Attack range', `${m.rng} (${d.ranged ? 'ranged' : 'melee'})`], ['Movement speed', Math.round(runSpeed(m)) + (windy(m) ? ' (Homeward Wind)' : '')], ['Attacks every', atkTime(m).toFixed(2) + 's'], m.spAmp && ['Skill damage', `+${Math.round(m.spAmp * 100)}%`], m.cdr < 1 && ['Skills recharge', `${Math.round((1 - m.cdr) * 100)}% faster`]])
     + '<p>Agility makes you attack faster.</p>' + learnedLines(m, ['fleet', 'giant', 'echo', 'wallbreak']) + (m.relic ? `<p class="nx">${esc(SK[m.relic].n)}: ${esc(SK[m.relic].d())}</p>` : ''); },
@@ -2619,7 +2625,7 @@ const TIPS = {
   },
   port: m => sel === 'hero' ? TIPS.who(m) : TIPS.who(m) + tDim('Click to look there, hold to follow it.' + (sel === 'ent' ? ' F1 goes back to your hero.' : '')),
   hero: m => tHead(esc(hdef(m).name), 'F1') + tRows([['Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`], ['Mana', `${Math.floor(m.mp)} / ${Math.round(m.mmp)}`]]) + `<p>Click to select your hero.${m.ap > 1 ? ` You have ${m.ap} skill points to spend at the skill shops by your fountain.` : ''}</p>`,
-  hp(m) { if (sel !== 'hero') return tHead('Health') + '<p>Health of what you have selected.</p>';
+  hp(m) { if (sel !== 'hero') { const k = sel === 'ent' && get(selEnt), b = k && kinOf(k) ? Math.round(k.mhp - k.mhp / 1.1) : 0; return tHead('Health') + '<p>Health of what you have selected.</p>' + (b ? tRows([['Of that from Kinship', '+' + b]]) : ''); }
     return tHead('Health', `${Math.max(0, Math.ceil(m.hp))} / ${Math.round(m.mhp)}`) + tRows([['Regeneration', `${N1(m.hreg + (m.ireg || 0))} per second`], m.auraReg && ['Ally aura', `+${N1(m.auraReg)} per second`], m.shT > G.t && m.shA > 0 && ['Shell left', Math.round(m.shA)]])
       + `<p>Strength raises both. Your fountain heals you quickly.</p>` + tDim(`If you die now, you return after ${Math.round(6 + m.lvl * 1.5)}s and lose up to ${15 * m.lvl} gold.`); },
   mp(m) { if (sel !== 'hero') return tHead('Mana') + '<p>Mana of what you have selected.</p>';
@@ -2757,6 +2763,7 @@ function statusOf(e) {
     put(a.k, a.k === 'drums' ? 'drums' : inn ? INNATE_ICON[a.k] : a.k, a.k === 'drums' ? 'War Drums' : inn ? esc(hdef(a.src).idesc.split(': ')[0]) : SK[a.k].n, 1,
       `<div class="meta"><span>Aura</span><span>From ${from}</span></div><p>${what[a.kind](a)}</p>` + (off ? tDim('A stronger aura of the same kind is at work, so this one adds nothing right now.') : tDim(`Works within ${AURA_R} of its source.`)), undefined, off);
   }
+  { const o = kinOf(e); if (o) put('kin', INNATE_ICON.kin, 'Kinship', 1, `<p>10% more health and 5% more damage, because ${o.id === G.me ? 'your hero' : esc(o.name)} summoned it.</p>`); }
   if (e.sp === 'phalanx') {
     const n = Math.min(3, G.ents.filter(o => o !== e && !o.dead && o.sp === 'phalanx' && o.team === e.team && Math.abs(o.x - e.x) < 120 && Math.abs(o.y - e.y) < 120).length);
     if (n) put('phalanx', 'phalanx', 'Phalanx', 1, `<p>+${n} armour from the Pikemen standing beside it.</p>`);
@@ -2805,7 +2812,7 @@ function statusTip(k) {
 
 /* ----- HUD ----- */
 const hpCol = f => f > 0.6 ? '#4fe04f' : f > 0.3 ? '#f2e14e' : '#ff4a3a';
-const bonus = v => v ? ` <span class="bon">+${Math.round(v)}</span>` : '';
+const bonus = (v, fine) => { const n = fine || Math.abs(v) < 0.95 ? Math.round(v * 10) / 10 : Math.round(v); return n ? ` <span class="bon${n < 0 ? ' neg' : ''}">${n > 0 ? '+' + n : '−' + -n}</span>` : ''; };
 function hud() {
   if (!G) return;
   const m = me();
@@ -2836,9 +2843,9 @@ function hud() {
     $('xpb').firstElementChild.style.width = (m.lvl >= 20 ? 100 : 100 * m.xp / need) + '%';
     $('xpt').textContent = m.lvl >= 20 ? 'Maximum level' : `Experience ${Math.floor(m.xp)} / ${need}`;
     typeStats(m);
-    const base = dmgOf(m) - (m.idmg || 0);
-    $('sDmg').innerHTML = `${Math.round(base * 0.9)} - ${Math.round(base * 1.1)}${bonus(m.idmg)}`;
-    $('sAr').innerHTML = `${Math.round((armorOf(m) - (m.iar || 0)) * 10) / 10}${bonus(m.iar)}`;
+    const base = baseDmg(m), bar = baseAr(m);
+    $('sDmg').innerHTML = `${Math.round(base * 0.9)} - ${Math.round(base * 1.1)}${bonus(dmgOf(m) - base)}`;
+    $('sAr').innerHTML = `${N1(bar)}${bonus(armorOf(m) - bar, 1)}`;
     for (const [k, id] of [['str', 'aStr'], ['agi', 'aAgi'], ['int', 'aInt']]) {
       const i = ['str', 'agi', 'int'].indexOf(k), b = m.abon ? m.abon[i] : 0;
       $(id).innerHTML = `${m[k] - b}${b ? ` <span class="bon">+${b}</span>` : ''}`; $(id).parentElement.classList.toggle('pri', d.pri === k);

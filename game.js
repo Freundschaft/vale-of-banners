@@ -2203,8 +2203,8 @@ function showHeroDetail(id) {
   $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.big[h.id] || ''}"></span><div>
     <h4>${h.name}<small>${h.title}</small></h4>
     <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span>${['str', 'agi', 'int'].map((k, i) => `<span>${ATTR[k]} <b${k === h.pri ? ' style="color:var(--hi)"' : ''}>${h.at[i]}</b></span>`).join('')}<span>Health <b>${HB.hp + PER.hp * h.at[0]}</b></span><span>Mana <b>${HB.mp + PER.mp * h.at[2]}</b></span><span>Damage <b>${h.dmg + h.at[['str', 'agi', 'int'].indexOf(h.pri)]}</b></span><span>Armour <b>${Math.round(HB.ar + h.ar + PER.ar * h.at[1])}</b></span></div>
-    <p class="inn">${h.idesc}</p>
-    <p class="hint">Any hero can learn any skill. A good mix to start with:</p><div class="sks">${[...h.tree, h.ult].map(k => `<div${k === h.ult ? ' class="u"' : ''} data-why="sk:${k}" tabindex="0"><img alt="" src="${IC(k)}"><span>${SK[k].n}</span></div>`).join('')}</div>
+    <div class="inn"><img alt="" src="${IC(INNATE_ICON[h.innate])}"><div><small>Innate skill · only ${h.name} has it, always active</small><b>${h.idesc.split(': ')[0]}</b><p>${(t => t[0].toUpperCase() + t.slice(1))(h.idesc.split(': ')[1])}</p></div></div>
+    <p class="hint">You learn all other skills during the match. Every hero can learn any of them.</p>
     <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Start as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
 }
 $('roles').addEventListener('mouseover', e => { const b = e.target.closest('[data-hero]'); if (b) showHeroDetail(b.dataset.hero); });

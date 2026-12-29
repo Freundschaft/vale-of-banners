@@ -751,6 +751,7 @@ function assistsFor(t, k) {
 // ty: the attack type; without one it counts as a skill
 function hurt(t, amt, src, atk, quiet, ty) {
   if (!t || t.dead || amt <= 0) return 0;
+  if (G.tut && G.tutCalm && t.id === G.me) return 0;   // nobody gets hurt while the commander is talking
   if (atk && t.innate === 'evade' && rand() < 0.2) { stopRecall(t); if (near(t, 900)) fx({k: 'text', x: t.x, y: t.y - 30, s: 'dodge', col: '#e6dcff', life: 0.8}); return 0; }
   const a = armorOf(t);
   let d = amt * TYPES[ty || 'spell'][typesOf(t)[1]] * (a >= 0 ? 1 - (0.06 * a) / (1 + 0.06 * a) : 1.2);
@@ -774,6 +775,11 @@ function hurt(t, amt, src, atk, quiet, ty) {
   if (atk && t.sp === 'thorns' && src && !src.dead && src.id !== undefined && dist(t, src) < 160) hurt(src, d * 0.3, t, false);
   if (atk && t.kind === 'hero' && src && !src.dead && dist(t, src) < 220) {
     const th = lvlOf(t, 'thorn'); if (th) hurt(src, d * (0.08 + 0.03 * th), t, false);
+  }
+  if (t.hp <= 0 && G.tut && t.id === G.me) {   // in the tutorial nobody dies: carried back to a safe place
+    const s = G.tutSafe || {x: homeX(0), y: FOUNT[0].y};
+    t.hp = t.mhp; t.mp = t.mmp; t.x = s.x; t.y = s.y; t.ord = t.dash = t.wu = null; t.poisT = t.stunT = t.slowT = 0; G.tutFell = (G.tutFell || 0) + 1;
+    fx({k: 'ring', x: t.x, y: t.y, r: 60, col: '#fff1c9', life: 0.6}); return d;
   }
   if (t.hp <= 0) {
     const sw = t.kind === 'hero' ? lvlOf(t, 'second') : 0;
@@ -1121,7 +1127,7 @@ function freeSlot(h, id) {
 // New skills are taught at the shops by the fountain; what a hero knows already can be raised anywhere.
 function canLearn(h, id) {
   const s = SK[id], kind = SKK(id); if (!kind) return 'Nobody can teach that.';
-  if (G.tut && tierOf(h, id)) return `You know ${SK[id].n} now. Keep the other points for the next skill.`;
+  if (G.tut && G.tutOk && tierOf(h, id)) return `You know ${SK[id].n} now. Keep the other points for the next skill.`;
   if (G.tut && G.tutOk && G.tutOk !== id) return `One thing at a time: learn ${SK[G.tutOk].n} first.`;
   const t = tierOf(h, id);
   if (t >= MAXL(id)) return `${s.n} is already at its highest level.`;
@@ -1147,7 +1153,7 @@ function learn(h, id) {
 }
 const refundOf = (h, id) => Math.floor(tierOf(h, id) * PTS(id) / 2);
 function forget(h, id) {
-  if (G.tut) return 'You still need that skill for this lesson.';
+  if (G.tut && (G.tutOk || id === 'whirl' || id === 'lunge')) return 'You still need that skill for the lessons.';
   if (!tierOf(h, id)) return 'You have not learned that.';
   if (!atFountain(h)) return 'You can only forget skills at your fountain.';
   h.ap += refundOf(h, id); h.skills = h.skills.filter(x => x.id !== id); refreshHero(h);
@@ -2174,15 +2180,15 @@ function resize() {
 }
 new ResizeObserver(resize).observe($('stage'));
 
-/* ----- the menu before a game: home > solo, home > online > lobby, home > help ----- */
+/* ----- the menu before a game: home > solo, home > online > lobby, home > tutorial ----- */
 function menuStep(s) {
   const p = $('pick'), from = p.dataset.step; if (from === s) return;
   if (wantHero && s !== 'solo') { wantHero = null; showHeroDetail(pickFocus || HEROES[0].id); }   // going back takes back an early start
   p.dataset.step = s; p.scrollTop = 0; tipFor = null; showTip('');
-  const f = {home: from === 'online' ? 'mOnline' : from === 'help' ? 'mHelp' : 'mSolo', solo: 'mBack', online: $('oName').value ? 'oHost' : 'oName', help: 'mBack'}[s];
+  const f = {home: from === 'online' ? 'mOnline' : from === 'help' ? 'mHelp' : 'mSolo', solo: 'mBack', online: $('oName').value ? 'oHost' : 'oName', help: 'mBack', ask: 'askTut'}[s];
   if (f && !p.hidden) $(f).focus({preventScroll: true});
 }
-$('mSolo').addEventListener('click', () => menuStep('solo'));
+$('mSolo').addEventListener('click', () => { if (!(VALE.onSolo && VALE.onSolo())) menuStep('solo'); });
 $('mOnline').addEventListener('click', () => menuStep('online'));
 $('mHelp').addEventListener('click', () => menuStep('help'));
 $('mBack').addEventListener('click', () => { if (VALE.onBack) VALE.onBack(); menuStep('home'); });
@@ -2682,6 +2688,7 @@ function closePanels() { for (const id of PANELS) $(id).hidden = true; tipFor = 
 function togglePanel(id) { const open = $(id).hidden; closePanels(); if (open) { $(id).hidden = false; renderPanels(true); } }
 for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closePanels());
 $('questBtn').addEventListener('click', () => togglePanel('quests'));
+$('howBtn').addEventListener('click', () => { closePanels(); togglePanel('quests'); $('howTo').scrollIntoView(); });   // over the pause menu, straight to the rules and controls
 $('allyBtn').addEventListener('click', () => togglePanel('allies'));
 $('logBtn').addEventListener('click', () => togglePanel('logp'));
 let panelSig = '';
@@ -3373,7 +3380,7 @@ function thumbs() {
     const L = Object.keys(SHOP_DEF).map(s => [s, IC(SHOP_DEF[s].icon), SHOP_DEF[s].n]).concat(BK_KINDS[myT()].map(b => ['bk:' + b, imgs.bld[b], BK_DEF[b].n]));
     tabs.innerHTML = L.map(([s, src, n]) => `<button type="button" data-shop="${s}" aria-label="${esc(n)}"><img alt="" src="${src || ''}"></button>`).join('');
   }
-  const openShop = k => { root.classList.remove('sheet'); hideTip(); lastShop = k; setSel(k, k.startsWith('bk:') ? G.ents.find(e => e.kind === 'barracks' && e.team === myT() && e.bk === k.slice(3) && !e.dead) : null); };
+  const openShop = k => { root.classList.remove('sheet'); hideTip(); lastShop = k; setSel(k, k.startsWith('bk:') ? bksOf(myT(), k.slice(3)).sort((a, b) => dist(a, me()) - dist(b, me()))[0] : null); };
   tabs.addEventListener('click', ev => { const b = ev.target.closest('[data-shop]'); if (b && G) openShop(b.dataset.shop); });
   $('shopBtn').addEventListener('click', () => { if (!G) return; if (sel !== 'hero') { hideTip(); setSel('hero'); } else openShop(lastShop); });
   $('shopX').addEventListener('click', () => { hideTip(); root.classList.remove('sheet'); setSel('hero'); });
@@ -3544,7 +3551,7 @@ let hidT = 0;
 setInterval(() => { const n = performance.now(); if (NET && document.hidden && hidT) netStep(Math.min(5, (n - hidT) / 1000), true); hidT = n; }, 250);
 // what lobby.js needs from the game
 const VALE = window.VALE = {
-  guideAt: null,   // where the first steps point to (guide.js); the minimap shows it too
+  guideAt: null,   // where the tutorial points to (guide.js draws the arrow); the minimap shows it too
   places: {
     shops: SHOPS, fount: FOUNT, barracks: t => G.ents.filter(e => e.kind === 'barracks' && e.team === t && !e.dead),
     castle: CASTLE, lane: LANES[1], tower: t => G.ents.filter(e => e.kind === 'tower' && e.team === t && e.lane === 1),
@@ -3569,11 +3576,24 @@ const VALE = window.VALE = {
       beginUI();
     },
     dummy: (x, y, hp) => add({kind: 'wild', team: 2, ut: 'dummy', x, y, hx: x, hy: y, r: 13, mhp: hp, dmg: 0, ai: 9, rng: 0, ms: 0, ar: 0, bty: 0, xp: 0, role: 'melee', tgt: 0, ret: 0, fa: 2.4}),
+    // soldiers of one side for the middle road only, at their barracks or (at: x, y and the next bend of the road) wherever they are needed
+    wave(team, at, more) {
+      const n0 = G.nid, w = G.wave, own = G.counts[team], out = [];
+      G.counts[team] = Object.assign({}, own); for (const k in more) G.counts[team][k] += more[k];
+      G.wave = 11; spawnWave(); G.wave = w; G.counts[team] = own;   // in the twelfth wave every kind of soldier marches
+      G.ents = G.ents.filter(e => e.id < n0 || e.team === team && e.lane === 1 && out.push(e)); idx = new Map(); for (const e of G.ents) idx.set(e.id, e);
+      if (at) out.forEach((e, n) => { e.x = at.x + dcos(n * 2.4) * (14 + 9 * Math.sqrt(n)); e.y = at.y + dsin(n * 2.4) * (14 + 9 * Math.sqrt(n)); e.wp = at.wp; });
+    },
+    soldiers: t => G.ents.filter(e => e.kind === 'creep' && e.team === t && !e.dead),
+    clear(t) { for (const e of G.ents) if (e.kind === 'creep' && e.team === t) e.dead = 1; },
+    camp(i) { if (!G.camps[i].n) spawnCamp(i); },
+    need: xpNeed,
+    ruin(e) { e.dead = 1; e.hp = 0; rebuildBlk(); },
     quit() { $('quitBtn').click(); },
   },
   // the host left: keep playing against the AI, alone
   goSolo() { if (!G) return; for (const e of G.ents) if (e.kind === 'hero' && e.id !== G.me) e.ai = 1; NET = null; G.paused = 0; },
-  onHeroClick: null, onLeave: null, onBack: null, menuStep,
+  onHeroClick: null, onSolo: null, onLeave: null, onBack: null, menuStep,
 };
 // The hero screen comes first, with pictures made beforehand (tools/art/icons.js); the valley is built behind it.
 let ready = false, wantHero = null;

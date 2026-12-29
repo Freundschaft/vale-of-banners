@@ -167,21 +167,16 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #tut.talk{bottom:calc(var(--conH) + 46px);width:min(780px,94vw)}#tut.talk .face{width:170px;height:190px}#tut.talk p{font-size:20px}#tut.talk::before{content:"";position:fixed;inset:-200vh -200vw;z-index:-1}
 #tut.task{top:calc(var(--topH) + 106px);left:14px;transform:none;width:min(450px,40vw)}#tut.task.right{left:auto;right:14px}#tut.task .face{width:112px;height:128px}#tut.task p{font-size:18px}
 #tut.good{box-shadow:0 0 0 2px #7fd05a,0 0 0 3px #000,0 0 26px rgba(127,208,90,.55)}#tut.good .todo{color:#a8f07a}
-.cbtn.point,#shopBtn.point{z-index:3;animation:point 1s ease-in-out infinite alternate}@keyframes point{from{box-shadow:0 0 0 2px var(--hi),0 0 6px var(--hi)}to{box-shadow:0 0 0 4px var(--hi),0 0 26px var(--hi)}}
-@media(prefers-reduced-motion:reduce){.cbtn.point,#shopBtn.point{animation:none;box-shadow:0 0 0 4px var(--hi)}}
-.tut #wave,.tut #padB,.tut #guide{visibility:hidden}
-#tutMenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin:0 0 16px}#tutMenu p{grid-column:1/-1}#tutMenu[hidden]{display:none}#tutMenu p{margin:0;color:var(--dim);font-size:16px;text-align:center}#tutMenu .btn{height:50px;line-height:48px;font-size:18px}
+.cbtn.point,#shopBtn.point,#padB.point,#shopTabs .point{z-index:3;animation:point 1s ease-in-out infinite alternate}@keyframes point{from{box-shadow:0 0 0 2px var(--hi),0 0 6px var(--hi)}to{box-shadow:0 0 0 4px var(--hi),0 0 26px var(--hi)}}
+@media(prefers-reduced-motion:reduce){.cbtn.point,#shopBtn.point,#padB.point,#shopTabs .point{animation:none;box-shadow:0 0 0 4px var(--hi)}}
+.tut #wave,.tut:not(.tutB) #padB{visibility:hidden}
+#tutMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0 0 16px}#tutMenu p{grid-column:1/-1}#tutMenu p{margin:0;color:var(--dim);font-size:16px;text-align:center}#tutMenu .btn{height:50px;line-height:48px;font-size:19px;white-space:nowrap}.small #tutMenu{gap:6px 10px;margin-bottom:8px}.small #tutMenu .btn{height:40px;line-height:38px;font-size:16px}.small #tutMenu p{font-size:14px}
 .touch #tut{gap:9px;padding:6px 10px 8px 6px}.touch #tut header b{font-size:16px}.touch #tut header{font-size:12px}.touch #tut .row{margin-top:6px}.touch #tut .btn{height:36px;line-height:34px}
 .touch #tut.talk{bottom:14px;width:min(560px,calc(100vw - 20px))}.touch #tut.talk .face{width:92px;height:106px}.touch #tut.talk p{font-size:15px;margin-top:2px}
 .touch #tut.task{top:calc(46*var(--u));left:50%;transform:translateX(-50%);width:min(400px,46vw)}.touch #tut.task.right{right:auto}
 @media(max-width:780px){.touch.picked #tut.task{left:auto;right:calc(4*var(--b) + 36px + var(--sr));transform:none;width:36vw;grid-template-columns:1fr;padding-left:9px}.touch.picked #tut.task .face{display:none}}.touch #tut.task .face{width:50px;height:58px}.touch #tut.task p{font-size:13px;line-height:1.25;margin-top:1px}.touch #tut.task{padding:4px 8px 5px 4px}.touch #tut.task .mbtn{padding:0 7px;font-size:11px;height:22px;line-height:20px}.touch #tut.task .row{margin-top:3px;gap:6px}.touch #tut.task header b{display:none}.touch #tut.task header{font-size:11px}
-#guide{position:absolute;right:14px;top:calc(var(--topH) + 16px);z-index:6;width:min(300px,42vw);padding:10px 14px 12px;background:rgba(10,8,6,.9);border:1px solid #000;box-shadow:0 0 0 2px #8a6a2e,0 6px 16px rgba(0,0,0,.6)}
-#guide[hidden]{display:none}
 #guideArr{position:absolute;line-height:0;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 4px #000)}#guideArr[hidden]{display:none}
 .tribute{margin:26px auto 0;max-width:620px;text-align:center;font-size:15px;line-height:1.45;color:var(--ink);text-shadow:0 1px 2px #000}.tribute b{color:var(--hi)}.tribute small{display:block;margin-top:8px;font-size:13px;color:var(--dim)}
-#guide header{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
-#guide h3{font-size:21px;color:var(--hi);margin:3px 0 5px}#guide p{margin:0 0 10px;font-size:15px;line-height:1.35}#guide p b{color:#fff}
-#guide div{display:flex;gap:8px}
 #fallen{position:absolute;left:50%;top:calc(var(--topH) + 34px);transform:translateX(-50%);z-index:6;width:340px;padding:14px 0 16px;text-align:center;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(20,4,4,.82) 25%,rgba(20,4,4,0) 72%)}
 #fallen[hidden]{display:none}
 #fallen span{display:block;font:24px/1.1 var(--fh);color:#ff9a9a;text-shadow:0 1px 2px #000,0 0 8px #000}
@@ -202,7 +197,7 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 #todW{display:flex;align-items:center;gap:6px}
 #todI{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff6c0,#f2c14e 60%,#c07a1c);box-shadow:0 0 8px #ffd36b}
 #todI.night{background:transparent;box-shadow:inset -5px 2px 0 0 #dfe6ff;filter:drop-shadow(0 0 4px #9fb4ff)}
-#quests{width:min(560px,94vw)}#allies{width:min(640px,94vw)}#logp{width:min(620px,94vw)}
+#quests{width:min(560px,94vw);z-index:11}#allies{width:min(640px,94vw)}#logp{width:min(620px,94vw)}
 .qbody{padding:12px 14px;font-size:14px;line-height:1.45}
 .qbody h3{font-size:15px;color:var(--hi);margin:6px 0 4px}
 .qbody ul{margin:0;padding-left:20px}
@@ -403,8 +398,8 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .hgo .hint{color:var(--dim);font-size:14px}
 .howto{width:auto;padding:16px 18px}
 /* one decision per step: home > solo, or home > online > lobby (menuStep in game.js) */
-#pick .mhome,#pick .tribute,#pick .mcols,#pick .mpick,#pick .mside,#pick .howto,#pick .lede{display:none}
-#pick[data-step=home] :is(.mhome,.lede,.tribute),#pick[data-step=solo] :is(.mpick),#pick:is([data-step=online],[data-step=lobby]) .mside,#pick[data-step=lobby] .mpick,#pick[data-step=help] .howto{display:block}
+#pick .mhome,#pick .tribute,#pick .mcols,#pick .mpick,#pick .mside,#pick .howto,#pick .mask,#pick .lede{display:none}
+#pick[data-step=home] :is(.mhome,.lede,.tribute),#pick[data-step=solo] :is(.mpick),#pick:is([data-step=online],[data-step=lobby]) .mside,#pick[data-step=lobby] .mpick,#pick[data-step=help] .howto,#pick[data-step=ask] .mask{display:block}
 #pick:is([data-step=solo],[data-step=online],[data-step=lobby]) .mcols{display:grid}
 #pick:is([data-step=solo],[data-step=online]) .mcols{grid-template-columns:minmax(0,1fr)}
 #pick[data-step=solo] .menu{width:min(960px,100%)}
@@ -424,7 +419,9 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .oseat{min-height:44px!important}.oseat.open{min-height:32px!important}.oseat.open>span:last-child{display:flex;gap:8px;align-items:baseline}.oseat.open :is(.ph,img){height:26px!important}
 #mBack{position:absolute;left:14px;top:12px}
 #pick:is([data-step=home],[data-step=lobby]) #mBack{display:none}
-.howto .steps{margin:12px 0 4px}
+#pick[data-step=help] .menu{width:min(720px,100%)}.howto .tutref{margin:0;text-align:center;font-size:15px;color:var(--dim)}
+#pick .mask{width:min(520px,100%);margin:clamp(10px,9vh,90px) auto 0;padding:18px 24px 22px;text-align:center}.mask p{margin:4px 0 16px;font-size:18px;line-height:1.4}.mask .btn{display:block;width:100%;height:54px;line-height:52px;font-size:21px}.mask .btn+.btn{margin-top:10px}.small #pick .mask{margin-top:6px;padding:10px 16px}.small .mask p{font-size:14px;margin:2px 0 8px}.small .mask .btn{height:40px;line-height:38px;font-size:17px}
+.qbody .steps{margin:6px 0 4px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.qbody .steps div{border:1px solid #3a2f20}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-bottom:20px}
 .steps div{padding:10px 12px;font-size:14px;color:var(--dim)}
 .steps b{display:block;color:var(--hi);font-family:var(--fh);font-weight:400;margin-bottom:2px}
@@ -578,8 +575,6 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 .touch:not(.picked):not(.sheet) #tip{right:auto!important;left:50%!important;transform:translateX(-50%);bottom:calc(58*var(--u))}
 .touch #tip .tact{position:sticky;bottom:-8px;margin:6px -10px -8px;padding:6px 10px;background:#0a0806}.touch #tip .tact .btn{height:36px;line-height:34px;font-size:14px}
 .touch #hint{left:50%;right:auto;bottom:calc(60*var(--u));font-size:13px;line-height:1.25;padding:4px 8px}.touch #chan{bottom:calc(64*var(--u));width:180px}
-.touch #guide{top:calc(46*var(--u));right:calc(8px + var(--sr));width:min(calc(250*var(--u)),34vw);padding:5px 10px 7px}.touch #guide h3{font-size:15px;margin:1px 0 2px}.touch #guide p{font-size:12.5px;line-height:1.22;margin-bottom:5px}.touch #guide .mbtn{padding:0 7px;font-size:11px}
-.touch:is(.picked,.sheet) #guide{display:none}
 .touch #fallen{top:44px;padding:4px 0 8px;width:260px}.touch #fallen span{font-size:17px}.touch #fallenN{font-size:56px;line-height:54px}.touch #fallen small{font-size:12px}
 .small #score{top:36px;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);overflow:auto;padding:4px 6px;touch-action:pan-x pan-y;font-size:13px}
 .small #finale{padding-bottom:0}.small .vols{margin-top:8px;gap:0 14px;font-size:15px}.small #endB table{min-width:560px;font-size:13px}.small #endB th{font-size:11px;padding:3px 2px}.small #endB td{padding:2px}.small #endB .its img,.small #endB .its i{width:17px;height:17px;margin:0}.small #end h2{font-size:32px}.small #end .panel{padding:8px 12px}
@@ -619,7 +614,6 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
     <button id="heroBtn" type="button" data-tip="hero" aria-label="Select your hero (F1)"><img id="heroBtnImg" alt=""><span class="lvl" id="heroBtnL">1</span><b class="rs" id="heroBtnR" hidden></b><span class="plus" id="heroBtnP" hidden>+</span><span class="hb"><i id="heroBtnHp"></i></span><span class="mb"><i id="heroBtnMp"></i></span></button>
   <div id="hint" hidden></div>
   <div id="guideArr" hidden aria-hidden="true"><svg viewBox="0 0 60 44" width="60" height="44"><path d="M3 15h28V3l26 19-26 19V29H3z" fill="#ffc83a" stroke="#3a2408" stroke-width="4" stroke-linejoin="round"/></svg></div>
-  <section id="guide" hidden aria-label="First steps"><header><span>First steps</span><span id="guideN"></span></header><h3 id="guideT"></h3><p id="guideD"></p><div><button class="mbtn" id="guideGo" type="button">Skip this step</button><button class="mbtn" id="guideX" type="button">End the guide</button></div></section>
   <section id="tut" hidden aria-live="polite" aria-label="Tutorial"><span class="face"><canvas id="tutC" aria-hidden="true"></canvas></span><div class="say"><header><b>Brannoc</b><span id="tutN"></span></header><p id="tutD"></p><p id="tutQ" class="todo"></p><div class="row"><button class="btn" id="tutGo" type="button">Continue</button><button class="mbtn" id="tutSkip" type="button">Skip this step</button><button class="mbtn" id="tutX" type="button">Leave tutorial</button></div></div></section>
   <div id="fallen" hidden><span>You have fallen</span><b id="fallenN"></b><small>seconds until you return</small><i><b id="fallenF"></b></i></div>
   <div id="chan" hidden><span id="chanT">Recalling</span><i><b id="chanF"></b></i></div>
@@ -687,7 +681,12 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 
   <section id="quests" class="fpanel frame wood" hidden aria-label="Quests">
     <div class="phead"><h2>Quests</h2><span class="sub">F9</span><button class="xbtn" data-close type="button" aria-label="Close">×</button></div>
-    <div class="well qbody" id="questBody"></div>
+    <div class="well qbody"><div id="questBody"></div><h3 id="howTo">How to play</h3><div class="steps">
+        <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
+        <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
+        <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives 2 skill points and every enemy hero you kill gives 1. The skill shops by your fountain teach any hero any skill: up to five, a special skill from minute 8 and an ultimate from minute 12. The same shops raise the skills you know; right-click one there to forget it.</div>
+        <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
+        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well tonly"><b>Controls on a phone or tablet</b>Left thumb: put it down anywhere at the lower left and pull to walk. Right thumb: the large button attacks, heroes first; the two small ones attack only soldiers or only buildings. Tap a skill to cast it at the best target, or pull it to aim and let go to cast; let go on the cross to cancel. Tap an enemy to attack that one. The Shops button opens all shops of your base (buying works at home); the first tap explains, the second one buys. Tap your portrait for your skills and numbers, hold an item to read or sell it, slide over the minimap to look around, and pinch to zoom.</div><div class="well monly"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div></div>
   </section>
   <section id="allies" class="fpanel frame wood" hidden aria-label="Allies">
     <div class="phead"><h2>Allies</h2><span class="sub">F11</span><button class="xbtn" data-close type="button" aria-label="Close">×</button></div>
@@ -712,8 +711,10 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
         <button class="btn" id="mSolo" type="button">Single player</button>
         <button class="btn" id="mOnline" type="button">Multiplayer</button>
         <button class="btn" id="mRejoin" type="button" hidden>Rejoin</button>
-        <button class="btn" id="mHelp" type="button">How to play</button>
+        <button class="btn" id="mHelp" type="button">Tutorial</button>
       </nav>
+      <div class="mask panel frame wood"><h3 class="mh">New here?</h3><p>Commander Brannoc shows you the valley in eight short lessons: walking, fighting, skills, soldiers and towers. You can leave at any time.</p>
+        <button class="btn" id="askTut" type="button">Play the tutorial</button><button class="btn" id="askSkip" type="button">Skip, choose a hero</button></div>
       <p class="tribute">Made with love for <b>The Great Strategy</b>, the Warcraft III map by <b>Hobgoblinbutter</b>, <b>Hank_s</b> and everyone else who shaped it over the years. Thank you for a map we still love.<small>Vale of Banners is a fan project with its own heroes, art and sounds. It is not affiliated with the makers of the map or with Blizzard Entertainment.</small></p>
       <div class="mcols">
         <div class="panel frame wood mpick">
@@ -759,21 +760,16 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
       </div>
         </aside>
       </div>
-      <div class="howto panel frame wood"><h3 class="mh">How to play</h3>
-        <div id="tutMenu" hidden></div>
-<div class="steps">
-        <div class="well"><b>Grow your waves</b>Each lane has four kinds of barracks: click one to see the soldiers it trains. Each purchase adds one more of that soldier to every lane whose barracks of that kind still stands.</div>
-        <div class="well"><b>Upgrade the army</b>The armory raises weapons, plating and vitality for every soldier on your side. Attack and armour types decide who beats whom: point at a soldier in a barracks to see what it is good against.</div>
-        <div class="well"><b>Level your hero</b>Kills near your hero give experience. Every level gives 2 skill points and every enemy hero you kill gives 1. The skill shops by your fountain teach any hero any skill: up to five, a special skill from minute 8 and an ultimate from minute 12. The same shops raise the skills you know; right-click one there to forget it.</div>
-        <div class="well"><b>Shops between the lanes</b>The best weapons, armour and draughts are sold in the woods: teal diamonds on the minimap. Both sides can buy there.</div>
-        <div class="well"><b>Creature camps</b>Wild creatures sleep in the woods, marked by rings on the minimap. They leave you alone until you attack them. Clear a camp for gold and experience; the Cairn camp also makes you stronger for 90 seconds. Camps fill again after 75 seconds.</div><div class="well tonly"><b>Controls on a phone or tablet</b>Left thumb: put it down anywhere at the lower left and pull to walk. Right thumb: the large button attacks, heroes first; the two small ones attack only soldiers or only buildings. Tap a skill to cast it at the best target, or pull it to aim and let go to cast; let go on the cross to cancel. Tap an enemy to attack that one. The Shops button opens all shops of your base (buying works at home); the first tap explains, the second one buys. Tap your portrait for your skills and numbers, hold an item to read or sell it, slide over the minimap to look around, and pinch to zoom.</div><div class="well monly"><b>Controls</b>Left-click selects (drag a box around your hero to pick it). Right-click moves, or attacks the enemy under the cursor; keep the right button held and your hero follows the cursor. A then click: attack-move. H hold, S stop (keep it pressed and your hero attacks only what you right-click), B recall. Q W E R T for skills, F for the ultimate: the ground shows what the skill will hit, then click to cast; Esc cancels. Skills that work around you go off at once. 1-6 use items. Click a tower to see how far it shoots. Hold Tab for the scoreboard. Click a building in your base to shop. Wheel zooms.</div>
+      <div class="howto panel frame wood"><h3 class="mh">Tutorial</h3>
+        <div id="tutMenu"></div>
+        <p class="tutref"><span class="monly">During a match, all rules and controls are in the <b>Quests</b> window (F9).</span><span class="tonly">During a match, all rules and controls are under <b>Menu</b>, How to play.</span></p>
       </div>
       </div>
     </div>
   </section>
 
   <section class="ovl" id="paused" hidden>
-    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn fsBtn" type="button">Full screen</button><button class="btn" id="guideBtn" type="button">First steps</button><button class="btn fbBtn" type="button">Send feedback</button><button class="btn" id="quitBtn" type="button">Leave game</button></div><div class="vols"><label for="musicVol">Music</label><input class="sld" type="range" id="musicVol" min="0" max="100" step="5" value="50"><output for="musicVol">50</output><label for="sfxVol">Sound effects</label><input class="sld" type="range" id="sfxVol" min="0" max="100" step="5" value="80"><output for="sfxVol">80</output><label for="voiceVol">Hero voices</label><input class="sld" type="range" id="voiceVol" min="0" max="100" step="5" value="80"><output for="voiceVol">80</output></div></div>
+    <div class="panel cpanel frame wood"><h2 style="color:var(--hi)" id="pauseT">Paused</h2><p class="note" id="pauseWho">The battle waits for you.</p><div class="mrow"><button class="btn" id="resume" type="button">Resume</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button><button class="btn fsBtn" type="button">Full screen</button><button class="btn" id="howBtn" type="button">How to play</button><button class="btn fbBtn" type="button">Send feedback</button><button class="btn" id="quitBtn" type="button">Leave game</button></div><div class="vols"><label for="musicVol">Music</label><input class="sld" type="range" id="musicVol" min="0" max="100" step="5" value="50"><output for="musicVol">50</output><label for="sfxVol">Sound effects</label><input class="sld" type="range" id="sfxVol" min="0" max="100" step="5" value="80"><output for="sfxVol">80</output><label for="voiceVol">Hero voices</label><input class="sld" type="range" id="voiceVol" min="0" max="100" step="5" value="80"><output for="voiceVol">80</output></div></div>
   </section>
 
   <section class="ovl" id="prepOv" hidden>
@@ -796,23 +792,23 @@ h1,h2,h3,.mbtn,.btn,.tab,#hname,.cbar,#wave,.ilabel,#score .sh td,.arow b,.big b
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script>window.VALE_V = '2026122905';</script>
+<script>window.VALE_V = '2026122906';</script>
 <script>/* files that did not change keep their address, so a new version does not load them again (tools/stamp.py) */
 window.VALE_A = {"assets/brand": "d982dd05", "assets/brand/app-512.png": "d4f616ca", "assets/brand/preview.jpg": "c3a06218", "assets/icons/bld": "be913b48", "assets/icons/hero": "63c410b7", "assets/icons/item": "69938558", "assets/icons/skill": "9dc1dd93", "assets/icons/unit": "4f373ac6", "assets/models/buildings.glb": "32b15ee2", "assets/models/heroes.glb": "6f98d45e", "assets/models/nature.glb": "6f6615f1", "assets/models/units.glb": "f951ce11", "assets/models/busts": "4a26e1a3", "assets/models/busts/brenna.webp": "f96afdae", "assets/models/busts/golem.json": "c1ae97b0", "assets/models/busts/pike.webp": "2405a831", "assets/models/phone/buildings.glb": "572b0f85", "assets/models/phone/heroes.glb": "d1eb03da", "assets/models/phone/nature.glb": "6f6615f1", "assets/models/phone/units.glb": "02e01031", "assets/music/bed.mp3": "370b8569", "assets/music/tune.mp3": "6298808f", "assets/music/war.mp3": "28b10d1c", "assets/portraits": "7a55b119", "assets/sfx": "59778ee5", "assets/sfx/cries.mp3": "c6922cc4", "assets/tex": "62a30164", "assets/voice/brannoc.mp3": "b2b8679b", "assets/voice/brenna.mp3": "5fe39eb2", "assets/voice/isolde.mp3": "4242efc3", "assets/voice": "10deea7b", "assets/voice/nyx.mp3": "6c4e4430", "assets/voice/odo.mp3": "7636dce1", "assets/voice/oriel.mp3": "5a6372d0", "assets/voice/pell.mp3": "9f390f69", "assets/voice/quill.mp3": "7f8d98f6", "assets/voice/tamsin.mp3": "7ea15563", "assets/voice/varka.mp3": "5dbb52a2"};
 window.AV = p => p + '?v=' + (VALE_A[p] || VALE_A[p.slice(0, p.lastIndexOf('/'))] || VALE_V);</script>
 <script>document.getElementById('ver').textContent = 'Version ' + window.VALE_V;</script>
-<script src="icons.js?v=2026122905"></script>
-<script src="faces.js?v=2026122905"></script>
-<script src="render3d.js?v=2026122905"></script>
-<script src="game.js?v=2026122905"></script>
+<script src="icons.js?v=2026122906"></script>
+<script src="faces.js?v=2026122906"></script>
+<script src="render3d.js?v=2026122906"></script>
+<script src="game.js?v=2026122906"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="voice.js?v=2026122905"></script>
-<script src="music.js?v=2026122905"></script>
-<script src="tutorial.js?v=2026122905"></script>
-<script src="guide.js?v=2026122905"></script>
-<script src="net.js?v=2026122905"></script>
-<script src="gamelist.js?v=2026122905"></script>
-<script src="lobby.js?v=2026122905"></script>
+<script src="voice.js?v=2026122906"></script>
+<script src="music.js?v=2026122906"></script>
+<script src="tutorial.js?v=2026122906"></script>
+<script src="guide.js?v=2026122906"></script>
+<script src="net.js?v=2026122906"></script>
+<script src="gamelist.js?v=2026122906"></script>
+<script src="lobby.js?v=2026122906"></script>
 <script>/* volume sliders: how far the groove is filled, and the number beside it */
 {const show = e => { e.style.setProperty('--v', e.value / 100); e.nextElementSibling.textContent = e.value; };
 const all = document.querySelectorAll('.sld'); all.forEach(e => { show(e); e.addEventListener('input', () => show(e)); }); addEventListener('load', () => all.forEach(show));}</script>

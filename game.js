@@ -208,7 +208,7 @@ const HEROES = [
 ];
 const ATTR = {str: 'Strength', agi: 'Agility', int: 'Intelligence'};
 const ATTR_D = {str: 'Each point: +22 health and +0.065 health regeneration.', agi: 'Each point: +0.15 armour and +1% attack speed.', int: 'Each point: +13 mana and +0.045 mana regeneration.'};
-const ROLE_DESC = {Reapers: 'clear waves fast', Bulwarks: 'hold the line', Menders: 'keep allies standing', Tricksters: 'hunt and slip away', Callers: 'fight with what they summon'};
+const ROLE_DESC = {Reapers: 'clear waves fast', Bulwarks: 'hold the line', Menders: 'keep allies standing', Tricksters: 'hunt and slip away', Callers: 'fight with summons'};
 
 const N_ = v => String(Math.round(v * 10) / 10);
 // k: active | passive | ult | special (taught at the skill shops for skill points; ro: ranged heroes only, mo: melee heroes only, ex: not together with)
@@ -2198,9 +2198,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pick')
 let pickFocus = null;
 function renderPick() {
   const roles = ['Reapers', 'Bulwarks', 'Menders', 'Tricksters', 'Callers'];
-  $('roles').innerHTML = roles.map(r => `<div class="role"><h3 data-why="role:${r}">${r}</h3>${HEROES.filter(h => h.role === r).map(h => `
+  $('roles').innerHTML = roles.map(r => `<div class="role"><h3 data-why="role:${r}">${r}<small>${ROLE_DESC[r]}</small></h3>${HEROES.filter(h => h.role === r).map(h => `
     <button class="hero${h.id === pickFocus ? ' on' : ''}" type="button" data-hero="${h.id}" aria-label="${h.name}, ${h.title}"><img alt="" src="${imgs.big[h.id] || ''}"><span class="nm">${h.name}</span></button>`).join('')}</div>`).join('');
   showHeroDetail(pickFocus || HEROES[0].id);
+}
+// what the hero screen says about a hero at level 1: name, value, explanation, main attribute
+function heroStats(h) {
+  const main = ['str', 'agi', 'int'].indexOf(h.pri), at = (i, what) => [ATTR[['str', 'agi', 'int'][i]], h.at[i], `Each point gives ${what}${i === main ? `, and 1 damage because it is ${h.name}'s main attribute` : ''}. Grows by ${h.gr[i]} per level.`, i === main];
+  return [['Health', HB.hp + PER.hp * h.at[0], 'At 0 your hero dies and comes back at the castle after a while. Comes from strength.'], ['Mana', HB.mp + PER.mp * h.at[2], 'Pays for skills and fills up again by itself. Comes from intelligence.'],
+    ['Damage', h.dmg + h.at[main], 'What one attack does before armour. Comes from the weapon and the main attribute.'], ['Armour', Math.round(HB.ar + h.ar + PER.ar * h.at[1]), 'The more armour, the less damage attacks do to your hero.'],
+    at(0, `${PER.hp} health and a little health regeneration`), at(1, 'a little armour and 1% attack speed'), at(2, `${PER.mp} mana and a little mana regeneration`),
+    ['Attack', h.ranged ? 'Ranged' : 'Melee', h.ranged ? `Shoots from up to ${h.rng} away, so your hero can stay behind the soldiers.` : 'Has to stand next to the target to hit it.']];
 }
 function showHeroDetail(id) {
   const h = HEROES.find(x => x.id === id); if (!h) return;
@@ -2208,7 +2216,8 @@ function showHeroDetail(id) {
   if (tipFor && $('hdet').contains(tipFor)) { tipFor = null; showTip(''); }
   $('hdet').innerHTML = `<span class="pw"><img alt="" src="${imgs.big[h.id] || ''}"></span><div>
     <h4>${h.name}<small>${h.title}</small></h4>
-    <div class="stat"><span><b>${h.race}</b></span><span><b>${ATTR[h.pri]}</b></span><span>${h.role.slice(0, -1)}: ${ROLE_DESC[h.role]}</span><span>${h.ranged ? 'Ranged ' + h.rng : 'Melee'}</span>${['str', 'agi', 'int'].map((k, i) => `<span>${ATTR[k]} <b${k === h.pri ? ' style="color:var(--hi)"' : ''}>${h.at[i]}</b></span>`).join('')}<span>Health <b>${HB.hp + PER.hp * h.at[0]}</b></span><span>Mana <b>${HB.mp + PER.mp * h.at[2]}</b></span><span>Damage <b>${h.dmg + h.at[['str', 'agi', 'int'].indexOf(h.pri)]}</b></span><span>Armour <b>${Math.round(HB.ar + h.ar + PER.ar * h.at[1])}</b></span></div>
+    <p class="kin">${h.race} <i>·</i> <span data-why="role:${h.role}">${ROLE_ONE[h.role]}, made to ${ROLE_DESC[h.role]}</span></p>
+    <dl class="stat">${heroStats(h).map(([n, v, why, top]) => `<div data-why="say:${esc(why)}"${top ? ' class="top"' : ''}><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <div class="inn"><img alt="" src="${IC(INNATE_ICON[h.innate])}"><div><small>Innate skill · only ${h.name} has it, always active</small><b>${h.idesc.split(': ')[0]}</b><p>${(t => t[0].toUpperCase() + t.slice(1))(h.idesc.split(': ')[1])}</p></div></div>
     <p class="hint">You learn all other skills during the match. Every hero can learn any of them.</p>
     <div class="hgo">${lobby ? `<span class="hint">Click a portrait to take that hero.</span>` : `<button class="btn" id="soloGo" type="button" data-go="${h.id}">${wantHero === h.id ? `Starting as ${h.name}…` : `Start as ${h.name}`}</button><span class="hint">or double-click a portrait</span>`}</div></div>`;
@@ -2365,7 +2374,7 @@ function buyInfo(m, g) {
   return {img: IC(id), cost: SK[id].cost, own: m.relic === id};
 }
 function updateCmd() {
-  const m = me(), list = m ? card() : [], btns = $('cmd').children;
+  const m = me(), list = m ? card() : [], btns = $('cmd').children; $('cmd').classList.toggle('sale', sel !== 'hero' && list.some(c => c && c.buy));
   for (let i = 0; i < 12; i++) {
     const b = btns[i], c = list[i] || null; b._c = c;
     const img = b.querySelector('img'), lv = b.querySelector('.lv'), cd = b.querySelector('.cd'), cdt = b.querySelector('.cdt'), bad = b.querySelector('.badge'), hk = b.querySelector('.hk'), cost = b.querySelector('.cost');
@@ -3045,7 +3054,8 @@ addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' && !(ev.b
 function endDrag() {
   if (!drag) return;
   const d = drag; drag = null; $('selbox').hidden = true;
-  if (!G || Math.abs(d.x1 - d.x0) + Math.abs(d.y1 - d.y0) <= 8) return;   // a plain click on the ground keeps the selection, as in the classics
+  if (!G) return;
+  if (Math.abs(d.x1 - d.x0) + Math.abs(d.y1 - d.y0) <= 8) { if (sel !== 'hero') setSel('hero'); return; }   // a plain click on the ground goes back to your own hero
   const x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
   const inBox = e => { const p = R3.screenOf(e.x, e.y, 12); return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1; };
   const m = me();

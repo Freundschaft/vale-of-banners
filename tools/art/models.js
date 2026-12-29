@@ -199,7 +199,7 @@ function bipedGroup(at, o) {
   const lk = o.legs || 1, ak = o.arms || 1; hips.position.y = o.hipY * lk;
   hips.children.forEach(c => { if (/^leg/.test(c.name)) c.scale.setScalar(lk); }); torso.children.forEach(c => { if (/^arm/.test(c.name)) c.scale.setScalar(ak); });
   if (!t.bake) root.traverse(m => { if (m.isMesh) m.userData = {}; });
-  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0, size: o.size || 1}; if (o.pose) root.userData.pose = o.pose; if (o.cape) root.userData.capeLen = o.cape[1];
+  root.userData = {top: o.top, lean: o.lean || 0, crouch: o.crouch || 0, size: o.size || 1}; if (o.pose) root.userData.pose = o.pose; if (o.shield) root.userData.shield = o.shield; if (o.cape) root.userData.capeLen = o.cape[1];
   return root;
 }
 

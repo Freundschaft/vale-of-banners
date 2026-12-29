@@ -299,7 +299,8 @@ function artBiped(key, style) {
   for (const n of ['hips', 'torso', 'head', 'legL', 'legR', 'armL', 'armR', 'shinL', 'shinR', 'footL', 'footR', 'foreL', 'foreR', 'wingL', 'wingR', 'tail', 'cape', 'cape1', 'cape2', 'cape3']) R[n] = m.getObjectByName(n) || null;
   if (!R.hips || !R.torso || !R.armL || !R.armR) return null;
   R.legK = R.legL ? R.legL.scale.y : 1; R.size = src.userData.size || 1;
-  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.pose = src.userData.pose || null; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; R.gown = /^oriel/.test(key); artGlow(R, R, src.userData.glow);
+  R.anim = animBiped; R.style = style || 'melee'; R.lean = src.userData.lean || 0; R.pose = src.userData.pose || null; R.crouch = src.userData.crouch || 0; R.top = src.userData.top || 22; R.art = 1; R.gown = /^oriel/.test(key); R.run = src.userData.teams && !R.gown && R.shinL ? 1 : 0; R.reach = /^brenna/.test(key) ? 0.68 : 1;   // a robe allows only shorter strides
+  R.shield = src.userData.shield || null; artGlow(R, R, src.userData.glow);
   return R;
 }
 // units drawn a little larger than their footprint, as in the classic RTS games, so their detail reads
@@ -386,8 +387,27 @@ function attackAt(R, e, t) {
   const W = e.wuT || 0, p = (t - e.atkT) / (W ? W / WIND : Math.min(0.7, (e.kind === 'hero' ? e.ai0 : e.ai) * 0.8)), c = meets(R);
   return !(p >= 0 && p < 1) ? -1 : !W ? p : p < WIND ? p / WIND * c : c + (p - WIND) / (1 - WIND) * (1 - c);
 }
+// Heroes run: short contact, then both feet off the ground. The path of one foot over a full cycle, 0 = it lands: [moment, forward, up],
+// in the units of the leg (thigh 5.6, shin 4.4). RUN_STEP is how fast the cycle goes with the distance covered, so a foot on the ground stays where it is.
+const RUN_STEP = 0.085, RUN_ON = 0.18, RUN_PATH = [[0, 5, 0], [0.09, -1, 0], [0.18, -7, 1.9], [0.33, -8.2, 5.6], [0.5, -3, 4.7], [0.67, 3.6, 4.4], [0.84, 7.2, 3.4], [0.94, 6.5, 1.1]];
+const runFoot = (u, k) => {   // a smooth curve through the points, round and round
+  const P = RUN_PATH, n = P.length, at = i => { const q = P[(i + n) % n]; return [q[0] + Math.floor(i / n), q[k]]; }; let i = n - 1; while (i > 0 && P[i][0] > u) i--;
+  const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], w = c[0] - b[0], t = (u - b[0]) / w, m = (c[1] - a[1]) / (c[0] - a[0]) * w, o = (d[1] - b[1]) / (d[0] - b[0]) * w, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m + (3 * t2 - 2 * t3) * c[1] + (t3 - t2) * o;
+};
+const runHip = u => { const w = (u * 2) % 1, on = RUN_ON * 2; return 8.6 + (w < on ? -0.5 * Math.sin(PI * w / on) : 1.9 * Math.sin(PI * (w - on) / (1 - on))); };
+function runLegs(R, walk, k) {
+  const u0 = ((walk / (2 * PI) - 0.3) % 1 + 1) % 1, H = runHip(u0), mix = (a, b) => a + (b - a) * k;
+  for (let j = 0; j < 2; j++) {
+    const u = (u0 + j * 0.5) % 1, S = j ? 'R' : 'L', leg = R['leg' + S], shin = R['shin' + S], foot = R['foot' + S], x = runFoot(u, 1) * R.reach, y = runFoot(u, 2) * R.reach - H, d = cl(Math.hypot(x, y), 3, 9.97);
+    const th = Math.atan2(x, -y) + Math.acos((31.36 + d * d - 19.36) / (11.2 * d)), kn = Math.acos((50.72 - d * d) / 49.28) - PI;
+    leg.rotation.set(mix(leg.rotation.x, 0), mix(leg.rotation.y, 0), mix(leg.rotation.z, th)); shin.rotation.z = mix(shin.rotation.z, kn);
+    if (foot) foot.rotation.z = mix(foot.rotation.z, kf(u, 0.04, 0, 0.18, -0.85, 0.33, -1.1, 0.67, -0.3, 0.88, 0.2, 1, 0.1) - th - kn);
+  }
+  R.hips.position.y = mix(R.hips.position.y, R.hipY0 + (H - 10) * (R.legK || 1));
+}
 function animBiped(R, st) {
-  const s = Math.sin(st.walk), mv = st.mv;
+  const s = Math.sin(st.walk), mv = st.mv, run = (R.run || 0) * mv;
   const stride = R.gown ? 0.42 : 0.75;   // a long gown allows only short steps
   if (R.legL) { R.legL.rotation.z = s * stride * mv; R.legR.rotation.z = -s * stride * mv; }
   const c = Math.cos(st.walk), idle = 1 - mv, br = Math.sin(now * 2.2 + st.seed);
@@ -395,10 +415,10 @@ function animBiped(R, st) {
   // and standing still it breathes and shifts its weight
   if (R.hips) { if (R.hipY0 === undefined) R.hipY0 = R.hips.position.y; R.hips.position.y = R.hipY0 + Math.abs(c) * 0.9 * mv - 0.35 * mv; R.hips.rotation.x = s * 0.06 * mv + Math.sin(now * 0.7 + st.seed) * 0.03 * idle; }
   R.torso.position.y = Math.abs(c) * 0.5 * mv + br * 0.25;
-  R.torso.rotation.z = -(R.lean + 0.1 * mv) - br * 0.02 * idle;
-  R.torso.rotation.y = s * 0.2 * mv;
+  R.torso.rotation.z = -(R.lean + 0.1 * mv + 0.13 * run) - br * 0.02 * idle;
+  R.torso.rotation.y = s * (0.2 * mv + 0.12 * run);
   R.torso.rotation.x = -s * 0.05 * mv;
-  let aL = -s * 0.6 * mv + br * 0.04 * idle, aR = s * 0.6 * mv - br * 0.04 * idle, xL = 0.12 + 0.06 * idle, xR = -0.12 - 0.06 * idle, pushR = 0;
+  let aL = -s * (0.6 * mv + 0.25 * run) + br * 0.04 * idle, aR = s * (0.6 * mv - 0.2 * run) - br * 0.04 * idle, xL = 0.12 + 0.06 * idle, xR = -0.12 - 0.06 * idle, pushR = 0;
   const p = st.atk, mix = (a, b, k) => a + (b - a) * k; let yL = 0, yR = 0; R.A = null;
   if (p >= 0) {
     // the blow takes over from the resting pose quickly and hands back gently
@@ -408,7 +428,7 @@ function animBiped(R, st) {
     // the weight goes with it: hips forward over the front leg, the back leg stretched
     const go = A.step * w * (1 - mv);
     if (!st.ride) { if (R.hipX0 === undefined) R.hipX0 = R.hips.position.x; R.hips.position.x = R.hipX0 + go; if (R.legL) { const g = R.gown ? 0.06 : 0.11; R.legL.rotation.z += g * go; R.legR.rotation.z -= g * go; } }
-  } else { if (R.hipX0 !== undefined) R.hips.position.x = R.hipX0; if (R.style === 'bow' || R.style === 'xbow') aL = Math.max(aL, 0.5); if (R.art && R.style === 'staff') aR *= 0.3; }
+  } else { if (R.hipX0 !== undefined) R.hips.position.x = R.hipX0; if (R.style === 'bow' || R.style === 'xbow') aL = Math.max(aL, 0.5); if (R.art && R.style === 'staff') aR *= 0.3; if (run && R.style === 'xbow') aR += (0.32 + aR * 0.2 - aR) * run; }
   if (st.cast >= 0) { const c = Math.sin(PI * cl(st.cast, 0, 1)); const shoot = R.style === 'bow' || R.style === 'xbow'; aL = Math.max(aL, (R.art && shoot ? 1.4 : 2.7) * c); aR = Math.max(aR, (R.art && R.style === 'staff' ? 1 : R.art && shoot ? 1.35 : 2.7) * c); xL += 0.45 * c; xR -= 0.45 * c; }
   R.armL.rotation.set(xL, yL, aL); R.armR.rotation.set(xR, yR, aR);
   R.armR.position.x = pushR;
@@ -433,6 +453,7 @@ function animCape(R, st, mv) {
 }
 // models with knees, elbows and a neck: bend them so limbs never swing as straight sticks
 function animJoints(R, st, s, c, mv, aL, aR) {
+  const run = (R.run || 0) * mv;
   const idle = 1 - mv;
   // the knee folds while its leg swings forward, and stays a little soft when standing
   const crouch = R.crouch || 0.12;
@@ -460,6 +481,8 @@ function animJoints(R, st, s, c, mv, aL, aR) {
   const eB = 0.35 + 0.4 * hold * idle;
   // elbows: bent while walking, more when the arm swings forward; weapon arms pull back on a wind-up
   let eL = eB + 0.35 * Math.max(0, aL) + 0.25 * mv, eR = eB + 0.35 * Math.max(0, aR) + 0.25 * mv;
+  // running, the fists go up and down beside the chest; whoever carries a staff or a bow keeps that arm as it is
+  if (run > 0) { const far = R.style === 'staff' || R.style === 'bow' || R.style === 'xbow'; if (!far || R.style === 'staff') eL += 0.55 * run; if (!far) eR += 0.3 * run; }
   if (R.style === 'xbow') eR += 0.5;   // carried level, not dragged
   if (R.A) { eL += (R.A.eL - eL) * R.Aw; eR += (R.A.eR - eR) * R.Aw; }
   if (st.cast >= 0) { const k = Math.sin(PI * cl(st.cast, 0, 1)); eL = Math.max(eL, 0.2 + 0.4 * (1 - k)); eR = R.style === 'staff' || R.style === 'xbow' ? eB * (1 - k) + 0.05 : Math.max(eR, 0.2 + 0.4 * (1 - k)); }
@@ -474,6 +497,9 @@ function animJoints(R, st, s, c, mv, aL, aR) {
     const want = (1 - 0.65 * mv) * (st.atk >= 0 || st.cast >= 0 ? 0.25 : 1); R.poseK = R.poseK === undefined ? want : R.poseK + (want - R.poseK) * 0.14; const k = R.poseK;
     for (const n in R.pose) { const o = R[n], p = R.pose[n]; if (!o) continue; if (n === 'hips') { o.rotation.x += p[0] * k; o.rotation.y = p[1] * k; o.rotation.z = p[2] * k; } else if (/^(fore|head|leg)/.test(n)) { o.rotation.x = (n[0] === 'l' ? o.rotation.x : 0) + p[0] * k; o.rotation.y = (n === 'head' ? o.rotation.y : 0) + p[1] * k; o.rotation.z += p[2] * k; } else { o.rotation.x += p[0] * k; o.rotation.y += p[1] * k; o.rotation.z += p[2] * k; } }
   }
+  // a shield is strapped to the forearm: the elbow stays bent and holds it in front, in a blow it only moves aside a little
+  if (R.shield) { const g = R.shield, w = st.cast >= 0 ? 0.2 : R.A ? 1 - 0.45 * R.Aw : 1, m = (o, i, to) => { const a = ['x', 'y', 'z'][i]; o.rotation[a] += (to - o.rotation[a]) * w; }; m(R.armL, 0, g[0]); m(R.armL, 1, g[1]); m(R.armL, 2, g[2] - s * 0.2 * mv); m(R.foreL, 0, 0); m(R.foreL, 1, g[3] * (1 - 0.35 * mv)); m(R.foreL, 2, g[4]); }
+  if (run > 0 && R.legL) runLegs(R, st.walk, run);
 }
 
 function mount(key, o, riderSpec) {
@@ -2134,7 +2160,7 @@ function frameGame(G, me, dt) {
     v.mv += ((spd > 12 && d < 60 ? 1 : 0) - v.mv) * Math.min(1, dt * 10);
     if (e.kind === 'hero') { v.sc0 = v.sc0 || R.root.scale.x; v.big = (v.big || 1) + ((e.titT > G.t ? 1.4 : 1) - (v.big || 1)) * Math.min(1, dt * 4); R.root.scale.setScalar(v.sc0 * v.big); }   // Titan's Hour
     const sc = R.root.scale.x || 1;
-    v.walk += d * 0.13 / sc; v.roll += d;
+    v.walk += d * (R.run ? RUN_STEP / (R.legK || 1) / R.reach : 0.13) / sc; v.roll += d;
     let ty = v.yaw;
     if (d > 0.6 && d < 60) ty = -Math.atan2(dy, dx); else if (e.fa !== undefined && (G.t - (e.atkT ?? -9) < 1 || e.castT !== undefined && G.t - e.castT < 0.6)) ty = -e.fa;
     v.yaw = lerpAngle(v.yaw, ty, Math.min(1, dt * 12));
@@ -2239,9 +2265,9 @@ function frameGame(G, me, dt) {
     const kinds = e.kind === 'hero' ? (e.auraK ? e.auraK.split(' ') : []) : e.aura ? ['drums'] : e.kind === 'castle' && G.wind && G.wind[e.team] ? ['wind'] : [];
     kinds.forEach((k, j) => {
       if (ad >= auraDiscs.length) return;
-      const m = auraDiscs[ad++], r = (e.kind === 'hero' ? 62 : e.kind === 'castle' ? 190 : 44) + j * 14;
+      const m = auraDiscs[ad++], r = (e.kind === 'hero' ? 62 : e.kind === 'castle' ? 170 : 44) + j * 14;
       m.visible = true; m.position.set(e.x, H(e.x, e.y) + 2 + j * 0.3, e.y); m.scale.set(r * 2, r * 2, 1); m.rotation.z = now * (j ? -0.5 : 0.6);
-      m.material.color.setHex(AURA_COL[k] || 0xffffff); m.material.opacity = 0.8 + 0.15 * Math.sin(now * 3 + e.id);
+      m.material.color.setHex(AURA_COL[k] || 0xffffff); m.material.opacity = e.kind === 'castle' ? 0.24 + 0.05 * Math.sin(now * 1.5) : 0.8 + 0.15 * Math.sin(now * 3 + e.id);   // the castle's is always there, so it stays in the background
     });
     if ((e.auraDmg || e.auraAr || e.auraReg) && e.kind !== 'tower' && e.kind !== 'castle' && e.kind !== 'barracks' && Math.random() < 0.04) {
       const col = e.auraReg ? '#ffe07a' : e.auraAr ? '#9fe07a' : '#ffa060';

@@ -2105,7 +2105,7 @@ for (const k of [...Object.keys(SK).filter(k => !PAINTED[k]), ...'move stop hold
   ...'normal pierce siege magic chaos hero'.split(' ').map(k => 'atk_' + k), ...'none light medium heavy fort hero'.split(' ').map(k => 'arm_' + k)]) PAINTED[k] = 'skill';
 const IC = id => PAINTED[id] ? AV(`assets/icons/${PAINTED[id]}/${id}.webp`) : ICONS.get(id);
 let pointer = null, lastTs = 0, uiT = 0, imgs = {hero: {}, big: {}, unit: {}, bld: {}}, tipFor = null, sel = 'hero', targ = null;
-const INNATE_ICON = {cleave: 'whirl', pierce: 'split', wall: 'stone', stand: 'vit', hymn: 'mend', bark: 'thorn', evade: 'fleet', ambush: 'keen', kin: 'wisp', tinker: 'turret'};
+const INNATE_ICON = {}; for (const h of HEROES) PAINTED[INNATE_ICON[h.innate] = 'in_' + h.innate] = 'skill';
 const ROLE_ONE = {Reapers: 'Reaper', Bulwarks: 'Bulwark', Menders: 'Mender', Tricksters: 'Trickster', Callers: 'Caller'};
 const GRID = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
 // the local player's side: everything the interface shows is from this side's point of view

@@ -3401,6 +3401,8 @@ function thumbs() {
 }
 cv.addEventListener('wheel', ev => { ev.preventDefault(); R3.zoomBy(ev.deltaY > 0 ? 1.08 : 1 / 1.08); }, {passive: false});
 for (const el of [cv, $('console')]) el.addEventListener('contextmenu', e => e.preventDefault());
+// in a match the right button belongs to the game, whatever lies under the mouse; only text fields and links keep the browser's menu
+document.addEventListener('contextmenu', e => { if (G && !(e.target.closest && e.target.closest('input,textarea,a'))) e.preventDefault(); });
 if (!TOUCH) mini.addEventListener('pointerdown', pressMini);
 if (!TOUCH) mini.addEventListener('pointermove', ev => { if (chord(ev)) pressMini(ev); });
 function pressMini(ev) {
